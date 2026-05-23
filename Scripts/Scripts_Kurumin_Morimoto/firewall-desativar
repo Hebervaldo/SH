@@ -1,0 +1,51 @@
+#!/bin/bash
+
+sudo-verificar
+[ "`id -u`" != "0" ] && exec sudo "$0" "$@"
+
+sudo rm -rf /etc/skel-fix/firewall
+sudo echo "#" >> /etc/skel-fix/firewall
+
+
+# O que dizer... Para desabilitar o firewall basta limpar as regras do Iptables e desativar o serviço.
+
+iptables -F
+sudo chmod -x /etc/init.d/kurumin-firewall
+
+update-rc.d -f kurumin-firewall remove
+rm -f /etc/rcS.d/S61kurumin-firewall
+
+sleep 3 
+
+## rm -f /etc/rc5.d/S20kurumin-firewall
+
+
+  case "`tty`" in
+  /dev/tty[1-8])
+  MODE=text
+  DIA=dialog
+  ;;
+  /dev/pts/*|/dev/ttyp*)
+  MODE=x
+	    export XDIALOG_HIGH_DIALOG_COMPAT=1
+	    [ -x /usr/bin/gdialog ] && DIA=gdialog	
+	    [ -x /usr/bin/Xdialog ] && DIA=Xdialog	
+	    [ $DIA = dialog ] && MODE=text
+	    ;;
+	  *)
+	    MODE=text
+	    DIA=dialog
+	    ;;
+	esac
+	if [ -z "$DISPLAY" ] ; then
+	  MODE=text
+	  DIA=dialog
+	fi
+
+
+BT="Kurumin Firewall"
+
+T1="Kurumin Firewall"
+M1="Todas as regras do firewall foram eliminadas. Seu micro voltou a aceitar qualquer tipo de conexão. Caso você esteja usando 
+o compartilhamento de conexão, será preciso ativa-lo novamente, não é preciso reiniciar a conexão, apenas clicar no ícone novamente."
+$DIA --backtitle "$BT" --title "$T1" --msgbox "$M1" 15 60

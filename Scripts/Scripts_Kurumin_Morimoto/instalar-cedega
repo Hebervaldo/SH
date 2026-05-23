@@ -1,0 +1,134 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+# Modificado por Júlio C. B. Monqueiro
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo killall synaptic apt-get dpkg; clear
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG  --title "Ícones mágicos" \
+                  --left \
+                  --screen-center\
+                  --backtitle " Instalar Cedega" \
+                  --radiolist "O Cedega é uma versão aprimorada do Wine, que permite rodar games 3D no Linux. \n 
+Os arquivos do Cedega vão por padrão na pasta .cedega dentro do seu diretório de usuário. Através dele você pode rodar o Half 
+Life, Counter Strike, Sim, Soldier of Fortine, etc. Desde que tenha uma placa nVidia ou ATI com os drivers oficiais instalados.\n\n
+O Cedega é um software comercial. Desde meados de 2006, a Transgaming deixou de fornecer a versão trial, gratuita por 14 dias. Se você quiser continuar e realmente pagar os 5 dólares por mês para rodar seus jogos Windows, selecione *Instalar*.
+" 28 85 0 \
+                "Instalar"   "Clique para instalar ou atualizar o programa" off \
+                "Remover"   "Remover o programa caso já instalado" off \
+         "Sair"   "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+
+
+# -----------------------------------
+
+
+if [ "$choice" = "Instalar" ]; then
+
+kdialog --msgbox "O Cedega é um software comercial. Funciona num sistema de assinatura, onde você paga US$ 5 por mês para ter direito a suporte e a baixar todas as novas versões do software.
+Desde meados de 2006, a Transgaming deixou de fornecer a versão trial, gratuita por 14 dias. Se você quiser continuar e realmente pagar os 5 dólares por mês para rodar seus jogos Windows, clique em OK. A seguir vou abrir a página de cadastro e download para você. Ao baixar pacotes Debian do site, prefira o cedega-small"
+
+
+#sudo apt-get -f install 
+#sudo dpkg --configure -a
+#sudo apt-get install libpng3
+#sudo chmod 777 /packages
+#cd /packages
+#clear 
+
+#wget -c http://downloads.transgaming.com/files/cedega_timedemo_installer
+#wget -c http://downloads.transgaming.com/files/cedega_timedemo_installer
+#wget -c http://downloads.transgaming.com/files/cedega_timedemo_installer
+#wget -c http://downloads.transgaming.com/files/cedega_timedemo_installer
+
+#chmod +x cedega_timedemo_installer
+#sudo ./cedega_timedemo_installer
+
+#sleep 8 
+
+#clear
+#echo "Para que os games funcionem, o Cedega precisa de acesso direto ao"
+#echo "drive de CD-ROM. No Linux o CD-ROM é acessado por default através"
+#echo 'do link simbólico /dev/cdrom que aponta para a localização correta'
+#echo "do drive."
+#echo " "
+#echo "Para que o Cedega funcione corretamente voce precisa substituir o"
+#echo "/dev/cdrom pela localização correta do CD-ROM no arquivo /etc/fstab"
+#echo "que abrirei em seguida."
+#echo " "
+#echo "A linha originalmente é:"
+#echo '/dev/cdrom  /mnt/cdrom  iso9660  defaults,ro,user,noexec,noauto  0  0'
+#echo " "
+#echo 'Se você usa um drive de CD-ROM ou DVD instalado como master na segunda'
+#echo 'porta IDE da placa mãe, então a localização correta é: /dev/hdc'
+#echo " "
+#echo 'Se o drive estiver como slave da segunda IDE, a localização é: /dev/hdd'#
+#
+#echo 'Caso não funcione da primeira vez, basta editar novamente o arquivo e'
+#echo "tentar novamente."
+#echo "(pressione Enter)"
+
+#read pausa
+#sudo kedit /etc/fstab
+
+#sleep 3
+
+konqueror http://transgaming.org/subscription/subscribe.html
+
+kdialog --msgbox "Vou instalar agora as dependências necessárias para instalação do Cedega"
+
+sudo apt-get install python-gtk2, python-glade2
+
+sudo apt-get -f install
+
+kdialog --msgbox "Prossiga a instalação conforme dito pelo site da Transgaming. Após a instalação, você pode acessar o painel do Cedega pelo menu K."
+
+fi
+
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ]; then
+
+ echo "ok"
+ sudo dpkg -r cedega 2> /dev/null
+ sudo dpkg -r cedega-small 2> /dev/null
+
+ kdialog --yesno "Remover os jogos instalados?"
+x=$?
+if [ $x = 0 ] ; then
+sudo rm -Rf /home/$USER/.cedega 2> /dev/null
+fi
+
+
+fi
+
+# -----------------------------------
+
+
+
+if [ "$choice" = "Sair" ]; then
+       
+ exit 0
+
+fi
+
+
+exit 0
+

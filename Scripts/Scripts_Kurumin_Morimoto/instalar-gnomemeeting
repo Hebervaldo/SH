@@ -1,0 +1,109 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+# Modificado por Júlio C. B. Monqueiro
+ 
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo killall synaptic apt-get dpkg
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar Gnomemeeting " \
+--radiolist "O Gnomemeeting é um programa de video conferência for Linux, compatível com o Netmeeting. Outra boa alternativa para conversar 
+viva voz é o Skype, que vem pré-instalado a partir do Kurumin 4.0\n
+" 22 70 0 \
+"Instalar" "Instalar e abrir o programa" off \
+"Remover" "Remover o programa depois de instalado" off \
+"Abrir" "Abrir o programa depois de instalado" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Instalar" ];
+then
+
+sudo apt-get -f install
+sudo dpkg --configure -a
+
+sudo apt-get install gnomemeeting
+sleep 8
+
+BT="Gnomemeeting"
+
+T1="Gnomemeeting"
+M1="O Gnomemeeting é um programa de video-conferência com suporte a câmeras digitais e compatível 
+com o Netmeeting. Veja mais detalhes de como usá-lo no http://gnomemeeting.org"
+
+kdialog --msgbox "$M1"
+
+kdialog --yesno "Deseja abrir o GnomeMeeting?"
+x=$?
+if [ $x = 0 ] ; then
+gnomemeeting
+
+konqueror http://www.gnomemeeting.org
+fi
+
+
+
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+sudo apt-get remove gnomemeeting
+
+sleep 5
+
+
+fi
+
+# -----------------------------------
+
+
+if [ "$choice" = "Abrir" ];
+then
+
+gnomemeeting
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+
+exit 0
+
+
+
+
+
+
+

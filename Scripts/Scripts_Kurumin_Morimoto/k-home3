@@ -1,0 +1,16 @@
+
+umount /dev/pts
+umount /sys
+umount /proc
+
+
+rm -rf /etc/skel/
+cp -R /home/kurumin/ /etc/skel
+rm -rf /home/kurumin/
+
+chown -R root.root /etc/skel/
+chown -R kurumin.kurumin /var/tmp/kde-kurumin
+chown -R kurumin.kurumin /var/tmp/ksocket-kurumin
+chown -R kurumin.kurumin /var/tmp/mcop-kurumin
+
+clear

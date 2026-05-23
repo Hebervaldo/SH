@@ -1,0 +1,110 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+# Modificado por Júlio C. B. Monqueiro
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo killall synaptic apt-get dpkg
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar Nicotine " \
+--radiolist "O Nicotine é um programa P2P que utiliza a rede do Soulseek. As buscas são bem rápidas e os downloads são rápidos se 
+comparado aos programas baseados no GnuTella e o Kazaa.\n
+" 23 70 0 \
+"Instalar" "Instalar e abrir o programa" off \
+"Remover" "Remover o programa depois de instalado" off \
+"Abrir" "Abrir o programa depois de instalado" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Instalar" ];
+then
+
+sudo apt-get -f install
+sudo dpkg --configure -a
+
+sudo apt-get install nicotine
+sleep 8
+
+
+cat > /tmp/nicotine << EOF
+
+- O Nicotine não consegue se conectar no Servidor, o que faço?
+
+O domínio slsk.org usado pelo servidor default tem estado fora do ar. Se você não 
+conseguir se conectar com a configuração default, altere o endereço do servidor 
+nas preferências (Settings->Server) de "mail.slsk.org" para "38.115.131.131:2240" 
+
+Feito isso você deve ser capaz de se conectar normalmente. 
+
+EOF
+
+kdialog --yesno "Deseja abrir o Nicotine?"
+x=$?
+if [ $x = 0 ] ; then
+kedit /tmp/nicotine &
+
+nicotine
+fi
+
+
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+sudo apt-get remove nicotine
+
+fi
+
+# -----------------------------------
+
+
+if [ "$choice" = "Abrir" ];
+then
+
+kedit /tmp/nicotine &
+
+nicotine
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+exit 0
+
+------------------------------------ 
+
+
+exit 0
+
+

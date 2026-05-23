@@ -1,0 +1,95 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+# Modificado por Júlio C. B. Monqueiro
+
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo killall synaptic apt-get dpkg
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar FreeCIV " \
+--radiolist "O FreeCiv é um Clone do Civilization II, que pode ser jogado via rede ou via web.\n
+O FreeCiv está dividido em dois módulos, o servidor, que deve rodar no micro que for sediar os jogos e o cliente, o game em sí.\n
+Para iniciar um jogo, abra o módulo servidor, crie os players que serão controlados pela máquina, com o comando /create nome_do_jogador, como em /create Tux, espere que todos os jogadores humanos se conectem ao servidor e em seguida inicie o jogo com o comando start.\n
+Este jogo é muito bem documentado, no http://www.freeciv.org/ você encontrará um ótimo tutorial sobre a estratégia do jogo e até parceiros para jogar online.\n
+" 32 70 0 \
+"Instalar" "Instalar e abrir o programa" off \
+"Remover" "Remover o programa depois de instalado" off \
+"Abrir" "Abrir o programa depois de instalado" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Instalar" ];
+then
+
+sudo apt-get -f install
+sudo dpkg --configure -a
+
+sudo apt-get install freeciv
+sudo apt-get install freeciv-sound
+
+sleep 8
+
+kedit /etc/skel-fix/civ
+
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+
+sudo apt-get remove freeciv
+sudo apt-get remove freeciv-gtk 
+
+fi
+
+# -----------------------------------
+
+
+if [ "$choice" = "Abrir" ];
+then
+
+kedit /etc/skel-fix/civ
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+exit 0
+
+------------------------------------ 
+
+
+exit 0
+
+

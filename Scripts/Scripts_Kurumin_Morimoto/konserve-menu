@@ -1,0 +1,11 @@
+#!/bin/sh
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+kdialog --msgbox "O Konserve permite agendar backups de seus arquivos pessoais ou arquivos do sistema. Os backups são feitos automaticamente dentro de uma periodicidade especificada (para isso você deve manter o konserve aberto). Você pode configurá-lo para fazer backups do seu diretório home ou da sua pasta de arquivos de trabalho todos os dias por exemplo. Você pode criar vários profiles separadas, com várias pastas diferentes. 
+Os backups podem ser armazenados numa segunda partição ou HD, num diretório remoto, montado via NFS ou Samba ou ainda num servidor FTP remoto. Neste caso, especifique o endereço, login e senha, como em:
+ftp://username:password@ftp.server.com/backup/
+Depois de aberto, o konserve aparece na forma de um ícone do lado do relógio. Clique com o botão direito sobre ele para fazer a configuração"
+
+sudo konserve

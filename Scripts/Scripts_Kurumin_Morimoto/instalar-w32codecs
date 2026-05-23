@@ -1,0 +1,104 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+sudo killall synaptic apt-get dpkg
+clear
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar w32codecs " \
+--radiolist "Este script instala a biblioteca necessária para assistir DVDs protegidos (com trava por zona) no 
+Kaffeine ou Mplayer e o pacote w32codecs, uma coleção de Codecs de vídeo e arquivos dll que adicionam 
+suporte a mais formatos de vídeo no Mplayer, como vídeos QuickTime com compactação e no formato Windows Media, 
+tornando-o compatível com quase todos os formatos de vídeo em uso. O download tem aproximadamente 10 MB.\n
+Para usar este script, você deve primeiro atualizar a lista de pacotes do apt-get, usando o botão ou o comando 'sudo apt-get update'.
+" 27 70 0 \
+"Instalar" "Instalar e abrir o programa" off \
+"Remover" "Remover o programa depois de instalado" off \
+"Abrir" "Abrir o programa depois de instalado" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Instalar" ];
+then
+
+sudo apt-get -f install
+sudo dpkg --configure -a
+
+aptupdate=`ls /var/lib/apt/lists/ | grep debian-multimedia`
+if [ -z "$aptupdate" ]; then
+  sudo apt-get update
+fi
+
+sudo apt-get install libdvdcss2
+sudo apt-get install w32codecs
+
+kdialog --msgbox "Os pacotes foram instalados. Experimente abrir o Kaffeine ou o Gmplayer e tentar assistir seus vídeos."
+
+sudo rm -f /usr/share/applnk/Multimedia/w32codecs.desktop
+rm -f ~/.local/share/applications/kde-w32codecs.desktop
+
+
+sleep 8 
+
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+sudo apt-get remove w32codecs
+
+sleep 5
+
+
+fi
+
+# -----------------------------------
+
+
+if [ "$choice" = "Abrir" ];
+then
+
+gmplayer
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+
+
+exit 0
+
+
+
+

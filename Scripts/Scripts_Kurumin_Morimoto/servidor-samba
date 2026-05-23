@@ -1,0 +1,154 @@
+#!/bin/bash
+# Script para instalar o samba, por Carlos E. Morimoto
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo killall synaptic apt-get dpkg
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+kdialog --msgbox "Vou iniciar a instalação do Samba usando o apt-get. Responda 'yes' quando o instalador perguntar sobre a criação da base de senhas. Sem ela, você você não conseguirá acessar os compartilhamentos do servidor."
+
+sudo apt-get -f install
+sudo dpkg --configure -a
+
+sudo apt-get install samba-common
+sudo apt-get install samba
+sudo apt-get install samba-doc
+sudo apt-get install swat
+sudo apt-get install smbclient
+sudo apt-get install smbfs
+# sudo apt-get install kdenetwork-filesharing
+
+sudo chkconfig samba on
+
+sleep 8
+
+echo 'swat stream tcp nowait.400 root /usr/sbin/tcpd /usr/sbin/swat' >> /etc/inetd.conf
+
+
+sudo /etc/init.d/inetd stop
+sudo /etc/init.d/inetd start
+
+sudo cp -f /etc/Modelos/smb.conf /etc/samba/smb.conf
+sudo rm -f /etc/Modelos/smb.conf
+clear
+
+kdialog --yesno "Gostaria de atuvar o compartilhamento público? Ele é um compartilhamento de exemplo, que permite que você teste a instalação do servidor. Respondendo sim, será criada a pasta '/home/samba_publico', que ficará disponível para todos os logins cadastrados no servidor. Depois de testar, você pode modificar ou desativar o compartilhamento através do swat, ou editando diretamente o arquivo '/etc/samba/smb.conf'"
+
+if [ "$?" = "0" ]; then
+
+ sudo mkdir /home/samba_publico
+ sudo chmod 777 /home/samba_publico
+ echo "Este é um compartilhamento público do Samba, que" >> /home/samba_publico/instrucoes.txt
+ echo "fica disponível para todos os usuários." >> /home/samba_publico/instrucoes.txt
+ echo "Você pode alterar este compartilhamento e criar seus" >> /home/samba_publico/instrucoes.txt
+ echo "próprios compartilhamentos usando o Swat ou editando" >> /home/samba_publico/instrucoes.txt
+ echo "manualmente o arquivo /etc/samba/smb.conf." >> /home/samba_publico/instrucoes.txt
+
+sudo chmod 666 /etc/samba/smb.conf
+echo '[publico]
+	path = /home/samba_publico
+	available = yes
+	browseable = yes
+	writable = yes
+' >> /etc/samba/smb.conf
+sudo chmod 644 /etc/samba/smb.conf
+sudo /etc/init.d/samba restart
+sleep 1
+kdialog --msgbox "O Compartilhamento foi criado."
+clear
+fi
+
+
+T1="Instalar e configurar Servidor Samba"
+M1="Para que o servidor samba possa acessar os arquivos no sistema, você 
+precisa informar a senha de root do sistema (a que você escolheu durante a instalação). 
+O acesso é feito em dois níveis: primeiramente 
+o Samba autentica o usuário através das senhas cadastradas e em seguida faz o 
+acesso ao arquivo no sistema utilizando a senha de root. O usuário precisa 
+ter acesso ao servidor Samba e o Samba precisa ter a senha de root para ter 
+passe livre para acessar os arquivos do sistema.
+\n"
+$DIALOG --title "$T1" --msgbox "$M1" 19 78
+
+clear
+
+echo " "
+echo "Informe a senha de root do sistema" 
+echo "(definida durante a instalação): "
+sudo smbpasswd -a root
+
+
+T1="Instalar e configurar Servidor Samba"
+M1="Para que os usuários possam acessar os compartilhamentos do servidor 
+Samba é preciso configurar o servidor, adicionando os logins e senhas que eles 
+estão utilizando nas máquinas clientes para que o servidor possa fazer 
+a autenticação e controle de acesso.\n
+O script que abrirei a seguir permite administrar os usuários e senhas para acesso ao servidor Samba.
+Os usuários criados são adicionados através do useradd, eles não possuem contas válidas no sistema, 
+não podem fazer login localmente ou via SSH por exemplo e não possuem pastas home. Eles podem ser 
+usados apenas para acesso aos compartilhamentos samba. Os logins são configurados no Samba usando 
+o comando smbpasswd.\n
+Lembre-se que você deve criar os logins usando as mesmas senhas 
+que os usuários estão usando para fazer login nos clientes.\n
+Vou continuar a instalação assim que você fechar a janela do script de configuração de usuários. Você 
+poderá acessá-lo futuramente através do utilitário de configuração do Samba.
+\n"
+$DIALOG --title "$T1" --msgbox "$M1" 26 78
+
+clear
+sudo adicionar-usuario-samba
+clear
+
+kdialog --yesno "Gostaria que o servidor Samba seja configurado como Master Browser da rede?
+Numa rede Windows, uma das máquinas fica sempre responsável por montar e atualizar uma lista dos compartilhamentos disponíveis e enviá-la aos demais, conforme solicitado. O host que executa esta função é chamado de 'Master Browser'. Sempre que você estiver configurando o Samba para ser o servidor principal, é desejável que ele seja o Master Browser. 
+Se, por outro lado, você já tem uma rede configurada e quer apenas que esta máquina se integre a ela, sem prejudicar as demais responda 'não', para que o Samba participe da rede apenas como um cliente comum."
+
+if [ "$?" = "0" ]; then
+
+  sudo chmod 666 /etc/samba/smb.conf
+  sudo sed -i -e 's/os level = 100/os level = 20/g' /etc/samba/smb.conf
+  sudo sed -i -e 's/preferred master = Yes/preferred master = No/g' /etc/samba/smb.conf
+  sudo sed -i -e 's/wins support = Yes/wins support = No/g' /etc/samba/smb.conf
+  sudo chmod 644 /etc/samba/smb.conf
+
+fi
+
+
+T1="Instalar e configurar Servidor Samba"
+M1="Existem duas formas de configurar o Samba. Você pode editar manualmente 
+o arquivo /etc/samba/smb.conf que contém toda a configuração escrita de 
+uma forma legível, ou utilizar o Swat, um configurador gráfico.\n
+Se você chegou até aqui o swat já deve estar funcionando. Para usá-lo, 
+acesse o endereço http://127.0.0.1:901 e logue-se como root.\n
+Vou abrir a janela junto com um tutorial de como configurar o samba 
+utilizando o swat a seguir.\n
+Se você não adicionou os logins dos usuários no script aberto anteriormente, 
+pode fazê-lo agora através do swat, para isso adicione primeiro os usuários 
+no sistema usando o comando *useradd usuario* e, no swat entre na seção *password* 
+para adicioná-los no servidor Samba.\n
+Como você viu, os usuários precisam existir tanto no sistema quanto no servidor 
+samba. O script adicionar-usuario-samba do Kurumin faz esta configuração automaticamente, 
+mas ao utilizar o swat você precisa seguir o processo manual.\n
+Não se esqueça que os logins e senhas devem ser exatamente 
+os mesmos usados nas estações clientes.
+\n"
+$DIALOG --title "$T1" --msgbox "$M1" 28 78
+
+sleep 2
+
+konqueror http://www.guiadohardware.net/tutoriais/115/ &
+sleep 3
+
+konqueror http://127.0.0.1:901
+
+sudo /etc/init.d/samba restart
+
+
+
+
+
+

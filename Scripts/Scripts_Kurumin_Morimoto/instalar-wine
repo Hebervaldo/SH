@@ -1,0 +1,305 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+# Modificado por Júlio C. B. Monqueiro
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo killall synaptic apt-get dpkg adept; clear
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG  --title "Ícones mágicos" \
+                  --left \
+                  --screen-center\
+                  --backtitle " Instalar Wine " \
+                  --radiolist "O Wine permite rodar aplicativos do Windows no Linux. Este software ainda está em 
+desenvolvimento, por isso a lista de compatibilidade ainda é limitada, mas ja é possível rodar muitos programas, 
+incluindo o Office, Photoshop, Kazza e outros. Note que na maioria dos casos é preciso copiar dlls do Windows e 
+alterar a configuração do Wine para que que o programa desejado funcione. O ideal é pesquisar uma receita pronta
+no Google. Este site tem várias dicas: http://www.frankscorner.org \n\n
+Depois de instalado e configurado o Wine você pode executar os programas for Windows usando o comando: wine programa.exe. Experimente também montar uma partição do Windows 98 e executar os programas instalados nela.\n
+Este script instala o Wine numa base per user, ou seja, para que vários usuários do sistema possam usar o Wine, cada um deve executar este script.\n\n
+IMPORTANTE: Este script instala uma versão testada do Wine (não necessariamente a última), que comprovadamente funciona com a maioria dos programas compatíveis.
+Ao tentar instalar a última versão do Wine via apt-get você está por sua conta e risco.\n
+" 39 95 0 \
+                "Instalar"   "Clique para instalar ou atualizar o programa" off \
+                "Remover"   "Remover o programa caso já instalado" off \
+                "Winetools"  "Abre o Winetools, um painel de controle do Wine" off \
+  "Info"   "Informações sobre como rodar vários programas no Wine" off \
+  "DLL"   "Baixar DLLs do Windows para usar no Wine" off \
+         "Sair"   "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+
+
+
+if [ "$choice" = "Sair" ];
+then
+        exit 0
+fi
+
+
+
+
+# -----------------------------------
+
+
+if [ "$choice" = "Instalar" ];
+then
+
+sudo apt-get -f install
+sudo dpkg --configure -a
+
+sudo apt-get install wine libwine wine-utils
+
+sudo 777 /packages
+cd /packages
+
+clear
+
+
+xterm -e wget -c http://ufpr.dl.sourceforge.net/sourceforge/winetools/winetools-1.30.tgz
+xterm -e wget -c http://easynews.dl.sourceforge.net/sourceforge/winetools/winetools-1.30.tgz
+sudo tar -zxvf winetools-1.30.tgz -C /usr/local/bin
+
+#wget -c http://ufpr.dl.sourceforge.net/sourceforge/projeto-messias/winetools_0.9-4_i386.deb
+#wget -c http://kent.dl.sourceforge.net/sourceforge/projeto-messias/winetools_0.9-4_i386.deb
+#wget -c http://heanet.dl.sourceforge.net/sourceforge/projeto-messias/winetools_0.9-4_i386.deb
+#wget -c http://switch.dl.sourceforge.net/sourceforge/projeto-messias/winetools_0.9-4_i386.deb
+
+#sudo dpkg -i --force-all winetools_0.9-4_i386.deb
+
+# Para garantir a instalacao em casos de problemas com o download:
+#sudo apt-get install -t binary wine
+#sudo apt-get install -t binary libwine 
+#sudo apt-get install -t binary wine-utils
+#sudo apt-get install -t binary wine 
+#sudo apt-get install -t binary libwine 
+#sudo apt-get install -t binary wine-utils
+
+sudo apt-get -f install
+sudo dpkg --configure -a
+
+
+firefox http://www.frankscorner.org/ & 2>/dev/null
+
+winecfg
+
+
+T1="Instalar Wine"
+M1="Vou baixar e instalar agora o dcom98 dentro do Wine. Esta é uma atualização importante, necessária para 
+que vários programas rodem corretamente sob o Wine."
+$DIALOG --title "$T1" --msgbox "$M1" 16 60
+
+sudo chmod 777 /packages
+cd /packages
+wget -c http://download.microsoft.com/download/d/1/3/d13cd456-f0cf-4fb2-a17f-20afc79f8a51/DCOM98.EXE
+wget -c http://download.microsoft.com/download/d/1/3/d13cd456-f0cf-4fb2-a17f-20afc79f8a51/DCOM98.EXE
+wget -c http://download.microsoft.com/download/d/1/3/d13cd456-f0cf-4fb2-a17f-20afc79f8a51/DCOM98.EXE
+wine DCOM98.EXE
+
+wine wineboot
+ln -s ~/.wine/drive_c ~/C:
+cp -a /usr/share/fonts/truetype/msttcorefonts/* ~/.wine/drive_c/windows/fonts/
+rm -f ~/.kde/share/applnk/.hidden/wine-2.desktop
+
+T1="Instalar Wine"
+M1="A instalação do Wine foi concluída. Para executar programas do Windows através do Wine, execute-os via terminal usando o comando 'wine programa.exe', ou assicie os arquivos .exe com o 'wine' no Konqueror, para que eles sejam executados quando clicar sobre eles.\n\n
+Naturalmente a compatibilidade do Wine ainda não é completa, por isso os autores ainda o classificam como Beta. Mas, muitos programas grandes já podem ser instalados com sucesso, como o Photoshop 6, Flash 4, Office 97, Acrobat Reader, entre outros. Foi criado um link simbólico C: dentro do seu home, apontando para a pasta .wine/fake_windows, onde os programas instalados dentro do Wine são colocados. Esta pasta imita a estrutura de diretórios do Windows, com a pasta Program Files, Windows, etc. Você precisa apenas procurar pelo executável do programa instalado e clicar sobre ele para que ela seja aberto dentro do Wine."
+$DIALOG --title "$T1" --msgbox "$M1" 30 78
+
+
+# O resto é o script antigo
+exit 0
+
+
+
+# Ao atualizar este script, mude apenas os nomes e sites de downloads dos pacotes
+
+#plibwine='libwine_0.0.20041019-1_i386.deb'
+#plibwinedev='libwine-dev_0.0.20041019-1_i386.deb'
+#pwine='wine_0.0.20041019-1_i386.deb'
+#pwinedev='wine-dev_0.0.20041019-1_i386.deb'
+#pwinetools='winetools_2.1.1-1_kurumin.deb'
+
+#site1='http://www.guiadohardware.net/linux/kurumin/download/wine'
+#site2='http://www.guiadohardware.net/linux/kurumin/download/wine'
+
+#cd /packages
+#xterm -e wget -c "$site1"/"$plibwine"
+#xterm -e wget -c "$site1"/"$pwine"
+#xterm -e wget -c "$site1"/"$pwinetools"
+##xterm -e wget -c "$site1"/"$pwinedev"
+##xterm -e wget -c "$site1"/"$plibwinedev"
+
+#xterm -e wget -c "$site2"/"$plibwine"
+#xterm -e wget -c "$site2"/"$pwine"
+#xterm -e wget -c "$site2"/"$pwinetools"
+##xterm -e wget -c "$site2"/"$pwinedev"
+##xterm -e wget -c "$site2"/"$plibwinedev"
+
+#sudo dpkg -i $pwine
+#sudo dpkg -i $plibwine
+#sudo dpkg -i $pwinetools
+##sudo dpkg -i $plibwine-dev
+##sudo dpkg -i $pwine-dev
+
+
+########## 
+
+
+T1="Instalar Wine"
+M1="O winetools é programa gráfico que facilita a instalação de programas dentro do Wine, 
+permite instalar fontes true-type, atualizações, e uma grande lista de programas suportados. Ele serve como uma espécie de Painel de Controle para o Wine.\n\n
+Ao roda-lo pela primeira vez, acesse a seção Base Setup e acione (nesta ordem) as opções Create a fake Windows Drive e DCOM98. \n
+Depois destes dois passos o Wine 
+já estará pronto pra uso. É recomendável também usar a opção Internet Explorer 6.1 SP1 English para instalar o IE, que é necessário para rodar a maior parte dos 
+programas recentes.\n\n
+Você pode chamar o winetools posteriormente usando o ícone no desktop ou usando o comando: winetools"
+kdialog --msgbox "$M1"
+
+
+ICON=/packages/winetools.desktop
+
+# criar ícone de atalho no menu do KDE
+echo "[Desktop Entry]" >$ICON
+echo "Encoding=UTF-8" >>$ICON
+echo "Exec=winetools" >>$ICON
+echo "GenericName=Configurador do Wine" >>$ICON
+echo "GenericName[pt_BR]=Configurador do Wine" >>$ICON
+echo "Icon=exec_wine" >>$ICON
+echo "Name[pt_BR]=Winetools" >>$ICON
+echo "Type=Application" >>$ICON
+echo "X-KDE-SubstituteUID=false" >>$ICON
+
+sudo cp $ICON /usr/share/applnk/Utilities/
+cp $ICON ~/Desktop/
+
+
+ICON=/packages/wineboot.desktop
+
+# criar ícone de atalho no menu do KDE
+echo "[Desktop Entry]" >$ICON
+echo "Encoding=UTF-8" >>$ICON
+echo "Exec=xterm -e wine wineboot" >>$ICON
+echo "GenericName=Reboot virtual do Windows dentro do Wine" >>$ICON
+echo "GenericName[pt_BR]=Reboot virtual do Windows dentro do Wine" >>$ICON
+echo "Icon=exec_wine" >>$ICON
+echo "Name[pt_BR]=Reboot virtual do Windows dentro do Wine" >>$ICON
+echo "Type=Application" >>$ICON
+echo "X-KDE-SubstituteUID=false" >>$ICON
+
+sudo cp $ICON /usr/share/applnk/Utilities/
+cp $ICON ~/Desktop/
+
+
+winetools
+
+
+T1="Instalar Wine"
+M1="Todos os programas instalados através do Wine vão para a pasta .wine/fake_windows/ dentro do seu diretório de usuário. 
+Para abrí-los você deve chamar o comando *wine*, seguido do caminho completo para o aplicativo, como em:\n\n
+wine /home/kurumin/.wine/fake_windows/Program\ Files/FileZilla/filezilla.exe\n\n
+Note que você deve umas uma barra invertida (\) antes dos espaços nos nomes das pastas e arquivos, para que o sistema 
+interprete o comando corretamente."
+kdialog --msgbox "$M1"
+
+
+cp -a /usr/share/fonts/truetype/ms/* /home/kurumin/.wine/fake_windows/windows/fonts/
+cp -a /usr/share/fonts/truetype/ms/* ~/.wine/fake_windows/windows/fonts/
+
+wine wineboot
+ln -s ~/.wine/drive_c ~/C:
+
+
+T1="Instalar Wine"
+M1="A instalação do Wine foi concluída. Por padrão o Kurumin já associa arquivos .exe com o wine, de forma que você pode iniciar a instalação de programas Windows 
+simplesmente clicando sobre os executáveis dentro do gerenciador de arquivos, da mesma forma que faria no Windows. Naturalmente a compatibilidade do Wine ainda 
+não é completa, por isso os autores ainda o classificam como alpha. Mas, muitos programas grandes já podem ser instalados com sucesso, como o Photoshop 6, Flash 
+4, Office 97, Acrobat Reader, entre outros. Foi criado um link simbólico C: dentro do seu home, apontando para a pasta .wine/drive_c, onde os programas instalados 
+dentro do Wine são colocados. Esta pasta imita a estrutura de diretórios do Windows, com a pasta Program Files, Windows, etc. Você precisa apenas procurar pelo executável 
+do programa instalado e clicar sobre ele para que ela seja aberto dentro do Wine."
+kdialog --msgbox "$M1"
+
+
+firefox http://www.guiadohardware.net/linux/dicas/91.htm
+
+
+fi
+
+
+# -----------------------------------
+
+if [ "$choice" = "Winetools" ];
+then
+
+winetools
+
+fi
+
+
+# -----------------------------------
+
+if [ "$choice" = "Winelink" ];
+then
+
+winelink
+
+fi
+
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+sudo apt-get remove wine
+sudo apt-get remove wine-utils
+sudo apt-get remove winesetuptk
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Info" ];
+then
+
+firefox http://www.frankscorner.org/
+
+fi
+
+
+# -----------------------------------
+
+
+
+if [ "$choice" = "DLL" ];
+then
+
+firefox http://www.dll-files.com/dllindex/index.shtml &
+firefox http://www.useyourbrain.co.uk/computing-missing-files.htm
+
+fi
+
+
+# -----------------------------------
+
+
+
+exit 0 
+
+
+

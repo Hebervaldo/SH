@@ -1,0 +1,10 @@
+
+eject -t
+
+md5sum /dev/cdrom
+
+eject
+
+
+#play /usr/share/sounds/KDE_Startup.wav
+

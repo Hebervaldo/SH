@@ -1,0 +1,16 @@
+#!/bin/sh
+
+echo "Convertendo $2 para $1% do tamanho original."
+echo "Backup da imagem original salvo em: $2.original"
+
+cp $2 $2.original
+
+convert -quality 90 -sample $1%x$1% $2 $2-out
+
+rm -f $2
+mv  $2-out $2
+
+sleep 1
+
+echo "Ok!"
+

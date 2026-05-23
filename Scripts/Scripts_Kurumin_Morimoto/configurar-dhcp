@@ -1,0 +1,106 @@
+#!/bin/sh
+# Por Carlos E. Morimoto
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+# Loop:
+continuar=0
+parar=1000
+while [ "$continuar" -lt "$parar" ]
+do
+
+DIALOG=Xdialog
+
+$DIALOG --icon "/usr/share/icons/ftp.xpm"\
+                  --title "dhcp3-server" \
+                  --left \
+                  --screen-center\
+                  --backtitle "Configurar o servidor dhcp e dns" \
+                  --radiolist "Este script ajuda-o a instalar e configurar o servidor DHCP e DNS no Kurumin, o que é muito útil ao 
+usar o Kurumin para compartilhar a conexão.\n
+Marque uma opção abaixo e clique em OK. " 26 70 0 \
+                "Instalar"   "Instalar o servidor dhcp e dns (bind)" off \
+                "Atualizar"   "Atualizar e instalar atualizações de segurança" off \
+                "Iniciar"   "Iniciar o dhcp3-server e bind" off \
+                "Parar"   "Parar os servidores" off \
+                "Configurar"   "Editar a configuração do servidor dhcp" off \
+         "Sair"   "Fecha esta janela de configuração" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+ exit 0
+   
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+
+if [ "$choice" = "Instalar" ];
+then
+ xterm -T Root -bg black -fg green -cr red -ls -e sudo -s /usr/local/bin/instalar-dhcp 
+ sleep 3
+   
+fi
+
+
+if [ "$choice" = "Atualizar" ];
+then
+  
+ sudo apt-get update
+ sudo apt-get -f install
+ sudo apt-get install dhcp3-server
+ sudo apt-get install bind
+ sleep 8
+   
+fi
+
+if [ "$choice" = "Iniciar" ];
+then
+ sudo chmod +x /etc/init.d/dhcp3-server
+ sudo chmod +x /etc/init.d/bind
+ sudo /etc/init.d/dhcp3-server start
+ sudo /etc/init.d/bind start
+ sleep 4
+   
+fi
+if [ "$choice" = "Parar" ];
+then
+ sudo /etc/init.d/dhcp3-server stop
+ sudo /etc/init.d/bind stop
+ sudo chmod -x /etc/init.d/dhcp3-server
+ sudo chmod -x /etc/init.d/bind
+ sleep 3
+       
+fi
+
+if [ "$choice" = "Configurar" ];
+then
+
+ sudo kedit /etc/dhcp3/dhcpd.conf
+ sudo /etc/init.d/dhcp3-server restart
+ sleep 8
+fi
+
+
+
+if [ "$choice" = "Sair" ];
+then
+       
+ exit 0
+
+fi
+
+
+
+done
+
+exit 0 

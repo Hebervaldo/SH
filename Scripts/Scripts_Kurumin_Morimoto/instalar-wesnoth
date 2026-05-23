@@ -1,0 +1,142 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+# Modificado por Júlio C. B. Monqueiro
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo killall synaptic apt-get dpkg
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar Wesnoth " \
+--radiolist "O Battle for Wesnoth é um game de estratégia em turnos. As unidades são movidas 
+uma de cada vez, como no Civilization, mas os personagens ganham experiência e evoluem durante 
+a partida, como em games como o Diablo e Ultima. Este é um dos melhores games do Gênero for Linux, 
+instalação mais do que recomendada! :-) Este artigo do Celso Goya dá uma visão geral sobre a estratégia do jogo:\n\n
+O jogo é dividido em missões e você precisa se concentrar em cumprir a missão, pois existe um número máximo de rodadas que não pode ser ultrapassado.\n
+Para efetuar ações, você utiliza o botão direito do mouse, clicando sobre um personagem ou então um local qualquer para ter acesso às informações gerais do jogo. Alguns personagens oferecem mais do que um tipo de ação, como por exemplo os arqueiros, que podem atacar utilizando flechas ou então espada.\n
+Para criar novos personagens, basta clicar sobre os quadriculos azuis com o botão direito do mouse e utilizar a opção "recruit". Repare que é importante ter dinheiro para recrutar um novo soldado.\n
+Para conseguir mais dinheiro é necessário estabelecer o domínio sobre os vilarejos e para tanto é necessário mover suas tropas por sobre cada vilarejo.\n
+Para encerrar seu turno, clique com o botão direito do mouse e selecione a opção End Turn.
+" 39 90 0 \
+"Instalar" "Instalar e abrir o programa" off \
+"Remover" "Remover o programa depois de instalado" off \
+"Abrir" "Abrir o programa depois de instalado" off \
+"Pagina" "Acessar a página oficial do game" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Instalar" ];
+then
+
+sudo apt-get -f install
+sudo dpkg --configure -a
+
+sudo apt-get install wesnoth
+sudo apt-get install wesnoth-music
+
+sleep 8
+
+
+### Cria o ícone no menu:
+
+echo "Criando ícone no Menu..."
+
+nomeapp="Battle_for_Wesnoth"
+execapp="wesnoth"
+catapp="Games"
+iconeapp="package_games_strategy"
+
+cat <<EOF >/tmp/$nomeapp.desktop
+[Desktop Entry]
+Encoding=UTF-8
+Name=$nomeapp 
+Exec=$execapp
+X-KDE-Library=libkwordpart
+GenericName=
+MimeType=
+Type=Application
+Icon=$iconeapp
+
+EOF
+
+sudo cp -a /tmp/$nomeapp.desktop /usr/share/applnk/$catapp/$nomeapp.desktop
+mkdir -p ~/.kde/share/applnk/$catapp/
+cp -a /tmp/$nomeapp.desktop  ~/.kde/share/applnk/$catapp/$nomeapp.desktop
+rm -f /tmp/$nomeapp.desktop
+
+##
+
+kdialog --yesno "Deseja abrir o Wesnoth?"
+x=$?
+if [ $x = 0 ] ; then
+wesnoth
+fi
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+sudo apt-get remove wesnoth wesnoth-data
+
+sleep 5
+
+
+fi
+
+# -----------------------------------
+
+
+if [ "$choice" = "Abrir" ];
+then
+
+wesnoth
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Pagina" ];
+then
+
+konqueror http://www.wesnoth.org/
+
+fi
+
+# -----------------------------------
+
+
+
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+
+exit 0
+
+
+

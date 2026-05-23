@@ -1,0 +1,119 @@
+#!/bin/sh
+
+[ "`id -u`" != "0" ] && exec sudo "$0" "$@"
+
+kdialog --yesno "Este script instala o Kernel com suporte a SMP, que ativa o suporte a processadores dual-core, ou máquinas com dois processadores. Gostaria de prosseguir?"
+if [ "$?" = "1" ]; then 
+  exit 0 
+fi; clear
+
+kdialog --msgbox "Depois de atualizar o Kernel, você deve reinstalar manualmente o driver da nVidia, além do VMware (qualquer versão) e outros drivers proprietários que tenha instalado manualmente. Os módulos gerados para uma versão, não são compatíveis com a outra."
+
+# Desativa o driver da nvidia
+sed -i -e 's/nvidia/nv/g' /etc/X11/xorg.conf
+
+# Adiciona o repositório do Kano, caso já não disponível:
+sed -i -e '/deb http:\/\/kanotix.com\/files\/debian sid main contrib non-free/D' /etc/apt/sources.list
+echo 'deb http://kanotix.com/files/debian sid main contrib non-free' >> /etc/apt/sources.list
+apt-get update
+
+# Instala o Kernel, baixa caso o arquivo não esteja disponível
+arquivo="kernel-2.6.18.1-kanotix-1.zip"
+VER="2.6.18.1-kanotix-1"
+md5sum='68bcd341af451edbef8e635d38779c97  kernel-2.6.18.1-kanotix-1.zip'
+mkdir /packages/smp/; cd /packages/smp/
+
+baixakernel(){
+  for i in 1 2 3; do 
+    wget -c http://gdhpress.com.br/files/$arquivo
+  done
+}
+
+checakernel(){
+  touch $arquivo
+  assinatura=`md5sum $arquivo`
+  while [ "$assinatura" != "$md5sum" ]; do
+    rm -f $arquivo
+    baixakernel
+    assinatura=`md5sum $arquivo`
+  done
+}
+
+instalakernel(){
+  kdialog --msgbox "ATENÇÃO: Durante a instalação do novo Kernel, é exibido um aviso perguntando (em Inglês) se você deseja abortar a instalação. 
+O default é 'yes', ou seja, abortar. Isso existe para evitar que leigos executem o processo de instalação sem informação suficiente e acabem danificando o sistema. 
+Para realmente atualizar o Kernel, é necessário que você preste atenção na pergunta e responda 'no' para que a instalação continue." 
+  unzip $arquivo
+  # Necessário apenas no 2.6.18 
+  rm -f btsco-modules-2.6.18.1-kanotix-1_0.42-3+1_i386.deb
+  # Faz a instalação
+  dpkg -i *.deb
+  apt-get -f install
+  sleep 5
+}
+
+baixakernel
+checakernel
+instalakernel
+
+# Gera o initrd
+mkinitrd.yaird -o /boot/initrd.img-$VER $VER
+
+
+# Verifica se foi realmente instalado
+if [ -e "/boot/vmlinuz-$VER" ]; then
+  echo "ok."
+else
+  kdialog --msgbox "Algo deu errado durante a instalação do Kernel. Talvez você tenha respondido 'não' no aviso e abortado a instalação, ou talvez o download esteja corrompido. Execute o script novamente prestando atenção nas mensagens exibidas."
+  exit 2
+fi
+
+# Grub 
+if [ -e /boot/grub/menu.lst ]; then
+part=`cat /boot/grub/menu.lst | sed -r 's/ +/ /g' | grep root | head -n 1 | cut -f 2 -d " "`
+rootdev=`cat /boot/grub/menu.lst | sed -r 's/ +/ /g' | grep "root=" | head -n 1 | cut -f 3 -d " " | cut -f 2 -d "=" | cut -f 3 -d "/"`
+sed -i -e "s/\/boot\/message/\/boot\/message\n\ntitle Kurumin-SMP\nroot $part\nkernel \/boot\/vmlinuz-$VER root=\/dev\/$rootdev ro nomce quiet apm=power-off vga=791\ninitrd \/boot\/initrd.img-$VER\n/g" /boot/grub/menu.lst
+
+kdialog --msgbox "Incluí a entrada referente ao novo Kernel no arquivo /boot/grub/menu.lst (usado pelo grub), de forma que o novo Kernel seja usado por padrão. Vou abrir o arquivo para que você possa verificar as alterações feitas. Salve e feche a janela do kedit para continuar"
+
+kedit /boot/grub/menu.lst
+
+fi
+
+
+
+# lilo
+if [ -e /etc/lilo.conf ]; then
+echo "image=/boot/vmlinuz-$VER" >> /etc/lilo.conf
+echo ' label=Kurumin-SMP' >> /etc/lilo.conf
+echo ' read-only' >> /etc/lilo.conf
+echo " initrd=/boot/initrd.img-$VER" >> /etc/lilo.conf
+
+rootdev=`cat /etc/lilo.conf | grep 'root=/dev' | head -1`
+echo "$rootdev" >> /etc/lilo.conf
+
+# Faz com que o Kernel smp seja o default:
+sed -i -e 's/default=Kurumin-SMP/default=Kurumin/g' /etc/lilo.conf
+sed -i -e 's/default=Kurumin/default=Kurumin-SMP/g' /etc/lilo.conf
+
+kdialog --msgbox "Se você usa o lilo como gerenciador de boot, verifique a entrada adicionada no arquivo '/etc/lilo.conf' e rode o comando 'lilo' para salvar as alterações e ativar o novo Kernel"
+
+#kdialog --msgbox "Vou abrir agora o arquivo /etc/lilo.conf para que você possa verfiricar as alterações. Depois de fechar a janela, o lilo será regravado automaticamente."
+#kedit /etc/lilo.conf
+#lilo; clear; lilo
+#sleep 5
+
+fi
+
+
+
+# Instala o codigo fonte
+#kdialog --msgbox "Vou instalar agora o código fonte do novo Kernel. Você precisará dele para compilar drivers ou recompilar o Kernel."
+#cd /packages/smp/
+#./kanotix-source.sh
+#sleep 5
+
+reiniciar
+
+
+

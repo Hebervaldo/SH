@@ -1,0 +1,18 @@
+#!/bin/bash
+ cd $(dirname $1)
+ 
+kdialog --dontagain zipinfo:zipmsg --msgbox "Você pode selecionar um ou mais arquivos e/ou diretórios mantendo pressionada a tecla ctrl, colocando todos num único arquivo zip. Neste caso, nome do primeiro arquivo, em ordem alfabética de sua seleção será usado na caixa de texto."
+
+$ cat ~/.kde/share/config/zipinfo
+[Notification Messages]
+zipmsg=false
+
+ nome=`kdialog --caption "Zipar arquivos" --getsavefilename $1.zip .zip`
+ if ["$nome" = ""]
+ then
+ exit 0
+ fi
+ for infile in $@; do
+ zip -r $nome $(basename $infile) /dev/null 2>&1
+ done;
+

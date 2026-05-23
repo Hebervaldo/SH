@@ -1,0 +1,25 @@
+#!/bin/sh
+# Lista os usuários do sistema, excluindo usuarios falsos usados pelos serviços.
+
+  rm -f /tmp/usuarios*
+  sed -e '\/*/D' /etc/shadow > /tmp/usuarios1
+  sed -e '\/!/D' /tmp/usuarios1 > /tmp/usuarios2
+  rm -f /tmp/usuarios1
+  cat /tmp/usuarios2 | cut -d: -f1 >> /tmp/usuarios
+  rm -f /tmp/usuarios2
+
+if [ "$1" = "-s" ];
+then
+
+  usuarios=`cat /tmp/usuarios`
+
+else
+
+
+  usuarios=`cat /tmp/usuarios`
+  userlist=`echo $usuarios`
+kdialog --msgbox "Os usuários atualmente cadastrados no sistema são: 
+$userlist"
+
+
+fi 

@@ -1,0 +1,29 @@
+#!/bin/sh
+
+modprobe fuse
+adicionado=`cat /etc/modules | grep fuse`
+[ -z "adicionado" ] && echo 'fuse' >> /etc/modules
+
+ntfstab=`cat /etc/fstab | grep ntfs | sed '/^\#/D' | sed -r 's/ +/ /g'`
+ntfsdev=`echo $ntfstab | cut -f 1-1 -d " "`
+ntfsdir=`echo $ntfstab | cut -f 2-2 -d " "`
+
+ntfsent=`cat /etc/fstab | grep ntfs | sed '/^\#/D' | head -n 1`
+# Comenta a linha da partição ntfs:
+sed -i -e "s+$ntfsent+\#$ntfsent+" /etc/fstab 
+# adiciona a linha do ntfs-3g
+echo '# Entrada para montar a partição NTFS em modo leitura e escrita utilizando o ntfs-3g:' >> /etc/fstab
+echo "$ntfsdev $ntfsdir ntfs-3g silent,locale=pt_BR.iso88591,umask=0 0 0" >> /etc/fstab
+echo '' >> /etc/fstab
+
+# Desmonta a partição caso montada:
+umount $ntfsdev &>/dev/null
+
+# Monta a particao
+mount $ntfsdev
+
+kdialog --caption "ntfs-3g" --icon "configure" --msgbox "Vou abrir o arquivo /etc/fstab, para você possa revisar as alterações feitas. Para confirmar, feche e janela." &>/dev/null
+kedit /etc/fstab &>/dev/null
+
+kdialog --caption "ntfs-3g" --icon "configure" --msgbox "Se tudo deu certo até aqui, a partição NTFS já está acessível dentro da pasta $ntfsdir. A partir de agora, ela será montada automaticamente durante o boot, de forma que você não precisa se preocupar em fazer isso manualmente. 
+Para desativar o acesso à partição, edite o arquivo '/etc/fstab' e comente a linha referente a ela." &>/dev/null

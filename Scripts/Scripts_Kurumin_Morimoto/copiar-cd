@@ -1,0 +1,11 @@
+#!/bin/sh
+
+eject -t 
+clear
+sudo mount /mnt/cdrom 
+clear
+cp -a /mnt/cdrom/* ./
+sudo umount /mnt/cdrom
+clear
+eject /mnt/cdrom
+

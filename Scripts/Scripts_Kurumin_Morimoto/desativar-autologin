@@ -1,0 +1,13 @@
+#!/bin/sh
+
+
+sudo mv /etc/kde3/kdm/kdmrc /etc/kde3/kdm/kdmrc-backup 
+
+sed 's/AutoLoginEnable=true/AutoLoginEnable=false/' /etc/kde3/kdm/kdmrc-backup > /tmp/kdmrc
+
+sudo mv /tmp/kdmrc /etc/kde3/kdm/kdmrc
+
+
+kdialog --sorry "O autologin do KDE foi desativado.
+Você pode reativar este recurso no Painel de Controle do KDE, em Administração do Sistema > Gerenciador de login." --title "Aviso"
+

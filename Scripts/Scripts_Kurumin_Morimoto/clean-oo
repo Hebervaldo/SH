@@ -1,0 +1,12 @@
+#!/bin/sh
+
+ls 
+echo "-------------"
+echo " "
+echo "Rodar o script de limpeza em qual arquivo?"
+
+read arquivo
+
+clean <$arquivo > temp000222
+rm -f $arquivo
+mv temp000222 $arquivo

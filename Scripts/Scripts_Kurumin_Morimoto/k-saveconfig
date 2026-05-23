@@ -1,0 +1,122 @@
+#!/bin/sh
+
+
+if [ -e /etc/rodando_do_cd ]; 
+then
+verificar="cd" 
+fi
+
+if [ "$verificar" != "cd" ]; 
+then
+kdialog --msgbox "Este script só tem utilidade ao rodar o Kurumin a partir do CD"
+exit 2
+fi
+
+sudo rebuildfstab
+mkdesktophdicons
+
+
+kdialog --yesno "Este script permite salvar as configurações e arquivos do diretório /home/kurumin, dentro de um arquivo de loopback, armazenado uma partição ou pendrive.
+Este arquivo é usado para criar um home permanente, onde ficam armazenados seus arquivos e configurações, de forma a não perdê-los ao reiniciar o sistema (rodando pelo CD). Salvando num pendrive você poderá usá-lo até mesmo em outras máquinas. 
+Gostaria de continuar?"
+if [ "$?" = "1" ]; then exit 0; fi
+
+
+cd /home/kurumin/Meu\ Computador/
+particoes=`ls [h-s]d*`
+
+DEV=`kdialog --combobox "Escolha a partição onde o diretório home será salvo: " --icon "configure" --caption "Salvar Configurações" $particoes abortar`
+
+if [ "$?" = "1" ]; then exit 0; fi
+if [ "$DEV" = "abortar" ]; then
+  exit 2
+fi
+
+TAM=`sudo fdisk -s /dev/$DEV`
+tamanho=`echo "$TAM" / 1000 | bc`  
+
+sudo fuser -k /mnt/$DEV
+sudo umount /mnt/$DEV 2>/dev/null
+sudo mount /dev/$DEV /mnt/$DEV
+sudo dd if=/dev/zero of=/mnt/$DEV/teste bs=1024 count=1025 
+esplivre=`df | sed -r 's/ +/ /g' | grep /dev/$DEV | cut -f 4-4 -d " "`
+esplivre=`echo "$esplivre" / 1024 | bc` 
+echo $esplivre
+
+
+
+# Loop:
+parar=0
+continuar=1
+while [ "$parar" -lt "$continuar" ]
+do
+
+kdialog --yesno "O dispositivo /dev/$DEV, tem $tamanho MB, dos quais $esplivre MB estão livres. Quer mesmo utilizá-lo?" --icon "configure"
+if [ "$?" = "1" ]; then exit 0; fi
+
+
+if [ "$?" = "0" ]; then 
+      
+clear 
+echo "Lista das partições montadas:"
+df -h
+
+tamhome=`kdialog --inputbox "Para salvar as configurações vou precisar criar um arquivo chamado kurumin.img, 
+que servirá para armazenar os arquivos do diretório home. Ele é um tipo de arquivo 
+especial, que contém uma imagem de uma particao ext2, o sistema de arquivos nativo 
+do Linux. Isto permite que você use uma partição do Windows (por exemplo), sem 
+perder outros dados gravados.
+
+Quantos MB você deseja reservar para o arquivo? Lembre-se que o tamanho indicado 
+aqui determina o máximo de arquivos que você poderá salvar. Verifique se a partição
+escolhida possui espaço livre suficiente. (minimo 12 MB, máximo $esplivre MB)" --icon "configure" --caption "Indique o espaço a reservar"`
+
+      # Caso o user cancele, fecha o script 
+      if [ $? = 1 ]; then exit 0; fi
+
+      # Se digitar algo diferente de um numero, o tamanho volta a ser zero
+      verificar=`echo $tamhome | cut -b 1`
+      [[ $verificar == [A-Za-z] ]] && tamhome=0
+
+      # Se digitar "5 MB" ele ignora o "MB" e fica so com o numero
+      tamhome=`echo $tamhome | cut -f 1-1 --delimiter=" "`
+
+      # Continua apenas se o numero for maior que 11 (o mínimo é 12 MB) e menor que o espeço livre disponivel.
+      if  [ $tamhome -gt "11" -a $tamhome -lt $esplivre ]; then parar=2; fi
+
+fi 
+done
+
+
+# Cria o arquivo de imagem, ocupando o espaço indicado. 
+clear
+echo "Criando o arquivo de imagem..."
+sudo dd if=/dev/zero of=/mnt/$DEV/kurumin.img bs=1000000 count=$tamhome
+sudo mkfs.ext2 -F /mnt/$DEV/kurumin.img
+sudo rm -f /mnt/$DEV/teste
+
+# Monta e salva as configurações
+sudo mkdir /mnt/home 2> /dev/null
+sudo mount -o loop /mnt/$DEV/kurumin.img /mnt/home
+
+sudo rsync -av /KNOPPIX/etc/skel/ /mnt/home/
+sudo rsync -av /ramdisk/home/kurumin/ /mnt/home/
+
+sudo chown -R kurumin.kurumin /mnt/home/
+sudo umount /mnt/home
+sudo umount /mnt/$DEV/
+sudo rmdir /mnt/home 2> /dev/null
+
+
+kdialog --msgbox "As configurações e arquivos do diretório /home/kurumin foram salvas no arquivo /mnt/$DEV/kurumin.img. 
+Para usá-lo, utilize a opção: 
+kurumin home=/dev/$DEV/kurumin.img 
+(na tela de boot).
+Isto fará com que o arquivo seja montado no diretório /home/kurumin, fazendo com que as configurações e arquivos salvos fiquem disponíveis. Todas as alterações feitas são salvos diretamente no arquivo. Você precisa executar este arquivo apenas da primeira vez."
+
+kdialog --msgbox "Repetindo, use a opção: 
+kurumin home=/dev/$DEV/kurumin.img
+na tela de boot para utilizar o arquivo de configurações criado." 
+
+
+

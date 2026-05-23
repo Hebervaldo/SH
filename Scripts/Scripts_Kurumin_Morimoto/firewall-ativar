@@ -1,0 +1,465 @@
+#!/bin/sh
+# Configura o Firewall do Kurumin
+# Por Carlos E. Morimoto
+
+sudo-verificar
+[ "`id -u`" != "0" ] && exec sudo "$0" "$@"
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+escrevepartefinal(){
+# -----------------------------------------------------------------------------------
+# Parte final do script
+iptables -A INPUT -p tcp --syn -j DROP
+echo ' ' >> /etc/init.d/kurumin-firewall
+echo '# Esta regra é o coração do firewall do Kurumin,' >> /etc/init.d/kurumin-firewall
+echo '# ela bloqueia qualquer conexão que não tenha sido permitida acima, justamente por isso ela é a última da cadeia.' >> /etc/init.d/kurumin-firewall
+echo 'iptables -A INPUT -p tcp --syn -j DROP' >> /etc/init.d/kurumin-firewall
+echo ' ' >> /etc/init.d/kurumin-firewall
+echo 'echo "O Kurumin Firewall está sendo carregado..."' >> /etc/init.d/kurumin-firewall
+echo 'sleep 1' >> /etc/init.d/kurumin-firewall
+echo 'echo "Tudo pronto!"' >> /etc/init.d/kurumin-firewall
+echo 'sleep 1' >> /etc/init.d/kurumin-firewall
+echo '}' >> /etc/init.d/kurumin-firewall
+echo 'firewall_stop(){' >> /etc/init.d/kurumin-firewall
+echo 'iptables -F' >> /etc/init.d/kurumin-firewall
+echo 'iptables -X' >> /etc/init.d/kurumin-firewall
+echo 'iptables -P INPUT   ACCEPT' >> /etc/init.d/kurumin-firewall
+echo 'iptables -P FORWARD ACCEPT' >> /etc/init.d/kurumin-firewall
+echo 'iptables -P OUTPUT  ACCEPT' >> /etc/init.d/kurumin-firewall
+echo '}' >> /etc/init.d/kurumin-firewall
+echo ' ' >> /etc/init.d/kurumin-firewall
+echo 'case "$1" in' >> /etc/init.d/kurumin-firewall
+echo ' "start")' >> /etc/init.d/kurumin-firewall
+echo 'firewall_start' >> /etc/init.d/kurumin-firewall
+echo '        ;;' >> /etc/init.d/kurumin-firewall
+echo ' "stop")' >> /etc/init.d/kurumin-firewall
+echo '        firewall_stop' >> /etc/init.d/kurumin-firewall
+echo 'echo "O kurumin-firewall está sendo desativado"' >> /etc/init.d/kurumin-firewall
+echo 'sleep 2' >> /etc/init.d/kurumin-firewall
+echo 'echo "ok."' >> /etc/init.d/kurumin-firewall
+echo '        ;;' >> /etc/init.d/kurumin-firewall
+echo '  "restart")' >> /etc/init.d/kurumin-firewall
+echo 'echo "O kurumin-firewall está sendo desativado"' >> /etc/init.d/kurumin-firewall
+echo 'sleep 1' >> /etc/init.d/kurumin-firewall
+echo 'echo "ok."' >> /etc/init.d/kurumin-firewall
+echo '        firewall_stop; firewall_start' >> /etc/init.d/kurumin-firewall
+echo '        ;;' >> /etc/init.d/kurumin-firewall
+echo '      *)' >> /etc/init.d/kurumin-firewall
+echo '        iptables -L -n' >> /etc/init.d/kurumin-firewall
+echo 'esac' >> /etc/init.d/kurumin-firewall
+echo ' ' >> /etc/init.d/kurumin-firewall
+echo ' ' >> /etc/init.d/kurumin-firewall
+
+chmod +x /etc/init.d/kurumin-firewall
+cd /etc/rcS.d
+ln -sf ../init.d/kurumin-firewall S61kurumin-firewall
+/etc/init.d/kurumin-firewall restart
+sleep 3 
+}
+
+
+mensagemfinal(){
+BT="Kurumin Firewall"
+T1="Kurumin Firewall"
+M1="O Firewall foi configurado com sucesso. Este script criou um firewall básico de bloqueio, que coloca todas as portas do seu micro 
+em modo sthealth. \n 
+Basicamente isto significa que o seu micro não responderá a nenhum tipo de conexão, com exceção das vindas da rede 
+local ou nas portas manualmente abertas através das perguntas anteriores. \n
+Embora seja simples, este script é bastante eficaz, pois não permite que alguém mal intencionado descubra nenhum tipo de informação 
+sobre o seu sistema, nem mesmo se você está online ou não."
+$DIA --backtitle "$BT" --title "$T1" --msgbox "$M1" 21 60
+}
+
+# ------------------------------------------------
+
+# Escreve a parte inicial do script
+sudo rm -rf /etc/init.d/kurumin-firewall
+echo '#!/bin/bash' >> /etc/init.d/kurumin-firewall
+echo '# Script de configuração do iptables gerado pelo configurador do Kurumin' >> /etc/init.d/kurumin-firewall
+echo '# Este script pode ser usado em outras distribuições Linux que utilizam o Kernel 2.4 em diante' >> /etc/init.d/kurumin-firewall
+echo '# Por Carlos E. Morimoto' >> /etc/init.d/kurumin-firewall
+echo '' >> /etc/init.d/kurumin-firewall
+echo 'firewall_start(){' >> /etc/init.d/kurumin-firewall
+sudo chmod +x /etc/init.d/kurumin-firewall
+
+# Limpa as regras do iptables e desativa o firewall antes de começar a configuração:
+sudo iptables -F
+update-rc.d -f kurumin-firewall remove
+rm -f /etc/rcS.d/S61kurumin-firewall
+
+# ------------------------------------------------
+# Introdução
+T1="Kurumin Firewall"
+M1="Um firewall é um software que protege seu micro, bloqueando tentativas de invasão e conexão indevidas vindas da Internet, 
+ao mesmo tempo em que tenta limitar o mínimo possível o seu acesso à Internet e os seus compartilhamentos com os outros micros 
+da rede local.\n\n
+Existem vários tipos de firewall. O firewall do Kurumin utiliza o Iptables, que é o firewall incluído no Kernel do Linux. Ele 
+é um dos melhores (senão o melhor) firewall disponível atualmente, com uma enorme flexibilidade e excelente desempenho. Ao contrário 
+da maioria das soluções para Windows, o Iptables consome um mínimo de processamento, não causando um impacto sigficativo no desempenho, 
+mesmo em micros antigos. Você pode ativá-lo e desativá-lo a gosto, clicando nos ícones do menu, sem precisar reiniciar.\n\n
+Este script pode ser usado tanto com o Kurumin rodando a partir do CD quanto com ele instalado no HD."
+$DIA --backtitle "$BT" --title "$T1" --msgbox "$M1" 27 75
+
+T1="Kurumin Firewall"
+M1="A idéia básica por trás deste configurador é criar o que chamo de firewall de bloqueio. Ele segue uma idéia bastante simples: Você diz as 
+portas que gostaria de abrir e ele fecha todas as demais. Ou seja, o firewall fecha por padrão todas as portas, com excessão das que 
+você disser explicitamente que deseja manter abertas.\n\n
+As portas são fechadas apenas para conexões de entrada, mas não para saída de dados. Isso significa que nínguém conseguirá se conectar no 
+servidor de FTP que você esqueceu habilitado por exemplo, mas você conseguirá acessar a Internet normalmente, com pouquissímas limitações.\n
+Isso garante uma configuração de firewall bastante segura com um mínimo de dor de cabeça para você.\n\n
+Nas opções avançadas você terá acesso a opções úteis ao usar esta máquina com o Kurumin para compartilhar a conexão com a rede local, 
+como por exemplo direcionar faixas de portas para micros da rede interna, fechar portas de saída de forma a bloquear o uso de programas como 
+o ICQ e o MSN e assim por diante."
+$DIA --backtitle "$BT" --title "$T1" --msgbox "$M1" 28 75
+
+
+# -----------------------------------------------------------------------------------
+# Abrir para a rede local?
+T1="Kurumin Firewall"
+M1="Você gostaria que o firewall permita conexões vindas da rede local? Isso permite que você compartilhe arquivos, impressoras e 
+outros recursos com os micros da rede local, ao mesmo tempo em que continua protegido contra conexões vindas da Internet.\n\n
+Esta opção é útil principalmente ao usar o Kurumin para compartilhar a conexão entre vários micros, usando duas placas de rede.\n\n
+Neste caso, não se esqueça de ativar também o compartilhamento da conexão em Iniciar > Configuração do Sistema > 
+Compartilhar Conexão e Firewall."
+
+$DIA --backtitle "$BT" --title "$T1" --yesno "$M1" 19 75
+x=$?
+if [ $x = 0 ]; then
+sudo rm -f /tmp/firewall1
+
+$DIA --title "Kurumin Firewall" \
+--backtitle "Kurumin Firewall" \
+--ok-label "Continuar" --cancel-label "Sair" \
+--inputbox "Qual é a faixa de endereços IP usada na sua rede local? A faixa é representada pelo endereço usado na sua rede, 
+terminado com zero.\n\n
+Se por exemplo você tem uma rede de três micros que usam os IPs 192.168.0.1, 192.168.0.2 e 192.168.0.3 então a faixa de IPs da sua rede é 
+192.168.0.0.\n\n
+Digite a faixa usada no espaço abaixo\n\n
+Ex: 192.168.0.0" 22 70 '192.168.0.0' > /dev/null 2> /tmp/firewall1
+retval=$?
+faixaip=`cat /tmp/firewall1`
+
+rm -f /tmp/firewall1; clear 
+echo $faixaip
+
+# Sim, Comandos
+# Aceita qualquer conexão vinda da faixa de endereços fornecida: 
+iptables -A INPUT -s $faixaip/255.255.255.0 -j ACCEPT
+
+echo '' >> /etc/init.d/kurumin-firewall
+echo '# Abre para uma faixa de endereços da rede local' >> /etc/init.d/kurumin-firewall 
+echo "iptables -A INPUT -s $faixaip/255.255.255.0 -j ACCEPT" >> /etc/init.d/kurumin-firewall
+
+else
+  echo "..."
+fi
+
+
+# ----------------------------------------------------------------------------------
+# Abrir alguma porta?
+
+T1="Kurumin Firewall"
+M1="Você gostaria que o firewall permita conexões vindas de alguma porta específica, como por exemplo na porta 22, 
+usada pelo servidor SSH vindas da internet?\n\n
+Isto permitirá que você use o SSH, FTP ou outro servidor qualquer para acessar 
+seu micro remotamente ou compartilhar arquivos com outras pessoas, mas abrirá uma possível brecha de segurança. 
+Se você não sabe do que estou falando, responda não."
+
+$DIA --backtitle "$BT" --title "$T1" --yesno "$M1" 16 75
+x=$?
+if [ $x = 0 ]; then
+  continuar=1
+  parar=0
+
+# Sim, Comandos
+while [ "$parar" -lt "$continuar" ]; do
+sudo rm -f /tmp/firewall1
+portaip=''
+   
+# Função para evitar que o user deixe o campo em branco
+while [ -z "$portaip" ]; do
+$DIA --title "Kurumin Firewall" --backtitle "Kurumin Firewall" --ok-label "Continuar" --cancel-label "Sair" \
+--inputbox "Qual porta você deseja abrir? Lembre-se que para disponibilizar um servidor qualquer como o Apache ou FTP você 
+deve primeiro instalá-lo usando o ícone mágico correspondente. Muitos serviços de banda larga bloqueiam as partas 21 e 80, 
+de modo a dificultar o uso destes servidores. Neste cvaso você deve configurar o servidor para usar uma porta diferente da 
+padrão, colocar o FTP para usar a porta 2121 e o Apache para usar a porta 8080 por exemplo.\n\n
+Se você usa o bittorrent para baixar arquivos, é altamente recomendável abrir a porta 6881 usada para comunicação com o tracker. 
+Sem abrir esta porta as suas taxas de downloads no bittorrent ficarão bem abaixo do normal.\n\n
+Digite a porta que deseja abrir no espaço abaixo\n\n
+Algumas portas comuns: 21 (FTP) 22 (SSH) 25 (SMTP) 53 (DNS) 80 (HTTP) 139 (SMB) 143 (IMAP) 389 (LDAP) 631 (CUPS)" 29 70 '' > /dev/null 2> /tmp/firewall2
+retval=$?
+portaip=`cat /tmp/firewall2`; rm -f /tmp/firewall1
+done
+
+  # Abre a porta especificada
+  iptables -A INPUT -p tcp --dport $portaip -j ACCEPT
+  echo " " >> /etc/init.d/kurumin-firewall
+  echo '# Abre uma porta (inclusive para a Internet)' >> /etc/init.d/kurumin-firewall 
+  echo "iptables -A INPUT -p tcp --dport $portaip -j ACCEPT" >> /etc/init.d/kurumin-firewall
+
+  # Se for na porta 53 (dns) ou 631 (cups), abre também para udp
+  if [ "$portaip" = "53" -o "$portaip" = "631" ]; then
+    iptables -A INPUT -p udp --dport $portaip -j ACCEPT
+    echo "iptables -A INPUT -p udp --dport $portaip -j ACCEPT" >> /etc/init.d/kurumin-firewall
+  fi
+
+  M1="Gostaria de abrir mais alguma porta?"
+  $DIA --backtitle "$BT" --title "$T1" --yesno "$M1" 10 45
+  x=$?
+
+  if [ $x = 1 ] ; then
+    parar=1
+  fi
+done
+
+else
+  # Respondendo não à pergunta, o script prossegue sem fazer nada
+  echo "..."
+fi
+
+
+# -----------------------------------------------------------------------------------
+# Bloco geral do firewall
+
+# Ignora Pings vindos de qualquer endereço 
+echo "1" > /proc/sys/net/ipv4/icmp_echo_ignore_all
+
+# Proteção contra ICMP Broadcasting
+echo "1" > /proc/sys/net/ipv4/icmp_echo_ignore_broadcasts
+
+# Proteção contra IP spoofing
+echo 1 > /proc/sys/net/ipv4/conf/default/rp_filter
+
+# Protege contra synflood
+echo "1" > /proc/sys/net/ipv4/tcp_syncookies
+
+echo " " >> /etc/init.d/kurumin-firewall
+echo '# Ignora pings' >> /etc/init.d/kurumin-firewall 
+echo 'echo "1" > /proc/sys/net/ipv4/icmp_echo_ignore_all' >> /etc/init.d/kurumin-firewall 
+echo '# Proteção contra IP spoofing' >> /etc/init.d/kurumin-firewall 
+echo 'echo 1 > /proc/sys/net/ipv4/conf/default/rp_filter' >> /etc/init.d/kurumin-firewall 
+echo " " >> /etc/init.d/kurumin-firewall 
+
+echo '# Protege contra synflood' >> /etc/init.d/kurumin-firewall 
+echo 'echo "1" > /proc/sys/net/ipv4/tcp_syncookies' >> /etc/init.d/kurumin-firewall 
+echo " " >> /etc/init.d/kurumin-firewall 
+
+echo "# Proteção contra ICMP Broadcasting " >> /etc/init.d/kurumin-firewall
+echo 'echo "1" > /proc/sys/net/ipv4/icmp_echo_ignore_broadcasts' >> /etc/init.d/kurumin-firewall
+echo " " >> /etc/init.d/kurumin-firewall
+
+echo '# Bloqueia traceroute' >> /etc/init.d/kurumin-firewall
+echo 'iptables -A INPUT -p udp --dport 33435:33525 -j DROP' >> /etc/init.d/kurumin-firewall
+echo " " >> /etc/init.d/kurumin-firewall
+
+# Proteções diversas contra abusos
+iptables -A INPUT -m state --state INVALID -j DROP
+
+clear
+echo " " >> /etc/init.d/kurumin-firewall
+echo '# Proteções diversas contra portscanners, ping of death, ataques DoS, etc.' >> /etc/init.d/kurumin-firewall
+echo 'iptables -A INPUT -m state --state INVALID -j DROP' >> /etc/init.d/kurumin-firewall
+echo " " >> /etc/init.d/kurumin-firewall
+
+# Abre para a interface de loopback
+iptables -A INPUT -i lo -j ACCEPT
+
+echo " " >> /etc/init.d/kurumin-firewall
+echo '# Abre para a interface de loopback.' >> /etc/init.d/kurumin-firewall 
+echo '# Esta regra é essencial para o KDE e outros programas gráficos funcionarem adequadamente.' >> /etc/init.d/kurumin-firewall 
+echo 'iptables -A INPUT -i lo -j ACCEPT' >> /etc/init.d/kurumin-firewall
+echo " " >> /etc/init.d/kurumin-firewall
+
+# Fecha as portas udp de 1 a 1024
+iptables -A INPUT -p udp --dport 1:1024 -j DROP
+iptables -A INPUT -p udp --dport 59229 -j DROP
+
+echo " " >> /etc/init.d/kurumin-firewall
+echo '# Fecha as portas udp de 1 a 1024' >> /etc/init.d/kurumin-firewall
+echo 'iptables -A INPUT -p udp --dport 1:1024 -j DROP' >> /etc/init.d/kurumin-firewall
+echo 'iptables -A INPUT -p udp --dport 59229 -j DROP' >> /etc/init.d/kurumin-firewall
+
+echo " " >> /etc/init.d/kurumin-firewall
+
+
+
+# -----------------------------------------------------------------------------------
+# Opções avançadas?
+
+T1="Kurumin Firewall"
+M1="Você gostaria de acessar o script de opções avançadas? Ele permite abrir mais portas do firewall, adicionar 
+mais faixas de endereços para a rede local e redirecionar portas para micros da rede interna."
+
+$DIA --backtitle "$BT" --title "$T1" --yesno "$M1" 14 60
+x=$?
+if [ $x = 0 ]; then
+
+# Sim, Comandos
+clear
+echo "Qual é a sua interface de rede que está conectada na rede local?"
+echo "ex: eth1"
+read iflocal
+
+echo "Qual é a interface conectada na internet? Se você acessa via"
+echo "ADSL PPPOE ou modem ela é a ppp0. Em caso de dúvida rode o"
+echo "comando ifconfig"
+echo "ex: ppp0"
+read ifinternet
+
+continuar=0
+parar=1
+
+# Função que repete o menu indefinidamente, até que a opção 'e' seja escolhida
+while [ "$continuar" -lt "$parar" ]; do
+
+clear
+echo "O que você deseja fazer?"
+echo " "
+echo "a) Adicionar uma faixa de endereços para a rede local"
+echo "b) Abrir uma porta do firewall (inclusive para a internet)"
+echo "c) Redirecionar uma faixa de portas para um micro da rede local?"
+echo "(port forward)"
+echo "d) Bloquear uma determinada porta de saída (permite bloquear o "
+echo "uso de programas como o ICQ, MSN, etc.)"
+echo "e) Terminei! Continuar com a configuração"
+echo "Escolha sua opção: (a, b, c, d ou e)" 
+echo " "
+
+read voufazer
+
+if [ "$voufazer" = "a" ]; then  
+ echo " "
+ echo "Digite a faixa de endereços da rede local seguida da máscara de sub-rede"
+ echo "ex: 192.168.2.0/255.255.255.0"
+ read faixalocal
+
+ echo " "
+ echo "Executando comando:"
+ echo "iptables -A INPUT -s $faixalocal -j ACCEPT"
+ iptables -A INPUT -s $faixalocal -j ACCEPT
+ echo '# Abre para uma faixa de endereços da rede local' >> /etc/init.d/kurumin-firewall 
+ echo "iptables -A INPUT -s $faixalocal -j ACCEPT" >> /etc/init.d/kurumin-firewall
+ echo " " >> /etc/init.d/kurumin-firewall
+ echo "(Enter para continuar)"
+ read pausa
+fi
+
+if [ "$voufazer" = "b" ]; then 
+ echo " "
+ echo "Digite a porta que será aberta"
+ echo "ex: 1080"
+ read portaip
+ echo " "
+ echo "Executando comando:"
+ echo "iptables -A INPUT -p tcp --destination-port $portaip -j ACCEPT" 
+ iptables -A INPUT -p tcp --destination-port $portaip -j ACCEPT
+ echo '# Abre uma porta (inclusive para a Internet)' >> /etc/init.d/kurumin-firewall 
+ echo "iptables -A INPUT -p tcp --destination-port $portaip -j ACCEPT" >> /etc/init.d/kurumin-firewall
+ echo " " >> /etc/init.d/kurumin-firewall
+  # Se for na porta 53 (dns) ou 631 (cups), abre também para udp
+  if [ "$portaip" = "53" -o "$portaip" = "631" ]; then
+    iptables -A INPUT -p udp --dport $portaip -j ACCEPT
+    echo "iptables -A INPUT -p udp --dport $portaip -j ACCEPT" >> /etc/init.d/kurumin-firewall
+  fi
+ echo "(Enter para continuar)"
+ read pausa
+fi
+
+if [ "$voufazer" = "c" ]; then 
+ clear
+ echo " "
+ echo "Digite a faixa de portas que será redirecionada"
+ echo "ex: 6881:6889"
+ echo "Para direcionar apenas uma porta, cite-a sem usar os dois pontos"
+ echo "ex: 22"
+ read rangeportas
+ echo " "
+ echo "Digite o endereço do micro da rede local que receberá as portas"
+ echo "ex: 192.168.0.2"
+ read destinatario
+ # Descobre o endereço do servidor na rede local:
+ localip=`ifconfig $iflocal | grep "inet end" | cut -f 2 -d ":" | cut -f 2 -d " "`
+ echo " "
+ echo "Executando comandos:"
+ echo "iptables -t nat -A PREROUTING -p tcp -i $ifinternet --dport $rangeportas -j DNAT --to $destinatario"
+ echo "iptables -t nat -A POSTROUTING -d $destinatario -j SNAT --to $localip"
+ iptables -t nat -A PREROUTING -p tcp -i $ifinternet --dport $rangeportas -j DNAT --to $destinatario
+ iptables -t nat -A POSTROUTING -d $destinatario -j SNAT --to $localip
+ echo '# Redireciona uma faixa de portas para um micro da rede local' >> /etc/init.d/kurumin-firewall 
+ echo "iptables -t nat -A PREROUTING -p tcp -i $ifinternet --dport $rangeportas -j DNAT --to $destinatario" >> /etc/init.d/kurumin-firewall 
+ echo "iptables -t nat -A POSTROUTING -d $destinatario -j SNAT --to $localip" >> /etc/init.d/kurumin-firewall 
+ echo " " >> /etc/init.d/kurumin-firewall 
+ echo "(Enter para continuar)"
+ read pausa
+fi
+
+if [ "$voufazer" = "d" ]; then 
+ echo " "
+ echo "Esta opção permite bloquear o uso de uma determinada porta TCP ou,"
+ echo "UDP, tanto a partir deste micro, quanto a partir de micros da rede"
+ echo "local, caso você esteja compartilhando a conexão."
+ echo " "
+ echo "Usando esta opção você pode bloquear o uso de programas como o"
+ echo "ICQ (portas 4000 e 5190), Napster (6699), GNUtella (6346),"
+ echo "AIM (4099), MSN (1863) e assim por diante. Basta saber a"
+ echo "porta de saída usada pelo programa".
+ echo "Você pode também fechar uma faixa de portas, basta digitar a faixa"
+ echo "desejada, como em: 6000:6100"
+ echo "Digite a porta de saída ou a faixa de portas que será fechada"
+ echo "ex: 1214 (uma porta) ou 6000:6100 (a faixa inteira)"
+ read portaout
+ echo " "
+ echo "Executando comando:"
+ echo "iptables -A OUTPUT -p tcp --dport $portaout -j DROP" 
+ iptables -A OUTPUT -p tcp --dport $portaout -j DROP
+ echo "iptables -A FORWARD -p tcp --dport $portaout -j DROP" 
+ iptables -A FORWARD -p tcp --dport $portaout -j DROP
+ echo "iptables -A OUTPUT -p udp --dport $portaout -j DROP" 
+ iptables -A OUTPUT -p udp --dport $portaout -j DROP
+ echo "iptables -A FORWARD -p udp --dport $portaout -j DROP" 
+ iptables -A FORWARD -p udp --dport $portaout -j DROP
+ echo '# Bloqueia uma porta de saída, tanto local quanto forward' >> /etc/init.d/kurumin-firewall 
+ echo "iptables -A OUTPUT -p tcp --dport $portaout -j DROP" >> /etc/init.d/kurumin-firewall
+ echo "iptables -A FORWARD -p tcp --dport $portaout -j DROP" >> /etc/init.d/kurumin-firewall
+ echo "iptables -A OUTPUT -p udp --dport $portaout -j DROP" >> /etc/init.d/kurumin-firewall
+ echo "iptables -A FORWARD -p udp --dport $portaout -j DROP" >> /etc/init.d/kurumin-firewall
+ echo " " >> /etc/init.d/kurumin-firewall
+ echo "Acesse esta opção várias vezes para fechar mais portas."
+ echo "(Enter para continuar)"
+ read pausa
+fi
+
+if [ "$voufazer" = "e" ]; then 
+  # Inclui a parte final do script
+  escrevepartefinal
+  clear
+
+  kdialog --msgbox "Vou abrir o script criado para que você possa revisar suas configurações. 
+  Quando terminar basta salvar o arquivo e fechar a janela. Este script será executado automaticamente durante o boot."
+
+  # Abre o script para edição
+  kedit /etc/init.d/kurumin-firewall
+  # Dá um reload nas regras, para o caso do script ter sido alterado pelo user
+  sudo /etc/init.d/kurumin-firewall restart
+
+  mensagemfinal
+  exit 0
+fi
+
+done
+
+else
+  # Respondendo não à pergunta, o script prossegue sem fazer nada
+  echo "..."
+fi
+
+
+# -----------------------------------------------------------------------------------
+# Caso não tenha sido acessadas as opções especiais, inclui a parte final do script:
+escrevepartefinal
+clear
+mensagemfinal
+

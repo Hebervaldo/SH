@@ -1,0 +1,21 @@
+#!/bin/sh
+# Script para ser usado por scripts que utilizam o sudo.
+# Por Carlos E. Morimoto
+
+sudoativo=`echo a | sudo -S whoami`
+
+if [ "$sudoativo" != "root" ]; then
+
+kdialog --warningyesno "O script que você executou precisa utilizar o sudo para executar alterações no sistema. Atualmente o Kurumin está operando em modo seguro, com o sudo desativado para o usuário atual. 
+
+Você gostaria de mudar para o modo root, ativando o sudo? Para isso será necessário fornecer a senha de root.
+
+Caso prefira abortar a instalação, responda Não. Você pode também executar o script desejado diretamente como root."
+retval=$?
+  if [ "$retval" = "0" ]; then
+    sudo-ativar 
+  fi
+  if [ "$retval" = "1" ]; then
+    exit 2
+  fi
+fi

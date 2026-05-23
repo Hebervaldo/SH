@@ -1,0 +1,13 @@
+#!/bin/sh
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo hdparm -d1 /dev/hda
+sudo hdparm -d1 /dev/hdb
+sudo hdparm -d1 /dev/hdc
+sudo hdparm -d1 /dev/hdd
+
+sleep 2
+
+kdialog --msgbox "O DMA foi ativado com sucesso para o HD e o CD-ROM. Ao instalar o Kurumin você pode responder yes nas perguntas sobre o DMA com segurança." -title "Ok!"

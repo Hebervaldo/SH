@@ -1,0 +1,24 @@
+#!/bin/sh
+# Script por Carlos E. Morimoto
+# Dica do Flavio Moreira
+
+kedit /etc/dhcp3/dhcpd.conf
+
+kedit /etc/exports
+
+kedit /etc/inetd.conf
+#/etc/init.d/inetd restart
+/usr/sbin/inetd restart
+
+kedit /etc/hosts.allow
+
+kedit /opt/ltsp/i386/etc/lts.conf
+
+kedit /etc/hosts
+
+/etc/init.d/dhcp3-server restart
+
+sleep 5
+
+kdialog --msgbox "O servidor LTSP foi reiniciado com as novas configurações."
+

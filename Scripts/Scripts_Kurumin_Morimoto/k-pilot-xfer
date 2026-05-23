@@ -1,0 +1,80 @@
+#!/bin/sh
+
+continuar=0
+parar=1
+
+while [ "$continuar" -lt "$parar" ]
+do
+
+	clear
+	echo "O que você deseja fazer?"
+	echo " "
+	echo "a) Fazer backup dos arquivos do pilot para o diretorio atual"
+	echo "b) Restaurar os arquivos do pilot a partir da pasta atual"
+	echo "c) Ver o MemoDB (anotações)"
+	echo "d) Instalar o pacote pilot-link"
+	echo "e) Sair " 
+	echo " "
+
+read voufazer
+
+
+
+	if [ "$voufazer" = "a" ]; then 
+
+	pilot-xfer -p /dev/ttyS0 -b ./
+
+	fi
+
+
+
+
+	if [ "$voufazer" = "b" ]; then
+ 
+	rm -f "Saved Preferences.prc"       
+	rm -f "System MIDI Sounds.pdb"
+	rm -f "ConnectionMgrDB.pdb"    
+	rm -f "Net Prefs.prc"
+	rm -f "NetworkDB.pdb"
+	rm -f "Graffiti.prc"       
+	rm -f "AddressCountriesDB.pdb"           
+	rm -f "AddressStatesDB.pdb"   
+	rm -f "psysLaunchDB.pdb"
+
+	pilot-xfer -p /dev/ttyS0 -i *
+
+	fi
+
+
+
+
+	if [ "$voufazer" = "c" ]; then 
+
+	pilot-xfer -p /dev/ttyS0 -f MemoDB.pdb 
+	kedit MemoDB.pdb 
+
+
+	fi
+
+
+
+	if [ "$voufazer" = "d" ]; then 
+
+	sudo apt-get install pilot-link
+
+	fi
+
+
+	if [ "$voufazer" = "e" ]; then 
+
+	exit 0
+
+	fi
+
+done
+
+
+exit 0 
+
+
+

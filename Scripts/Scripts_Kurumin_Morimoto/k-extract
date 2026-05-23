@@ -1,0 +1,50 @@
+mount /dev/hda6 /mnt/hda6
+
+mkdir /mnt/hda6/knxsource
+mkdir /mnt/hda6/knxsource/KNOPPIX
+cp -Rp /KNOPPIX/* /mnt/hda6/knxsource/KNOPPIX
+
+mkdir /mnt/hda6/knxmaster/
+cp -R /cdrom/* /mnt/hda6/knxmaster/
+
+mkdir /mnt/hda6/knx-aux
+
+cp /mnt/hda6/knxsource/KNOPPIX/usr/share/wallpapers/* /mnt/hda6/knx-aux/
+
+cp -rf /mnt/hda6/knxsource/KNOPPIX/usr/share/applnk /mnt/hda6/knx-aux/ 
+
+cp -rf /mnt/hda6/knxsource/KNOPPIX/usr/local/bin /mnt/hda6/knx-aux/
+
+cp -rf /mnt/hda6/knxsource/KNOPPIX/etc/skel-fix /mnt/hda6/knx-aux/
+
+mkdir /mnt/hda6/knx-aux/etc
+mkdir /mnt/hda6/knx-aux/etc/X11/
+mkdir /mnt/hda6/knx-aux/etc/X11/icewm
+cp /mnt/hda6/knxsource/KNOPPIX/etc/X11/icewm/preferences /mnt/hda6/knx-aux/etc/X11/icewm/
+
+mkdir /mnt/hda6/knx-aux/etc/X11/fluxbox
+cp /mnt/hda6/knxsource/KNOPPIX/etc/X11/fluxbox/fluxbox-menu /mnt/hda6/knx-aux/etc/X11/fluxbox/
+
+mkdir /mnt/hda6/knx-aux/usr/
+mkdir /mnt/hda6/knx-aux/usr/sbin/
+cp /mnt/hda6/knxsource/KNOPPIX/usr/sbin/pppoeconf /mnt/hda6/knx-aux/usr/sbin/
+
+
+mkdir /mnt/hda6/knx-aux/usr
+mkdir /mnt/hda6/knx-aux/usr/share
+mkdir /mnt/hda6/knx-aux/usr/share/icewm
+mkdir /mnt/hda6/knx-aux/usr/share/icewm/themes
+cp -r /mnt/hda6/knxsource/KNOPPIX/usr/share/icewm/themes/* /mnt/hda6/knx-aux/usr/share/icewm/themes/
+
+
+mkdir /mnt/hda6/knx-aux/usr/share/apps/
+mkdir /mnt/hda6/knx-aux/usr/share/apps/ksplash/
+mkdir /mnt/hda6/knx-aux/usr/share/apps/ksplash/pics/
+cp -f /mnt/hda6/knxsource/KNOPPIX/usr/share/apps/ksplash/pics/* /mnt/hda6/knx-aux/usr/share/apps/ksplash/pics/
+
+mkdir /mnt/hda6/knx-aux/usr/share/apps/ksmserver/
+mkdir /mnt/hda6/knx-aux/usr/share/apps/ksmserver/pics/
+cp -f /mnt/hda6/knxsource/KNOPPIX/usr/share/apps/ksmserver/pics/* /mnt/hda6/knx-aux/usr/share/apps/ksmserver/pics
+
+
+

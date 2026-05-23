@@ -1,0 +1,19 @@
+#!/bin/bash
+# Por Carlos E. Morimoto
+
+kdialog --yesno "Tem certeza que deseja reiniciar o micro?"
+
+if [ "$?" = "1" ]; then
+  exit 0
+fi
+
+sudoativo=`sudo whoami`
+
+if [ "$sudoativo" = "root" ];
+then
+  sudo shutdown -r now
+  kdialog --title "Reiniciar" --passivepopup "O sistema está sendo reiniciado. Aguarde alguns segundos" 6 &
+else
+  kdesu shutdown -r now
+fi
+

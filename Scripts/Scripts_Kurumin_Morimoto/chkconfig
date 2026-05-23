@@ -1,0 +1,69 @@
+#!/bin/sh
+# O comando chkconfig é muito usado em distros baseadas no RedHat para gerenciar os serviços do sistema.
+# Este script provê um substituto rudimentar para ser usado no Kurumin
+# Por Carlos E. Morimoto
+
+if [ "$2" = "on" ]
+then 
+
+if [ -x /etc/init.d/$1 ]
+then
+
+update-rc.d -f $1 remove
+update-rc.d -f $1 defaults 
+
+else
+echo "Não foi possível encontrar o serviço $1 . Todos os serviços disponíveis no sistema"
+echo "ficam na pasta /etc/init.d, acesse a pasta e verifique se o serviço está instalado"
+echo "e se você escreveu o nome corretamente."
+fi
+
+fi 
+
+
+if [ "$2" = "off" ]
+then 
+
+if [ -x /etc/init.d/$1 ]
+then
+
+update-rc.d -f $1 remove
+
+else
+echo "Não foi possível encontrar o serviço $1 . Todos os serviços disponíveis no sistema"
+echo "ficam na pasta /etc/init.d, acesse a pasta e verifique se o serviço está instalado"
+echo "e se você escreveu o nome corretamente."
+fi
+
+
+fi 
+
+
+
+if [ "$2" != "on" -a "$2" != "off" ]
+then 
+
+echo " "
+echo "O comando chkconfig é muito usado em distros baseadas no RedHat" 
+echo "para gerenciar os serviços do sistema."
+echo "Este script provê um substituto para ser usado no Kurumin"
+echo " "
+echo "Para que um serviço seja executado durante o boot:"
+echo "# chkconfig ssh on"
+echo " "
+echo "Para desativar o carregamento durante o boot:"
+echo "# chkconfig ssh off"
+echo " "
+echo "Os serviços disponíveis no sistema ficam na pasta /etc/init.d/"
+echo " "
+
+fi
+
+
+
+
+
+
+
+
+

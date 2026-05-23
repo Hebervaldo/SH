@@ -1,0 +1,85 @@
+#!/bin/bash
+#Carrega os módulos para modems PC-TEL (AMR) Onboard no Kurumin
+#Escrito por Carlos E. Morimoto
+
+[ "`id -u`" != "0" ] && exec sudo "$0" "$@"
+
+# este script precisa que o sl-modem-daemon esteja desativado:
+sudo modem-flush -d
+sleep 2
+
+# Ativa o driver:
+sudo modprobe snd-atiixp-modem
+sleep 2
+
+sudo rm -f /tmp/slmodemd
+echo "killall slmodemd" > /tmp/slmodemd
+echo "slmodemd --country=BRAZIL --alsa modem:0" >> /tmp/slmodemd
+echo "killall slmodemd" >> /tmp/slmodemd
+echo "slmodemd --country=BRAZIL --alsa modem:1" >> /tmp/slmodemd
+echo "killall slmodemd" >> /tmp/slmodemd
+echo "slmodemd --country=BRAZIL --alsa hw:0" >> /tmp/slmodemd
+echo "killall slmodemd" >> /tmp/slmodemd
+echo "slmodemd --country=BRAZIL --alsa hw:1" >> /tmp/slmodemd
+
+sudo chmod +x /tmp/slmodemd
+clear
+echo "Ativando o slmodemd..."
+sudo /tmp/slmodemd &
+sleep 5
+sudo ln -sf /dev/ttySL0 /dev/modem
+
+
+# Ativa no boot
+cat <<EOF >/etc/init.d/kurumin-modem
+# este script precisa que o sl-modem-daemon esteja desativado:
+modem-flush -d
+modprobe snd-atiixp-modem
+sleep 2
+rm -f /tmp/slmodemd
+echo "killall slmodemd" > /tmp/slmodemd
+echo "slmodemd --country=BRAZIL --alsa modem:0" >> /tmp/slmodemd
+echo "killall slmodemd" >> /tmp/slmodemd
+echo "slmodemd --country=BRAZIL --alsa modem:1" >> /tmp/slmodemd
+echo "killall slmodemd" >> /tmp/slmodemd
+echo "slmodemd --country=BRAZIL --alsa hw:0" >> /tmp/slmodemd
+echo "killall slmodemd" >> /tmp/slmodemd
+echo "slmodemd --country=BRAZIL --alsa hw:1" >> /tmp/slmodemd
+chmod +x /tmp/slmodemd
+/tmp/slmodemd &>/dev/null &
+clear
+echo "Ativando o slmodemd..."
+sleep 3
+sudo ln -sf /dev/ttySL0 /dev/modem
+EOF
+chmod +x /etc/init.d/kurumin-modem
+ln -sf /etc/init.d/kurumin-modem /etc/rc5.d/S98kurumin-modem 
+
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+redeativa=`ifconfig | grep eth`
+
+if [ -n "$redeativa" ]; then
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+T1="IMPORTANTE"
+M1="Seu micro possui uma interface de rede ativa. Se ao conectar via modem usando o kppp você não conseguir navegar, abra um terminal e execute o comando:\n\n
+sudo route add default ppp0\n\n
+Isto faz com que o sistema passe a acessar usando o modem, e não a placa de rede."
+Xdialog --title "$T1" --msgbox "$M1" 15 70
+
+fi
+ 
+T1="IMPORTANTE"
+M1="\nOs módulos que habilitam suporte a modems AtiIXP foram carregados. 
+Para discar, abra o kppp encontrado no menu de configuração do sistema e crie uma nova 
+conexão com os dados do seu provedor.\n\n 
+Estes drivers funcionam com os modems onboard encontrados nos notebooks recentes, com chipset ATI.\n\n"
+Xdialog --title "$T1" --msgbox "$M1" 17 70
+
+sudo kppp 

@@ -1,0 +1,5 @@
+#!/bin/sh
+# Converte varios MP3 numa pasta para 64k.
+
+for a in *; do lame -b 64 "$a" "64k-$a" ; done
+

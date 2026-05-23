@@ -1,0 +1,13 @@
+#!/bin/sh
+
+# Verifica se estamos realmente conectados na internet
+ping -c 1 google.com > /tmp/ping 
+erro0=`cat /tmp/ping | grep "64 bytes from"`
+ping -c 1 guiadohardware.net > /tmp/ping2 
+erro00=`cat /tmp/ping2 | grep "64 bytes from"`
+
+if [ -z "$erro0" -a -z "$erro00" ]; then
+  kdialog --msgbox "Atualmente seu micro não está conectado na Internet. Você pode configurar a conexão no Centro de Controle do Kurumin, ou através dos ícones no Iniciar > Internet"
+  kmdr-executor /etc/Painel/internet.kmdr
+  exit 2
+fi

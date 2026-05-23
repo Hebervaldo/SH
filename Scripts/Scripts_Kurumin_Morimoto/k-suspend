@@ -1,0 +1,34 @@
+#!/bin/sh
+# Este é um script genérico para hibernar e restaurar o sistema. 
+# Na maoria das situações, você vai precisar personaliza-lo para seu laptop,
+# descarregando e restaurando módulos, por exemplo.
+# Para usá-lo, execute-o como root num terminal. 
+
+# Sincroniza os dados do HP:
+sync
+
+# Descarrega o módulo da placa wireless (substitua pelo módulo correto no seu caso):
+modprobe -r ipw2200
+
+# Descarrega o módulo "button" para evitar acidentes
+modprobe -r button
+
+
+# Suspender:
+echo -n mem > /sys/power/state
+
+# Bzzzzzz..............
+
+# ... depois de acordar:
+
+
+# Recarrega o módulo da placa wireless, reconfigura a rede:
+
+modprobe ipw2200
+/etc/rc5.d/S05kurumin-wireless start
+
+modprobe button
+
+# Normalmente, depois de acordar o laptop, a tela fica preta, e você precisa 
+# pressionar "Ctrl+Alt+F1" e depois "Ctrl+Alt+F7" para regravar a memória de 
+# vídeo e assim voltar a ver o desktop.

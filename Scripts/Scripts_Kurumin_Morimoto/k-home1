@@ -1,0 +1,20 @@
+cd /
+
+mount -t proc /proc proc
+mount -t sysfs sys /sys
+mount -t devpts /dev/pts /dev/pts
+
+cd /home
+
+chown -R kurumin.kurumin /etc/skel/
+chown -R kurumin.kurumin /var/tmp/kde-kurumin
+chown -R kurumin.kurumin /var/tmp/ksocket-kurumin
+chown -R kurumin.kurumin /var/tmp/mcop-kurumin
+clear
+
+cp -a /etc/skel .
+mv skel/ kurumin
+
+chown -R kurumin.kurumin kurumin/
+
+su kurumin

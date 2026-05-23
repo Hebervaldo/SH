@@ -1,0 +1,244 @@
+#!/bin/bash
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+sudo kdeinit &>/dev/null
+
+# Usa o profile antigo do Thunderbird, caso exista
+if [ -e ~/.thunderbird ]; then
+  ln -s ~/.thunderbird ~/.mozilla-thunderbird
+fi 
+clear
+
+# Funções usadas ao longo do script:
+
+atualizar(){
+echo 'Os ícones mágicos são um recurso incluído no Kurumin para facilitar a instalação de novos programas usando o apt-get.
+Depois de instalar o Kurumin no HD, clique no *Atualizar Lista de Pacotes* para baixar a lista de pacotes disponíveis nos servidores Debian. Isto pode demorar alguns minutos, de acordo com a velocidade da sua conexão, mas depois de concluído você poderá instalar os programas disponíveis com um único clique :-). 
+Parece ser um aviso simples, mas você REALMENTE precisa clicar no *Atualizar Lista de Pacotes* antes de poder instalar qualquer um dos ícones mágicos. Antes disso o apt-get não funciona e os scripts não fazem nada. É impressionante o número de pessoas desatentas que não fazem isso e depois postam no fórum que *os ícones mágicos não estão funcionando* sem ter a mínima idéia do por quê. Espero que você não seja mais um... :-) 
+Lembre-se que você pode instalar outros programas usando o comando *apt-get install programa*. Basta saber o nome do programa desejado.
+A idéia é que os scripts executem todas as tarefas necessárias para colocar o programa para funcionar, baixando todos os arquivos e bibliotecas necessários, editando arquivos de configuração, criando ícones, etc. tarefas que muitas vezes precisam ser feitas manualmente em outras distribuições. Se estiver curioso para ler os scripts de instalação, dê uma olhada dentro da pasta /usr/local/bin.' > /tmp/instrucoes
+kdialog --caption "Ícones Mágicos" --icon "configure" --textbox /tmp/instrucoes 500 378
+
+M1="O Kurumin é baseado no Debian. Você pode instalar novos programas usando o apt-get. Se você já configurou a conexão com a Web, pode aproveitar para configurá-lo e baixar a lista com os pacotes disponíveis. 
+Esta configuração pode ser acessada também dentro do Centro de Controle do Kurumin, em Icones Mágicos > Configuração do Apt-get. Você precisa baixar a lista antes de conseguir instalar qualquer programa usando o apt-get.
+Gostaria de fazer isso agora?"
+
+kdialog --yesno "$M1"
+ x=$?
+ if [ $x = 0 ] ; then
+  sudo apt-get update 
+  sudo apt-get install debian-archive-keyring 
+  sudo gpg --keyserver hkp://wwwkeys.eu.pgp.net --recv-keys 6070D3A1
+  sudo gpg --armor --export 6070D3A1 | apt-key add -
+  clear
+ fi
+}
+
+
+vmware(){
+# VMware Tools
+vminside=`lspci | grep "VMware SVGA II"`
+if [ -n "$vminside" ];
+then
+  instalar-vmware-tools
+fi 
+}
+
+
+extras(){
+resposta=`kdialog --geometry 425x320 --checklist "Este é um menu com mais algumas opções úteis. 
+Marque as opções que deseja modificar." --icon "configure" --caption "Mais configurações" \
+a "* Teclado: Ajustar o layout do teclado no KDE" off \
+x "* Mouse: Ajustar a sensibilidade e aceleração do mouse" off \
+y "* Touchpad: Ajustar a sensibilidade do touchpad (notebooks)" off \
+b "* Fstab: Editar o /etc/fstab e ativar outras partições do HD" off \
+c "* Hora: Acertar o relógio do sistema via web" off \
+d "* Usuários: Adicionar novos usuários ao sistema" off \
+e "* Autologin: Desabilitar o autologin e configurar o KDM" off \
+f "* Monitor: Configurar o gerenciamento de energia do monitor" off \
+g "* Notebook: Configurar o gerenciamento de energia do notebook" off \
+h "* Desativar o suporte a impressão para economizar memória" off \
+i "* SSH: Ativar o servidor SSH (acesso remoto)" off \
+j "* Kokar: Copiar pacotes do Kokar para o HD" off `
+
+respa=`echo $resposta | grep "a"`
+respx=`echo $resposta | grep "x"`
+respy=`echo $resposta | grep "y"`
+respb=`echo $resposta | grep "b"`
+respc=`echo $resposta | grep "c"`
+respd=`echo $resposta | grep "d"`
+respe=`echo $resposta | grep "e"`
+respf=`echo $resposta | grep "f"`
+respg=`echo $resposta | grep "g"`
+resph=`echo $resposta | grep "h"`
+respi=`echo $resposta | grep "i"`
+respj=`echo $resposta | grep "j"`
+
+if [ -n "$respa" ]; then
+  kdialog --passivepopup "Módulo de configuração do layout do teclado" 5
+  kcmshell keyboard_layout
+fi
+
+if [ -n "$respx" ]; then
+  kdialog --passivepopup "Módulo de configuração do mouse" 5
+  kcmshell mouse
+fi
+
+if [ -n "$respy" ]; then
+  kdialog --passivepopup "Módulo de configuração do touchpad" 5
+  kcmshell ksynaptics
+fi
+
+if [ -n "$respb" ]; then
+  kdialog --passivepopup "Abrindo o arquivo /etc/fstab" 4 &
+  sudo kedit /etc/fstab &>/dev/null
+  sudo mount -a
+fi
+
+if [ -n "$respc" ]; then
+  kdialog --passivepopup "Acertando o relógio via ntp" 4 &
+  /usr/local/bin/acertar-relogio
+fi
+
+if [ -n "$respd" ]; then
+  kdialog --passivepopup "Módulo de gerenciamento de usuários" 4 &
+  sudo users-admin
+fi
+
+if [ -n "$respe" ]; then
+  kdialog --passivepopup "Módulo de configuração da tela de login (KDM)" 4 &
+  sudo kcmshell kdm
+fi
+
+if [ -n "$respf" ]; then
+  kdialog --passivepopup "Módulo de configuração do gerenciamento de energia do monitor" 4 &
+  kcmshell energy
+fi
+
+if [ -n "$respg" ]; then
+  kdialog --passivepopup "Monitor de bateria do laptop" 5
+  kcmshell laptop
+fi
+
+if [ -n "$resph" ]; then
+  sudo-verificar
+  xterm -e "sudo service cupsys stop; sudo service hplip stop; sudo chkconfig cupsys off; sudo chkconfig hplip off; sleep 2"
+  kdialog --msgbox "O suporte a impressão foi desativado. Clique no botão 'Reativar' dentro do Painel de Controle > Suporte a Hardware, caso você precise reativá-lo"
+fi
+
+if [ -n "$respi" ]; then
+  kdialog --passivepopup "Ativando o servidor SSH e configurando o sistema para inicializá-lo durante o boot.
+Você pode configurar ou desativar o servidor na seção 'Instalar e configurar servidores' do Painel de Controle do Kurumin" 5
+  sudo /etc/init.d/ssh start
+  sudo chkconfig ssh on
+  kdialog --title "Servidor SSH" --msgbox "Como parte das verificações de segurança, o SSH utiliza um sistema baseado em chaves assimétricas para verificar a identidade do servidor. O servidor tem uma chave pública, que envia ao cliente na primeira conexão. 
+As identificações de todos os servidores conhecidos ficam armazenadas no arquivo '.ssh/known_hosts' dentro do seu diretório home. 
+Quando você reinstala o sistema, as chaves são trocadas, fazendo com que você receba um erro 'WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!' ao tentar se conectar. 
+Para continuar é preciso que você edite manualmente o arquivo '.ssh/known_hosts' (no cliente, dentro do diretório home do usuário usado para conectar), dentro do home e remova a linha com a antiga identificação do servidor, deixando as demais. Da próxima vez que tentar se conectar, o SSH exibe uma mensagem mais simpática, perguntando se você quer adicionar a nova chave."
+fi
+
+if [ -n "$respj" ]; then
+  kdialog --passivepopup "Instalando o CD do Kokar" 5
+  copiar-kokar
+fi
+
+}
+
+
+# Configurar a conexão
+
+resp=`kdialog --geometry 380x250 --caption "Configurar a conexão" --icon "configure" --menu "Depois de instalar o sistema, o próximo passo é configurar 
+a conexão. Você pode alterar esta configuração mais tarde 
+usando o Painel de Controle ou os ícones no Iniciar > 
+Internet > Conectar na Internet ou configurar a rede." \
+a "Conectar via rede local, cabo ou ADSL com modem roteador" \
+b "Conectar usando uma placa wireless" \
+c "Conectar via ADSL com autenticação (pppoe)" \
+d "Conectar via modem discado" \
+e "Outro tipo de conexão" \
+f "Sair sem configurar"`
+
+if [ "$resp" = "a" ]; then 
+  sudo netcardconfig 
+  atualizar
+  vmware
+  k-checa-som
+  extras
+elif [ "$resp" = "b" ]; then 
+  kmdr-executor /etc/Painel/wireless.kmdr
+  atualizar
+  vmware
+  k-checa-som
+  extras
+elif [ "$resp" = "c" ]; then 
+  sudo pppoeconf 
+  atualizar
+  vmware
+  k-checa-som
+  extras
+elif [ "$resp" = "d" ]; then 
+  kmdr-executor /etc/Painel/internet.kmdr
+  atualizar
+  vmware
+  k-checa-som
+  extras
+elif [ "$resp" = "e" ]; then 
+  kmdr-executor /etc/Painel/internet.kmdr
+  atualizar
+  vmware
+  k-checa-som
+  extras
+elif [ "$resp" = "f" ]; then 
+  echo "ok."
+  k-checa-som
+  extras
+else
+  echo "ok."
+  k-checa-som
+  extras
+fi
+
+
+# Remove o icone sort.desktop, para que a organizacao dos icones no desktop seja preservada:
+rm -f /home/$USER/.kde/Autostart/sort.desktop
+
+# Firewall
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+
+Xdialog --title "Firewall" \
+--backtitle " Escolha o Firewall " \
+--radiolist "Ao acessar a Internet, principalmente se você acessa via ADSL ou outro tipo de acesso via banda larga é recomendável manter um Firewall ativo.\n\n 
+O Kurumin oferece duas opçoes de firewall. O Firestarter é um firewall estilo ZoneAlarm, que monitora as portas, bloqueia tentativas de conexão e emite avisos perguntando quais conexões devem ser aceitas. Ele é ideal para uso em desktops.\n\n
+O Kurumin-Firewall gera um script com regras do Iptables, que ficam ativas, sem intervenção sua. Você configura uma vez, dizendo quais portas devem ficar abertas e ele trabalha sozinho.\n  
+Qual deles voce deseja usar?\n
+" 30 70 0 \
+"Firestarter" "Usar o Firestarter" off \
+"Kurumin-Firewall" "Usar o Kurumin-Firewall" off \
+"Nenhum" "Desativar o Firewall" off 2> /tmp/checklist.tmp.$$
+retval=$?
+if [ "$retval" = "1" ]; then exit 0; fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+if [ "$choice" = "Firestarter" ]; then
+ firestarter-menu 
+fi
+
+if [ "$choice" = "Kurumin-Firewall" ]; then
+ xterm -T Root -bg white -fg black -cr red -ls -e sudo -s /usr/local/bin/firewall-ativar
+fi
+
+if [ "$choice" = "Nenhum" ]; then
+  echo "ok."
+fi
+
+
+
+ 
+
+

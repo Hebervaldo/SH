@@ -1,0 +1,126 @@
+#!/bin/sh
+# Por Carlos E. Morimoto
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+ 
+kdialog --yesno "O recurso de proxy transparente permite usar um servidor proxy neste servidor sem precisar configurar manualmente o endereço em cada estação que acessa através dele. Todas as requisições recebidas na porta 80 são automaticamente encaminhadas para o Squid e respondidas por ele, de modo que você possa acompanhar as páginas acessadas por cada máquina através 'do' relatório 'do' Sarg.
+Ou seja, além de dispensar a configuração manual em cada estação, os usuários não terão mais como desabilitar o proxy. Este recurso é um bom complemento para o compartilhamento da conexão via NAT, que você ativa através dos ícones no Iniciar > Internet > Compartilhar Conexão e Firewall. Deseja continuar com a configuração?"
+retval=$?
+
+if [ "$retval" = "0" ]; then
+clear 
+
+$DIALOG --title "Proxy Transparente" \
+--backtitle "Porta TCP" \
+--ok-label "Ok" --cancel-label "Cancelar" \
+--inputbox "Em qual porta TCP o seu servidor squid está configurado?\n
+O padrão é a porta 3128. Se você não alterou o número no arquivo de configuração então seu servidor está usando a porta 3128  :)" 18 65 '3128' > /dev/null 2> /tmp/squid1
+retval=$?
+porta=`cat /tmp/squid1`
+
+if [ "$retval" = "1" ]; then exit 0; fi
+
+echo $porta
+
+sudo rm -f /tmp/ifconfig.txt
+ifconfig > /tmp/ifconfig.txt
+sleep 1
+Xdialog --no-cancel --title "Configuração da rede" --logbox /tmp/ifconfig.txt 35 88 &
+sudo rm -f /tmp/ifconfig.txt
+clear
+
+$DIALOG --title "Proxy Transparente" \
+--backtitle "Placa da rede local" \
+--ok-label "Ok" --cancel-label "Cancelar" \
+--inputbox "Qual é a interface de rede que está ligada na rede local?\n
+Se você tem duas placas, pode ser a eth0 ou a eth1.\n
+Em caso de dúvidas, rode o comando *ifconfig* para verificar a configuração da rede." 18 65 'eth0' > /dev/null 2> /tmp/squid2
+retval=$?
+placa=`cat /tmp/squid2`
+
+if [ "$retval" = "1" ]; then exit 0; fi
+
+echo $placa
+
+$DIALOG --title "Proxy Transparente" \
+--backtitle "Placa da rede local" \
+--ok-label "Ok" --cancel-label "Cancelar" \
+--inputbox "Qual é a interface de rede que está ligada na internet?\n
+Lembre-se que se você se conecta via modem ou ADSL, com autenticação via PPPoE a interface com a Net é a ppp0. Se você acessa via cabo, ou via rádio, sem autenticação, então a placa da Internet será a eth0 ou a eth1. Em caso de dúvidas, rode o comando *ifconfig* para verificar a configuração da rede.
+" 22 65 'ppp0' > /dev/null 2> /tmp/squid3
+retval=$?
+placainternet=`cat /tmp/squid3`
+
+if [ "$retval" = "1" ]; then exit 0; fi
+
+echo $placainternet
+
+# Altera o squid.conf, adicionado o "transparent" na linha "http_port":
+sudo chmod 666 /etc/squid/squid.conf
+sed -i -e 's/^http_port 3128 transparent/http_port 3128/' /etc/squid/squid.conf
+sed -i -e 's/^http_port 3128/http_port 3128 transparent/' /etc/squid/squid.conf
+
+# Linhas para versões antigas do Squid
+# echo " " >> /etc/squid.conf
+# echo "httpd_accel_host virtual" >> /etc/squid/squid.conf
+# echo "httpd_accel_port 80" >> /etc/squid/squid.conf
+# echo "httpd_accel_with_proxy on" >> /etc/squid/squid.conf
+# echo "httpd_accel_uses_host_header on" >> /etc/squid/squid.conf
+# echo " " >> /etc/squid/squid.conf
+sudo chmod 644 /etc/squid/squid.conf
+/etc/init.d/squid restart
+
+echo " "
+echo "Executando comando:"
+echo "echo 1 > /proc/sys/net/ipv4/ip_forward"  
+sudo echo 1 > /proc/sys/net/ipv4/ip_forward
+sleep 3
+
+echo " "
+echo "Executando comando:"
+echo "sudo iptables -t nat -A PREROUTING -i $placa -p tcp --dport 80 -j REDIRECT --to-port $porta"  
+sudo iptables -t nat -A PREROUTING -i $placa -p tcp --dport 80 -j REDIRECT --to-port $porta
+sleep 3
+ 
+echo " "
+echo "Executando comando:"
+echo "iptables -t nat -A POSTROUTING -o $placainternet -j MASQUERADE"  
+sudo iptables -t nat -A POSTROUTING -o $placainternet -j MASQUERADE 
+sleep 3
+
+
+T1="Proxy Transparente"
+M1="Você gostaria que estes comandos sejam executados durante o boot?"
+$DIALOG --backtitle "$BT" --title "$T1" --yesno "$M1" 12 60
+x=$?
+if [ $x = 0 ] ; then
+
+ echo " " >> /tmp/S58squid-transparente
+ echo "# Squid Transparente" >> /tmp/S58squid-transparente
+ echo "echo 1 > /proc/sys/net/ipv4/ip_forward" >> /tmp/S58squid-transparente
+ echo "iptables -t nat -A PREROUTING -i $placa -p tcp --dport 80 -j REDIRECT --to-port $porta" >> /tmp/S58squid-transparente
+ echo "iptables -t nat -A POSTROUTING -o $placainternet -j MASQUERADE" >> /tmp/S58squid-transparente
+ echo " " >> /tmp/S58squid-transparente
+
+ chmod +x /tmp/S58squid-transparente 
+ sudo cp -a --reply=yes /tmp/S58squid-transparente /etc/rcS.d/S58squid-transparente 
+
+ sudo chmod 666 /etc/modules
+ echo "iptable_nat" >> /etc/modules
+ sudo chmod 644 /etc/modules
+
+ sleep 1
+ echo "criando arquivo /etc/rcS.d/S58squid-transparente" 
+ echo "ok".
+ sleep 1
+
+ fi
+
+fi
+
+if [ "$retval" = "1" ]; then exit 0; fi
+
+fi
+

@@ -1,0 +1,10 @@
+#!/bin/sh
+
+sleep 2
+kdialog --msgbox "O kaddprinterwizard, assistente para adicionar novas impressoras oferece várias opções. 
+Esta é uma descrição resumida da função de cada uma:
+- Local Printer (parallel, serial, USB): Esta opção é a mais usada, permite configurar uma impressora local, ligada na porta paralela ou USB. Na segunda tela ele mostra a porta e o modelo das impressoras encontradas e, em seguida, você pode escolher o driver, configurar o tipo de papel e qualidade de impressão.
+Em muitos casos serão oferecidas várias opções de drivers de impressão. A menos que você tenha alguma preferência por um driver em particular (sempre existem pequenas diferenças entre os recursos) o ideal é simplesmente aceitar a opção recomendada.
+- SMB shared Printer (Windows): Permite instalar uma impressora compartilhada no Windows ou num servidor Linux rodando o Samba. Você deve especificar o endereço IP do servidor e o nome do compartilhamento.  
+- Remote Cups server (IPP/HTTP): Instalar uma impressora compartilhada num servidor Linux através do Cups. Em geral os clientes configuram estas impressoras automaticamente, mas esta opção permite configurar manualmente caso a autodetecção falhe.  
+" --title "Instruções"

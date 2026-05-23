@@ -1,0 +1,123 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+# Modificado por Júlio C. B. Monqueiro
+
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo killall synaptic apt-get dpkg
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+clear
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar Scribus " \
+--radiolist "O Scribus é um programa de editoração, que visa concorrer em recursos com o PageMaker. Embora ainda esteja em 
+estágio inicial de desenvolvimento, ele já conta com bins recursos. Este script instala a versão mais recente.
+" 24 70 0 \
+"Instalar" "Clique para instalar ou atualizar o programa" off \
+"Remover" "Remover o programa caso já instalado" off \
+"Abrir" "Marque esta opção para rodar o programa já instalado" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Instalar" ];
+then
+
+sudo apt-get -f install
+sudo dpkg --configure -a
+clear 
+
+sudo apt-get install scribus 
+
+echo "Criando ícone no Menu..."
+
+nomeapp="Scribus-br"
+execapp="scribus --lang br"
+catapp="Office"
+iconeapp="scribus"
+
+cat <<EOF >/tmp/$nomeapp.desktop
+[Desktop Entry]
+Encoding=UTF-8
+Name=$nomeapp (Portugues do Brasil)
+Exec=$execapp
+X-KDE-Library=libkwordpart
+GenericName=
+MimeType=
+Type=Application
+Icon=$iconeapp
+
+EOF
+
+sudo cp -a /tmp/$nomeapp.desktop /usr/share/applnk/$catapp/$nomeapp.desktop
+mkdir -p ~/.kde/share/applnk/$catapp/
+cp -a /tmp/$nomeapp.desktop  ~/.kde/share/applnk/$catapp/$nomeapp.desktop
+rm -f /tmp/$nomeapp.desktop
+
+##
+
+sleep 8
+
+kdialog --yesno "Deseja abrir o Scribus?"
+x=$?
+if [ $x = 0 ] ; then
+konqueror http://www.vivaolinux.com.br/artigos/verArtigo.php?codigo=1214&pagina=2&PHPSESSID=4bb123d32d6fc8cc29d9b9c23dc8da92 &
+
+scribus --lang br 
+fi
+
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+xterm -e sudo apt-get remove scribus 
+
+fi
+
+# -----------------------------------
+
+
+if [ "$choice" = "Abrir" ];
+then
+
+scribus -lang br
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+exit 0
+
+------------------------------------ 
+
+
+exit 0
+
+

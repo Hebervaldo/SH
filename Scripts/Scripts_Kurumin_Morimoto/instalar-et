@@ -1,0 +1,137 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+# Modificado por Júlio C. B. Monqueiro
+
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo killall synaptic apt-get dpkg adept
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar Enemy Territory " \
+--radiolist "O Enemy Territory é um game multiplayer baseado no Return to Castle of Wolfstern distribuído gratuitamente.\n\n
+Este é atualmente um dos melhores games de primeira pessoa para Linux. O Download tem 258 MB e você precisará  
+de uma placa 3D nVidia ou ATI Radeon com os drivers 3D corretamente instalados para jogar.\n
+" 34 70 0 \
+"Instalar" "Instalar e abrir o programa" off \
+"Abrir" "Abrir o programa depois de instalado" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Instalar" ];
+then
+
+sudo chmod 777 /packages
+cd /packages
+
+clear
+
+echo "Vou tentar fazer o download do arquivo de instalação" 
+echo "Quando o download for concluído, pressione"
+echo "CTRL+C para continuar a instalação."
+echo "Iniciando download em:"
+echo "5 segundos..."
+sleep 1
+echo "4 segundos..."
+sleep 1
+echo "3 segundos..."
+sleep 1
+echo "2 segundos..."
+sleep 1
+echo "1 segundo..."
+sleep 1
+
+wget -c http://ftp.games.skynet.be/pub/wolfenstein/et-linux-2.60.x86.run
+wget -c http://ftp.games.skynet.be/pub/wolfenstein/et-linux-2.60.x86.run
+wget -c http://ftp.games.skynet.be/pub/wolfenstein/et-linux-2.60.x86.run
+wget -c http://ftp.games.skynet.be/pub/wolfenstein/et-linux-2.60.x86.run
+
+chmod +x et-linux-2.60.x86.run
+
+sudo ./et-linux-2.60.x86.run
+
+echo "Criando ícone no Menu..."
+
+nomeapp="Enemy Territory"
+execapp="et"
+catapp="Games"
+iconeapp="package_game.png"
+
+cat <<EOF >/tmp/$nomeapp.desktop
+[Desktop Entry]
+Encoding=UTF-8
+Name=$nomeapp
+Exec=$execapp
+X-KDE-Library=libkwordpart
+GenericName=
+MimeType=
+Type=Application
+Icon=$iconeapp
+
+EOF
+
+sudo cp -a /tmp/$nomeapp.desktop /usr/share/applnk/$catapp/$nomeapp.desktop
+mkdir -p ~/.kde/share/applnk/$catapp/
+cp -a /tmp/$nomeapp.desktop  ~/.kde/share/applnk/$catapp/$nomeapp.desktop
+rm -f /tmp/$nomeapp.desktop
+
+#
+
+sleep 8 
+
+
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+sudo apt-get remove
+
+sleep 5
+
+
+fi
+
+# -----------------------------------
+
+
+if [ "$choice" = "Abrir" ];
+then
+
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+
+exit 0
+

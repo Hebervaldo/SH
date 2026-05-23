@@ -1,0 +1,137 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo killall synaptic apt-get dpkg
+clear
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+
+# Declara os arquivos
+file1='nxclient_2.0.0-98_i386.deb'
+file1md='a2c0cd5da4fd8c7d892f473f0cff86fd  nxclient_2.0.0-98_i386.deb'
+file2='nxnode_2.0.0-98_i386.deb'
+file2md='b0d40696ac62569313bc7c1b7b7a7e14  nxnode_2.0.0-98_i386.deb'
+file3='nxserver_2.0.0-74_i386.deb'
+file3md='8d956b4f179bdf77810b01f54cd7a3d6  nxserver_2.0.0-74_i386.deb'
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar FreeNX " \
+--radiolist "O NX Server é uma espécie de sucessor do VNC. Ele é mais prático de usar e utiliza uma forma mais inteligente de compressão dos dados. 
+Ao invés de simplesmente tirar screenshots da tela e comprimir as imagens, como faz o VNC, ele abre uma seção remota do X (como ao usar o XDMCP), onde são transmitidas as instruções e pixmaps usados para montar a tela que será exibida no cliente. 
+Estes dados são compactados usando o Zlib e encriptados usando o SSH, o que torna o NX mais rápido e mais seguro que o VNC.\n
+Este script instala a versão gratuita do NX Server, distribuída pela NoMachine.\n
+" 28 80 0 \
+"Servidor" "Instalar e ativar o NX Server." off \
+"Cliente" "Instalar apenas o cliente NX." off \
+"Artigo" "Artigo explicando o NX." off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ]; then
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Servidor" ]; then
+
+
+konqueror http://www.guiadohardware.net/artigos/355/ &>/dev/null &
+
+# Baixa e checa os arquivos, declarados no início do script
+
+cd /packages
+wget -c http://gdhpress.com.br/files/nx/$file1
+assinatura=`md5sum $file1`
+while [ "$assinatura" != "$file1md" ]; do
+    rm -f $file1
+    wget -c http://gdhpress.com.br/files/nx/$file1
+    assinatura=`md5sum $file1`
+done
+
+cd /packages
+wget -c http://gdhpress.com.br/files/nx/$file2
+assinatura=`md5sum $file2`
+while [ "$assinatura" != "$file2md" ]; do
+    rm -f $file2
+    wget -c http://gdhpress.com.br/files/nx/$file2
+    assinatura=`md5sum $file2`
+done
+
+cd /packages
+wget -c http://gdhpress.com.br/files/nx/$file3
+assinatura=`md5sum $file3`
+while [ "$assinatura" != "$file3md" ]; do
+    rm -f $file3
+    wget -c http://gdhpress.com.br/files/nx/$file3
+    assinatura=`md5sum $file3`
+done
+
+# Instala
+sudo dpkg -i $file1
+sudo dpkg -i $file2
+sudo dpkg -i $file3
+sudo apt-get -f install
+
+sudo chmod 666 /usr/NX/etc/node.cfg
+echo 'COMMAND_XAUTH=/usr/bin/xauth' >> /usr/NX/etc/node.cfg
+echo 'DEFAULT_X_DPI = "75"' >> /usr/NX/etc/node.cfg
+echo 'AGENT_EXTRA_OPTIONS_X = "-fp /usr/share/fonts/truetype/ttf-bitstream-vera/,/usr/share/fonts/truetype/msttcorefonts/,/usr/share/fonts/X11/misc/,/usr/share/fonts/type1/gsfonts/"' >> /usr/NX/etc/node.cfg
+sudo chmod 644 /usr/NX/etc/node.cfg
+
+# Ativa o SSH
+sudo /etc/init.d/ssh restart
+sudo chkconfig ssh on
+
+# Só pra garantir
+sudo /usr/NX/bin/nxserver --restart
+sleep 2
+
+kdialog --msgbox "O servidor NX foi instalado. Faça o teste, abrindo uma conexão com o cliente NX a partir de outro micro da rede."
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Cliente" ]; then
+
+sudo chmod 777 /packages; cd /packages
+wget -c http://gdhpress.com.br/files/nx/$file1
+assinatura=`md5sum $file1`
+while [ "$assinatura" != "$file1md" ]; do
+    rm -f $file1
+    wget -c http://gdhpress.com.br/files/nx/$file1
+    assinatura=`md5sum $file1`
+done
+
+sudo dpkg -i $file1
+sudo apt-get -f install
+
+kdialog --msgbox "Ao instalar o cliente NX, são criados ícones no Iniciar > Internet, ou Iniciar > Achados & Perdidos."
+
+/usr/NX/bin/nxclient
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Artigo" ]; then
+  konqueror http://www.guiadohardware.net/artigos/355/ &>/dev/null &
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ]; then
+  exit 0
+fi
+
+
+exit 0
+

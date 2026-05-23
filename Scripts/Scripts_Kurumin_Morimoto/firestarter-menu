@@ -1,0 +1,95 @@
+#!/bin/sh
+# Script para ativar o firestarter
+# Por Carlos E. Morimoto
+
+sudoativo=`sudo whoami`
+
+if [ "$sudoativo" != "root" ];
+then
+
+kdialog --yesno "Você deseja que o firewall seja ativado automaticamente durante o boot?"
+retval=$?
+
+if [ "$retval" = "0" ]
+then
+
+rm -f /home/$USER/.kde/Autostart/firestarter.desktop
+
+echo '[Desktop Entry]
+Comment=
+Comment[pt_BR]=
+Encoding=UTF-8
+Exec=sudo firestarter --start-hidden
+GenericName=
+GenericName[pt_BR]=
+Icon=exec
+MimeType=
+Name=firestarter
+Name[pt_BR]=firestarter
+Path=
+StartupNotify=true
+Terminal=false
+TerminalOptions=
+Type=Application
+X-DCOP-ServiceType=
+X-KDE-SubstituteUID=false
+X-KDE-Username=
+' >> /home/$USER/.kde/Autostart/firestarter.desktop
+
+fi
+
+if [ "$retval" = "1" ]; then
+  rm -f /home/$USER/.kde/Autostart/firestarter.desktop
+fi
+
+kdesu chkconfig firestarter on
+kdesu firestarter --start-hidden
+
+
+else
+
+
+kdialog --yesno "Você deseja que o firewall seja ativado automaticamente durante o boot?"
+retval=$?
+
+if [ "$retval" = "0" ]; then
+
+rm -f /home/$USER/.kde/Autostart/firestarter.desktop
+
+echo '[Desktop Entry]
+Comment=
+Comment[pt_BR]=
+Exec=xhost local:root; sudo firestarter --start-hidden
+GenericName=
+GenericName[pt_BR]=
+Icon=html
+MimeType=
+Name=Firestarter
+Name[pt_BR]=Firestarter
+Path=
+StartupNotify=true
+Terminal=false
+TerminalOptions=
+Type=Application
+X-DCOP-ServiceType=
+X-KDE-SubstituteUID=false
+X-KDE-Username=
+' >> /home/$USER/.kde/Autostart/firestarter.desktop
+fi
+
+if [ "$retval" = "1" ]; then
+  rm -f /home/$USER/.kde/Autostart/firestarter.desktop
+fi
+
+
+kdialog --msgbox "Ao abrir o firestarter pela primeira vez é aberto um assistente que pede algumas informações básicas sobre a configuração da rede e oferece opções para compartilhar a conexão e ativar o firewall sob demanda, ao conectar via modem.
+Uma vez ativado o firewall, as regras ficam ativas, mesmo que você feche a interface principal, mas você perde a possibilidade de monitorar as tentativas de acesso e aceitar conexões. Para realmente parar o firewall, você precisa reabrir a interface e clicar no Parar Firewall. Imagine que ao contrário dos firewalls para Windows, o firewall em sí é independente da interface.
+Você pode também configurar o firestarter para ficar residente como um ícone do lado do relógio ao ser fechado no Editar > Preferências > Interface > Minimizar para a bandeja ao fechar a janela."
+
+sudo chkconfig firestarter on
+sudo firestarter --start-hidden &>/dev/null
+
+fi
+
+
+

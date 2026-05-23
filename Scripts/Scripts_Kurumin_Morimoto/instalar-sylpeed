@@ -1,0 +1,96 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+# Modificado por Júlio C. B. Monqueiro
+
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo killall synaptic apt-get dpkg
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar Sylpeed " \
+--radiolist "O Sylpeed é um cliente de e-mail bastente leve, que vai interessar a quem tem um micro lento, está usando o IceWM ou o 
+Fluxbox ao invés do KDE ou simplesmente está procurando um leitor de e-mails mais ágil.\n
+" 23 70 0 \
+"Instalar" "Clique para instalar ou atualizar o programa" off \
+"Remover" "Remover o programa caso já instalado" off \
+"Abrir" "Marque esta opção para rodar o programa já instalado" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Instalar" ];
+then
+
+sudo apt-get -f install
+sudo dpkg --configure -a
+
+sudo apt-get install sylpheed
+cp -f /etc/skel-fix/sylpeed.desktop /home/$USER/Desktop
+
+sleep 8
+
+kdialog --yesno "Deseja abrir o Sylpheed?"
+x=$?
+if [ $x = 0 ] ; then
+sylpheed
+fi
+
+
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+sudo xterm -e apt-get remove sylpheed
+
+fi
+
+# -----------------------------------
+
+
+if [ "$choice" = "Abrir" ];
+then
+
+sylpheed
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+exit 0
+
+------------------------------------ 
+
+
+exit 0
+
+

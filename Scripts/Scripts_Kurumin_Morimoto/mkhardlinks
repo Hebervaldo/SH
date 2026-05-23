@@ -1,0 +1,31 @@
+#!/bin/bash
+
+find /bin /sbin /lib /usr /opt -type f -size +0c -not -iname \*.old -printf '%s %m %U %G %T@ %i %p\n' | sort +0 -0 | \
+( save=0
+  old_link=""
+  old_owner=""
+  old_group=""
+  old_size=""
+  old_time=""
+  old_perm=""
+  old_inode=""
+  old_file=""
+  old_md5=""
+  while read size perm owner group time inode file; do
+   if [ "$size" = "$old_size" -a "$perm" = "$old_perm" -a "$owner" = "$old_owner" -a "$group" = "$old_group" -a "$inode" != "$old_inode" ]; then
+    if cmp "$file" "$old_file" >/dev/null; then
+     echo "rm -f '$file'; ln '$old_file' '$file'"
+     inode="$old_inode"
+     save="$(expr $save + $size)"
+    fi
+   fi
+   old_size="$size"
+   old_perm="$perm"
+   old_owner="$owner"
+   old_group="$group"
+   old_time="$time"
+   old_inode="$inode"
+   old_file="$file"
+  done
+  echo "# Would save $save bytes."
+)

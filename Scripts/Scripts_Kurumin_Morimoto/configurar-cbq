@@ -1,0 +1,116 @@
+#!/bin/sh
+# Instalar e configurar o cbq no Kurumin - por Carlos E. Morimoto
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+# Loop:
+continuar=0
+parar=1000
+while [ "$continuar" -lt "$parar" ]
+do
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+$DIALOG --icon "/usr/share/icons/ftp.xpm"\
+                  --title "Apache" \
+                  --left \
+                  --screen-center\
+                  --backtitle "Ativar cbq" \
+                  --radiolist "Este script ajuda-o a ativar o controle de banda via cbq no Kurumin. Este script ainda é experimental, contribuições são bem vindas.\n
+Marque uma opção abaixo e clique em OK. " 28 80 0 \
+                "Ativar"   "Ativar o controle de banda com o cbq" off \
+                "Desativar"   "Desativar o controle de banda" off \
+                "Regras"   "Configurar as regras de acesso" off \
+          "Sair"   "Fecha esta janela de configuração" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+ exit 0
+   
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+
+if [ "$choice" = "Ativar" ];
+then
+
+
+versaokernel=`uname -r`
+cd /lib/modules/$versaokernel/kernel/net/sched
+
+insmod cls_fw.o
+insmod cls_u32.o
+insmod cls_route.o
+insmod sch_cbq.o
+insmod sch_tbf.o
+insmod sch_prio.o
+insmod sch_sfq.o 
+/etc/sysconfig/cbq/cbq.init start
+
+
+echo '#!/bin/sh' >> /etc/rcS.d/S98cbq
+echo 'cd /lib/modules/$versaokernel/kernel/net/sched' >> /etc/rcS.d/S98cbq
+echo 'insmod cls_fw.o' >> /etc/rcS.d/S98cbq
+echo 'insmod cls_u32.o' >> /etc/rcS.d/S98cbq
+echo 'insmod cls_route.o' >> /etc/rcS.d/S98cbq
+echo 'insmod sch_cbq.o' >> /etc/rcS.d/S98cbq
+echo 'insmod sch_tbf.o' >> /etc/rcS.d/S98cbq
+echo 'insmod sch_prio.o' >> /etc/rcS.d/S98cbq
+echo 'insmod sch_sfq.o' >> /etc/rcS.d/S98cbq
+echo '/etc/sysconfig/cbq/cbq.init start' >> /etc/rcS.d/S98cbq
+echo '' >> /etc/rcS.d/S98cbq
+
+chmod +x /etc/rcS.d/S98cbq
+
+mkdir /etc/sysconfig/cbq 
+cp -a /etc/Modelos/cbq/ /etc/sysconfig/cbq
+chmod +x /etc/sysconfig/cbq/cbq.init 
+
+kdialog --msgbox "Os módulos que ativam o suporte ao cbq foram ativados e o sistema configurado para ativa-los durante o boot. Foi criado também uma configuração modelo dentro do diretório /etc/sysconfig/cbq/
+Para usar o controle de banda você deve criar arquivos com as regras dentro do diretório. O arquivo /etc/sysconfig/cbq/cbq.init é o script responsável por inicar o serviço, enquanto arquivos como cbq-0002.fulano_in64k contém as regras.
+Você pode criar vários arquivos separados para definir regras com base em cada endereço IP, protocolo, rede ou até mesmo horário.
+DDepois de cada alteração, reinicie o cbq com o comando: /etc/sysconfig/cbq/cbq.init restart"
+
+http://www.underlinux.com.br/modules.php?name=Sections&op=viewarticle&artid=86 &
+
+konqueror /etc/sysconfig/cbq/ 
+
+/etc/sysconfig/cbq/cbq.init restart
+
+fi
+
+
+if [ "$choice" = "Desativar" ]; then
+
+rm -f /etc/rcS.d/S98cbq
+/etc/sysconfig/cbq/cbq.init stop
+chmod -x /etc/sysconfig/cbq/cbq.init 
+ 
+fi
+
+
+if [ "$choice" = "Regras" ]; then
+
+  konqueror /etc/sysconfig/cbq/ 
+  /etc/sysconfig/cbq/cbq.init restart
+
+fi
+
+if [ "$choice" = "Sair" ]; then
+
+exit 0
+
+fi
+
+
+done
+
+exit 0
+
+

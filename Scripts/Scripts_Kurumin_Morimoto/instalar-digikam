@@ -1,0 +1,106 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+# Modificado por Júlio C. B. Monqueiro
+ 
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo killall synaptic apt-get dpkg
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar Digikam " \
+--radiolist "\nO Digikam é um programa muito útil para quem tem uma câmera digital e tira muitas fotos. 
+Além de baixar as fotos, ele inclui recursos de edição, permite criar albuns e organizar as fotos de várias formas.\n\n
+Ele é compatível tanto com as câmeras que utilizam o protocolo USB-storage quanto com as suportadas pelo gphoto.\n
+" 26 70 0 \
+"Instalar" "Instalar e abrir o programa" off \
+"Remover" "Remover o programa depois de instalado" off \
+"Abrir" "Abrir o programa depois de instalado" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Instalar" ];
+then
+
+sudo apt-get -f install
+sudo dpkg --configure -a
+
+sudo mkdir -p /usr/share/doc/libtiff4/html/
+sudo apt-get install digikam
+
+sleep 8
+
+kdialog --yesno "Deseja instalar o Digikam Image Plugins? Serão cerca de 10 MB adicionais, colocando recursos extras, como efeitos em fotos, no seu DigiKam"
+x=$?
+if [ $x = 0 ] ; then
+sudo apt-get install digikamimageplugins
+
+fi
+
+kdialog --yesno "Deseja abrir o DigiKam?"
+x=$?
+if [ $x = 0 ] ; then
+digikam
+fi
+
+
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+
+sudo apt-get remove digikam
+
+
+sleep 5
+
+
+fi
+
+# -----------------------------------
+
+
+if [ "$choice" = "Abrir" ];
+then
+
+digikam
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+
+exit 0
+
+
+

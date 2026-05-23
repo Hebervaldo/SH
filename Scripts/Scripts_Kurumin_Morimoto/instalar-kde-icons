@@ -1,0 +1,102 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+# Modificado por Júlio C. B. Monqueiro
+
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo killall synaptic apt-get dpkg
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+clear
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar  " \
+--radiolist "Este script instala dois novos conjuntos de ícones para o KDE: O CrystalClear desenvolvido pelo Everaldo da 
+Conectiva, com ícones bem modelados e brilhantes, e o Nuvola, um conjunto de ícones de cores bem vivas. Depois de instalados, você pode escolher qual conjunto usar no 
+painel de controle do KDE em Aparencia e Temas > Ícones\n" 23 70 0 \
+"Instalar" "Instalar e abrir o programa" off \
+"Remover" "Remover o programa depois de instalado" off \
+"Abrir" "Mudar o conjunto de ícones depois de instalado" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Instalar" ];
+then
+
+sudo apt-get -f install
+sudo dpkg --configure -a
+
+sudo apt-get install kde-icons-crystalclear
+sudo apt-get install kde-icons-nuvola
+
+
+
+kdialog --sorry "Foram instalados dois novos conjuntos de ícones, o CrystalClear e o Nuvola. Você pode escolher qual conjunto usar no painel de controle do KDE em Aparencia e Temas > Ícones" --title "Aviso"
+
+kdialog --yesno "Deseja configurar agora os ícones?"
+x=$?
+if [ $x = 0 ] ; then
+kcmshell icons
+fi
+
+
+
+sleep 8
+
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+sudo apt-get remove kde-icons-crystalclear
+sudo apt-get remove kde-icons-nuvola
+
+
+sleep 5
+
+
+fi
+
+# -----------------------------------
+
+
+if [ "$choice" = "Abrir" ];
+then
+
+kcmshell icons
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+
+exit 0
+
+
+

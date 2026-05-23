@@ -1,0 +1,51 @@
+#!/bin/sh
+# Por Carlos E. Morimoto
+
+sudo-verificar
+
+kdialog --icon "configure" --title "Bluetooth" --yesno "Este script permite ativar seu mouse ou teclado Bluetooth. Ao contrário dos mouses e teclados tradicionais, os mouses Bluetooth precisam de uma configuração especial, por isso não é possível detectá-los automaticamente.
+Muitos celulares possuem uma função de 'controle remoto', onde o celular pode ser usado como um mouse Bluetooth, o que é útil em apresentações e também para quem usa o PC como TV. Este script também funciona com eles.  
+Certifique-se de que o transmissor bluetooth e o mouse estão ativados. Deseja continuar?"
+if [ "$?" = "1" ]; then
+  exit 0
+fi
+
+clear
+
+# Isto ativa a compatibilidade com mouses e teclados bluetooth:
+sudo sed -i -e "s/HIDD_ENABLED=0/HIDD_ENABLED=1/" /etc/default/bluetooth  
+
+echo "Ativando serviços..."
+sudo /etc/init.d/dbus start
+sudo /etc/init.d/bluetooth start
+
+sudo chkconfig dbus on
+sudo chkconfig bluetooth on
+
+sudo hciconfig hci0 up
+
+bluelist=`hcitool scan | grep ":"`
+
+blueaddr=""
+
+while [ -z "$blueaddr" ]; do
+blueaddr=`kdialog --icon "configure" --title "Bluetooth" --inputbox "
+Esta é uma lista dos dispositivos Bluetooth próximos. Verifique 
+qual deles é o mouse ou teclado e escreva seu endereço (como 
+em '00:08:E0:48:9:02') no campo abaixo:
+$bluelist"`
+  if [ "$?" = "1" ]; then exit 0; fi
+done 
+
+sudo hidd --connect $blueaddr
+sudo chmod 666 /etc/default/bluetooth
+
+# Deleta a linha caso já exista, evitando linhas duplicadas:
+sed -i -e "/IDD_OPTIONS=\"--connect $blueaddr --server\"/D" /etc/default/bluetooth
+# adiciona a linha que salva a configuração:
+echo "IDD_OPTIONS=\"--connect $blueaddr --server\"" >> /etc/default/bluetooth 
+sudo chmod 644 /etc/default/bluetooth
+
+kdialog --msgbox "Se tudo deu certo, seu mouse bluetooth já deve estar funcionando. Em alguns casos, pode ser necessário reiniciar o ambiente gráfico pressionando Ctrl+Alt+Backspace"
+
+

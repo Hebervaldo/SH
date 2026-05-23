@@ -1,0 +1,5 @@
+#!/bin/sh
+
+# Extrai ISO de CD de Playstation, para uso com o Epsxe
+
+cdrdao read-cd --read-raw --datafile my_game_rip.bin --device ATAPI:0,0,0 --driver generic-mmc-raw my_game_rip.toc

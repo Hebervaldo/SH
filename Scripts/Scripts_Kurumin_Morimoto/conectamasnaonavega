@@ -1,0 +1,251 @@
+#!/bin/sh
+# Conectamasnaonavega
+# Script para resolver problemas comuns de conexão.
+# Por Carlos E. Morimoto
+
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+
+$DIALOG --title "Conecta mas nao Navega!" \
+--backtitle "Solução de problemas com a conexão" \
+--radiolist "Este script ajuda a resolver os problemas de conexão mais comuns, que impedem a nevegação na Web.\n
+Você deve usar este script apenas nos casos onde você já configurou a conexão com a Web, conectou-se normalmente e 
+mesmo assim o sistema misteriosamente continua sem navegar.\n
+Que tipo de conexão você está usando?\n
+" 25 85 0 \
+"modem" "Conexão discada via modem" off \
+"rede" "Conexão compartilhada via NAT numa rede local ou ADSL com IP fixo" off \
+"adsl" "Conexão via ADSL ou Cabo com autenticação via PPPoE" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+ exit 0
+   
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+
+clear
+
+
+echo " "
+echo "Analisando sua configuração..."
+sleep 2
+echo " "
+echo "Modificando seu sistema..."
+sleep 2
+
+
+# -----------------------------------
+
+if [ "$choice" = "modem" ];
+then
+
+sudo chmod 666 /etc/resolv.conf
+sudo cp -f /etc/ppp/resolv.conf /etc/resolv.conf
+sudo chmod 666 /etc/resolv.conf
+
+sudo route add default ppp0
+
+echo " "
+echo "sudo route add default ppp0"
+sleep 2
+
+
+fi
+
+
+# -----------------------------------
+
+if [ "$choice" = "rede" ];
+then
+
+sudo route add default eth0
+
+echo " "
+echo "sudo route add default eth0"
+sleep 2
+
+fi
+
+
+# -----------------------------------
+
+if [ "$choice" = "adsl" ];
+then
+
+
+sudo chmod 666 /etc/resolv.conf
+sudo cp -f /etc/ppp/resolv.conf /etc/resolv.conf
+sudo chmod 666 /etc/resolv.conf
+sudo poff -a
+
+echo " "
+echo "poff -a"
+sleep 1
+
+sudo ifconfig eth0 0.0.0.0 # Dica do Alan Stu
+
+echo " "
+echo "ifconfig eth0 0.0.0.0" 
+sleep 1 
+
+sudo pon dsl-provider
+
+echo " "
+echo "pon dsl-provider"
+sleep 1
+
+
+sudo sudo route add default ppp0
+echo " "
+echo "sudo route add default ppp0"
+sleep 1
+
+
+BT="Conecta mas nao Navega!"
+T1="Solução de problemas com a conexão"
+M1="Você acessa via Virtua? "
+$DIALOG --title "$T1" --yesno "$M1" 14 60
+x=$?
+if [ $x = 0 ] ; then
+
+sudo pump -i eth0 --win-client-ident # Dica do Krdoso
+echo " "
+echo "pump -i eth0 --win-client-ident"
+sleep 2 
+
+fi
+
+
+BT="Conecta mas nao Navega!"
+T1="Solução de problemas com a conexão"
+M1="Você acessa via VELOX (ADSL da Telemar)? "
+$DIALOG --title "$T1" --yesno "$M1" 14 60
+x=$?
+if [ $x = 0 ] ; then
+
+BT="Ícones mágicos"
+T1="Ícones mágicos"
+M1="Para configurar o Kurumin para acessar via Velox, faça o seguinte:\n\n
+Clique no Iniciar > Configuração do sistema > Conectar na Internet
+ou configurar a rede >> Configurar ADSL/PPPOE (ADSL/CABO)\n\n
+Quando pedir o username ou login, forneça o seu ddd mais o seu telefone.\n\n
+Exemplo: 2123445567\n\n
+A senha também é o seu ddd mais o seu telefone.\n\n
+Tenha em mãos o DNS da telemar na sua cidade, que você pode adicionar
+a seguir. A conexão já funciona adicionando apenas com um dos endereços.
+No Rio de janeiro é 200.149.55.140 e 200.202.193.71. (dica do dRoterdam)"
+$DIALOG --backtitle "$BT" --title "$T1" --msgbox "$M1" 24 75
+
+fi
+
+
+
+
+fi
+
+
+
+
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+# -----------------------------------
+
+
+
+
+clear 
+
+
+BT="Ícones mágicos"
+T1="Ícones mágicos"
+M1="Um dos problemas de conexão mais comuns é o servidor do provedor 
+de acesso estar mal configurado e não fornecer os endereços de DNS
+para cliente Linux depois de concluída a conexão.\n\n
+Vou abrir o arquivo /etc/resolv.conf para que você verifique se 
+se os endereços foram adicionados corretamente.\n\n
+Caso necessário, adicione manualmente os endereços dos servidores 
+DNS do seu provedor. ex:\n\n
+nameserver 200.177.250.10\n
+nameserver 200.204.0.138\n\n
+Não se esqueça de salvar antes de fechar a janela :)\n
+Depois de fechar este script, feche e abra o navegador novamente 
+para verificar se as alterações surtiram efeito. Se o problema 
+persistir, poste uma mensagem no forum do Kurumin: \n\n
+http://www.guiadohardware.net/forum \n"
+$DIALOG --backtitle "$BT" --title "$T1" --msgbox "$M1" 28 75
+
+
+
+echo " " >> /etc/resolv.conf
+echo "# Exemplos de servidores DNS que você pode utilizar." >> /etc/resolv.conf
+echo "# Retire o # da linha com o endereço que deseja usar para ativar-lo:" >> /etc/resolv.conf
+echo " "
+echo "# Speedy (São Paulo) " >> /etc/resolv.conf
+echo "#nameserver 200.205.125.58" >> /etc/resolv.conf
+echo "#nameserver 200.205.125.57" >> /etc/resolv.conf
+echo " "
+echo "# GVT (ao acessar pela GVT, você só consegue acessar utilizando um dos DNSs deles)" >> /etc/resolv.conf
+echo "#nameserver 200.175.89.139" >> /etc/resolv.conf
+echo "#nameserver 200.175.182.139" >> /etc/resolv.conf
+echo " "
+echo "# Terra" >> /etc/resolv.conf
+echo "#nameserver 200.176.3.130" >> /etc/resolv.conf
+echo " "
+echo "# IG" >> /etc/resolv.conf
+echo "#nameserver 200.225.157.104" >> /etc/resolv.conf
+echo " "
+echo "# BrTurbo " >> /etc/resolv.conf
+echo "#nameserver 200.199.201.23" >> /etc/resolv.conf
+echo "#nameserver 200.199.201.24" >> /etc/resolv.conf
+echo " "
+echo "# Ibest" >> /etc/resolv.conf
+echo "#nameserver 200.181.68.75" >> /etc/resolv.conf
+echo " "
+echo "# BrasilTelecom" >> /etc/resolv.conf
+echo "#nameserver 200.199.252.68" >> /etc/resolv.conf
+echo " "
+echo "# UOL" >> /etc/resolv.conf
+echo "#nameserver 200.221.11.100" >> /etc/resolv.conf
+echo " "
+echo "# Velox (Telemar)" >> /etc/resolv.conf
+echo "#nameserver 200.222.0.34" >> /etc/resolv.conf
+echo " "
+echo "# Ajato  " >> /etc/resolv.conf
+echo "#nameserver 200.162.192.50" >> /etc/resolv.conf
+echo " " >> /etc/resolv.conf
+echo "# Uai (Minas Gerais)" >> /etc/resolv.conf
+echo "#nameserver 200.188.191.10" >> /etc/resolv.conf
+echo " " >> /etc/resolv.conf
+
+
+sudo kedit /etc/resolv.conf
+
+
+
+
+
+exit 0
+
+
+
+
+

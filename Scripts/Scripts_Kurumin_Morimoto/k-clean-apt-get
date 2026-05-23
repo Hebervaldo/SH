@@ -1,0 +1,13 @@
+#!/bin/sh
+
+dpkg --clear-avail
+apt-get clean
+#rm -rf /packages/*
+
+cd /etc/apt
+mv sources.list sources.list-true
+touch sources.list
+apt-get update
+rm -f sources.list
+mv sources.list-true sources.list
+

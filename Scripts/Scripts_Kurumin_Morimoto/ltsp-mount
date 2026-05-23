@@ -1,0 +1,17 @@
+#!/bin/sh
+# ltsp-mount: Descobre a estação atual e monta unidades no LTSP
+# Por Carlos E. Morimoto
+
+w | grep `whoami` | sed -e '/pts/D' | sed -r 's/ +/ /g' | cut -f 2-2 -d " " | cut -f 1-1 -d ":" > /tmp/term
+
+term=`cat /tmp/term`
+rm -f /tmp/term
+echo $term
+echo $1
+echo "cat /misc/$term/$1 2>/dev/null"
+cat /misc/$term/$1 2>/dev/null
+sleep 4
+echo "konqueror /misc/$term/$1"
+konqueror /misc/$term/$1
+read pausa
+

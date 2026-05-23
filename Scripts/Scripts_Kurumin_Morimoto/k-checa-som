@@ -1,0 +1,10 @@
+#!/bin/sh
+
+# Verifica a placa de som
+som0=`dcop kmix Mixer0 mute 0`  
+if [ "$som0" = "true" ]; then
+  dcop kmix Mixer0 toggleMute 0
+  dcop kmix MainApplication-Interface quit
+  kdialog --yesno "Sua placa de som parece não ter sido detectada corretamente. Abrir o Alsaconf para ativá-la?" && sudo alsaconf
+  kmix; usleep 50; dcop kmix kmix-mainwindow#1 hide
+fi 

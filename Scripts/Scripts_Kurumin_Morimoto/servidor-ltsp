@@ -1,0 +1,383 @@
+#!/bin/sh
+# Instalar o Kurumin Terminal Server com o LTSP 4.2
+# Script por Carlos E. Morimoto
+
+# sanity-check
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+[ "`id -u`" != "0" ] && exec sudo "$0" "$@"
+
+sudo killall synaptic apt-get dpkg
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+kdeinit &>/dev/null
+
+
+# Mensagens de abertura:
+
+echo ':. Kurumin Terminal Server:
+ 
+Esta é uma solução baseada no LTSP para a criação de uma rede de terminais leves que dão boot através de disquete ou da placa de rede, utilizando um servidor Kurumin. 
+O primeiro passo é configurar os clientes para darem boot via rede, seja via PXE, seja usando o Etherboot.
+ 
+O PXE é um protocolo de boot criado pela Intel, que é suportado pela grande maioria das placas mãe com rede onboard. Para dar boot via rede, acesse o Setup e, dentro da seção com a configuração de boot, deixe a opção Network Boot em primeiro na lista, antes das opções, para dar boot pelo HD ou CD-ROM. Na maioria das placas é também possível dar boot via rede (independentemente da configuração do Setup), pressionando a tecla F12 durante o boot. 
+ 
+No caso de micros antigos, ou placas que não suportam boot via rede, você pode usar a segunda opção, que é criar os discos de boot do Etherboot, através da página do rom-o-matic, onde você indica o modelo da placa de rede e o formato desejado e ele lhe devolve a imagem de boot a usar. 
+Acesse o site no http://www.rom-o-matic.org/.
+ 
+No primeiro campo, indique o modelo da placa de rede e, no segundo, indique o tipo de imagem que será gerada. Estão disponíveis módulos para várias placas de rede, incluindo as 3com, Intel, sis900 (usada em muitas placas onboard) e via-rhine-6105, usado nas placas Encore novas. As antigas placas com chipset Realtek 8139 trabalham em conjunto com o módulo rtl8139.
+ 
+Use a opção Floppy Bootable ROM Image (.zdsk) para gerar a imagem de um disquete de boot ou a opção ISO bootable image with legacy floppy emulation (.liso) para gerar um CD de boot. Neste caso, renomeie o arquivo gerado, de .liso para .iso. 
+Estas imagens são incrivelmente pequenas, em torno de 50 KB e também podem ser gravadas num chip de boot para a placa de rede, permitindo criar estações completamente diskless.  
+ 
+Depois de criar os disquetes, dê um boot usando o disquete apropriado em cada estação e anote o número do endereço MAC de cada placa de rede, que é mostrado no início do boot.
+ 
+O endereço MAC é um número de 12 dígitos, como: e4:45:74:68:00:00
+ 
+Você precisará fornecer os endereços MAC de cada estação nos arquivos de configuração do LTSP que serão abertos em seguida. Tenha a mão também a configuração da sua rede, como o endereço deste servidor, máscara de sub-rede, servidores DNS do seu provedor, gateway padrão, etc.
+ 
+O processo todo é relativamente simples. A instalação é feita de forma mais ou menos automática seu principal trabalho será fornecer os endereços MAC das placas de rede de cada estação e as configurações de rede nos arquivos de configuração do LTSP que serão abertos no final da instalação.' > /tmp/kts4.2
+
+kdialog --textbox /tmp/kts4.2 --icon "configure" --caption "Servidor LTSP" 600 450
+rm -f /tmp/kts4.2
+
+sleep 3
+
+
+# Começa a instalação: 
+
+T1="Kurumin Terminal Server"
+M1="Você gostaria de continuar com a instalação do Kurumin Terminal Server?\n\n
+Serão baixados cerca de 100 MB de arquivos, o que mode demorar um pouco. No final da instalação 
+você precisará editar os arquivos de configuração do LTSP, que estão comentados na forma 
+de um passo a passo. Se tudo der certo, ao terminar de editar os arquivos e reiniciar seu servidor 
+já estará funcionando."
+$DIA --title "$T1" --yesno "$M1" 18 78
+x=$?
+if [ $x = 0 ] ; then
+
+clear
+
+T1="Kurumin Terminal Server"
+M1="Baixe as imagens e grave os disquetes de boot para as estações, ou as configure para dar boot via PXE.
+Dê boot em cada uma e anote o endereço MAC de cada placa de rede, mostrado no início do boot.\n\n
+Vou abrir a página do rom-o-matic e do tutorial de instalação do Kurumin Terminal Server na tela a seguir.
+Aproveite para ir fazendo a sua parte enquanto baixo os pacotes de instalação do LTSP.\n"
+$DIA --title "$T1" --msgbox "$M1" 15 78
+
+sleep 1
+clear
+
+konqueror http://www.rom-o-matic.org & 2> /dev/null
+sleep 5
+
+konqueror http://www.guiadohardware.net/guias/17/ & 2> /dev/null
+sleep 3; clear
+
+
+# Instalação dos serviços:
+
+kdialog --msgbox "Vou começar instalando os serviços base usados pelo LTSP, como o dhcp3-server e o TFTP. Durante a instalação destes serviços, simplesmente pressione Enter em todas as perguntas, aceitando as opções default."
+
+sudo apt-get -f install
+sudo dpkg --configure -a
+
+apt-get install dhcp3-server
+apt-get install tftpd-hpa 
+apt-get install portmap
+apt-get install nfs-common
+apt-get install nfs-kernel-server
+apt-get -f install 
+
+# Ajusta a ordem de carregamento do portmap e nfs:
+
+update-rc.d -f portmap remove
+update-rc.d -f nfs-common remove
+update-rc.d -f nfs-kernel-server remove
+update-rc.d -f portmap start 43 S .
+update-rc.d -f nfs-common start 20 5 .
+update-rc.d -f nfs-kernel-server start 21 5 .
+
+# Configuração básica do tftpd-hpa:
+rm -f /etc/default/tftpd-hpa
+echo '#Defaults for tftpd-hpa
+RUN_DAEMON="yes"
+OPTIONS="-l -s /tftpboot"
+' > /tmp/tftpd-hpa
+mv /tmp/tftpd-hpa /etc/default/tftpd-hpa
+
+# Ativa o serviço do tfttpd-hpa:
+chkconfig tftpd-hpa on
+/etc/init.d/tftpd-hpa stop
+/etc/init.d/tftpd-hpa start
+sleep 2
+
+
+
+apt-get install sysprofile
+cp -rf /usr/share/doc/sysprofile/examples/etc/sysprofile.d /etc/
+chmod 666 /dev/dsp
+chmod 666 /dev/mixer
+
+
+kdialog --msgbox "Vou fazer agora o download dos pacotes de instalação do LTSP, totalizando pouco mais de 100 MB. 
+Se sobrar tempo, vá andar um pouco e respirar ar fresco. Ficar sentado o dia todo aí na frente do micro não faz bem para a saúde... ;)"
+
+# Baixa os pacotes do LTSP:
+apt-get install libwww-perl
+cd /packages
+arquivo="ltsp-4.2u2-0.iso"
+url="http://ltsp.mirrors.tds.net/pub/ltsp/isos/"
+md5sum='e09b1fd6cc20d4632699a2a53c0fca21  ltsp-4.2u2-0.iso'
+
+baixaarquivo(){
+  for i in 1 2 3 4; do 
+    xterm -e wget -c $url$arquivo
+  done
+}
+checaarquivo(){
+  touch $arquivo
+  assinatura=`md5sum $arquivo`
+  while [ "$assinatura" != "$md5sum" ]; do
+    rm -f $arquivo
+    baixaarquivo
+    assinatura=`md5sum $arquivo`
+  done
+}
+
+baixaarquivo
+checaarquivo
+
+# Monta o ISO do LTSP:
+cd /packages
+mkdir ltsp
+mount -o loop $arquivo ltsp
+
+# Instala o ltsp-utils. O fuse-source é um pacote vazio, necessário para satisfazer uma dependência marcada incorretamente no pacote: 
+wget -c http://www.guiadohardware.net/kurumin/download/fuse-source.deb
+dpkg -i fuse-source.deb
+wget -c http://ltsp.mirrors.tds.net/pub/ltsp/utils/ltsp-utils_0.25_all.deb
+dpkg -i ltsp-utils_0.25_all.deb
+apt-get -f install 
+
+
+# Mensagens chatas
+
+contador 40 &
+
+kdialog --msgbox "Vou agora abrir o programa de instalação do LTSP. 
+Ao abrir o programa, selecione a segunda opção, 'Configure the installer options', onde é definida a localização dos pacotes e quais serão instalados. 
+Por padrão o instalador se oferece para baixar os pacotes via web. Mas, é muito mais rápido simplesmente usar os arquivos que já temos. Para isso, responda 'file:///packages/ltsp' no 'Where to retrieve packages from?'. Note que a localização contém três barras, pois é a junção de 'file://' e a pasta onde os pacotes foram baixados (/packages/ltsp). 
+IMPORTANTE: Mantenha o diretório de instalação como '/opt/ltsp'. 
+O instalador se oferece para configurar um proxy, mas isto só é necessário ao instalar via web e, mesmo assim, apenas se você realmente acessa via proxy. No final responda 'y' para salvar a configuração. De volta à tela inicial, escolha agora a primeira opção 'Install/Update LTSP Packages'. Você cairá na tela de seleção dos pacotes a instalar. Pressione a tecla 'A' para marcar todos os pacotes e 'Q' para iniciar a instalação.
+Depois de concluída a instalação, feche a janela do terminal para continuar."
+
+if [ -e /tmp/contador-contando ]; then
+  play /usr/share/games/lbreakout2/sounds/dammit.wav
+  kdialog --error "POR FAVOR, leia as instruções com atenção."
+
+kdialog --msgbox "Vou agora abrir o programa de instalação do LTSP. 
+Ao abrir o programa, selecione a segunda opção, 'Configure the installer options', onde é definida a localização dos pacotes e quais serão instalados. 
+Por padrão o instalador se oferece para baixar os pacotes via web. Mas, é muito mais rápido simplesmente usar os arquivos que já temos. Para isso, responda 'file:///packages/ltsp' no 'Where to retrieve packages from?'. Note que a localização contém três barras, pois é a junção de 'file://' e a pasta onde os pacotes foram baixados (/packages/ltsp). 
+IMPORTANTE: Mantenha o diretório de instalação como '/opt/ltsp'. 
+O instalador se oferece para configurar um proxy, mas isto só é necessário ao instalar via web e, mesmo assim, apenas se você realmente acessa via proxy. No final responda 'y' para salvar a configuração. De volta à tela inicial, escolha agora a primeira opção 'Install/Update LTSP Packages'. Você cairá na tela de seleção dos pacotes a instalar. Pressione a tecla 'A' para marcar todos os pacotes e 'Q' para iniciar a instalação.
+Depois de concluída a instalação, feche a janela do terminal para continuar."
+
+fi
+
+
+# Abre o instalador do LTSP: 
+
+xterm -e ltspadmin 
+
+
+##############################################
+
+
+# localdev no LTSP 4.2
+
+apt-get install makedev
+apt-get install fuse-source fuse-utils libfuse2
+apt-get install libx11-protocol-perl
+apt-get install module-assistant
+apt-get -f install
+clear
+##module-assistant auto-install fuse
+modprobe fuse
+echo 'fuse' >> /etc/modules
+echo '' >> /etc/modules
+
+echo 'user_allow_other' > /etc/fuse.conf
+cd /home
+for i in *; do adduser $i fuse; done
+
+
+apt-get install libx11-protocol-perl
+
+cd /packages
+wget -c http://www.guiadohardware.net/kurumin/download/fuse-source.deb
+dpkg -i fuse-source.deb
+wget -c http://ltsp.mirrors.tds.net/pub/ltsp/utils/ltsp-server-pkg-debian_0.1_i386.deb
+dpkg -i ltsp-server-pkg-debian_0.1_i386.deb
+apt-get -f install 
+
+sed -i -e 's/ICON=${FOLDER_ICON:-gnome-fs-directory.svg}/ICON="hdd_unmount.png"/g' /usr/sbin/lbus_event_handler.sh
+
+
+# swap via rede do LTSP 4.2
+
+/etc/init.d/ltspswapd start
+update-rc.d -f ltspswapd defaults
+
+# Correção pra teclados ABNT2
+
+cd /home
+for i in *; do echo '
+keycode 94 = backslash bar
+keycode 51 = bracketright braceright
+' >> $i/.xmodmap; done
+
+echo '
+keycode 94 = backslash bar
+keycode 51 = bracketright braceright
+' >> /etc/skel/.xmodmap
+
+
+###############################################
+
+
+# Arquivos de configuração: 
+
+clear 
+
+kdialog --msgbox "Chegamos na última etapa da instalação, que é a configuração dos arquivos do LTSP. Edite os arquivos de configuração com atenção, colocando o endereço IP do servidor e os endereços IP e endereço MAC da placa de rede de cada estação"
+
+mv /etc/dhcp3/dhcpd.conf /etc/dhcp3/dhcpd.conf.old
+cp -f /etc/Modelos/kurumin-terminal-server/4.2/dhcpd.conf /etc/dhcp3/dhcpd.conf
+kedit /etc/dhcp3/dhcpd.conf &> /dev/null
+
+mv /etc/exports /etc/exports.old
+cp -f /etc/Modelos/kurumin-terminal-server/4.2/exports /etc/exports
+kedit /etc/exports &> /dev/null
+
+#mv /etc/inetd.conf /etc/inetd.conf.old
+#cp -f /etc/Modelos/kurumin-terminal-server/4.2/inetd.conf /etc/inetd.conf
+#kedit /etc/inetd.conf &> /dev/null
+
+mv /etc/hosts.allow /etc/hosts.allow.old
+cp -f /etc/Modelos/kurumin-terminal-server/4.2/hosts.allow /etc/hosts.allow
+kedit /etc/hosts.allow &> /dev/null
+
+mv /opt/ltsp/i386/etc/lts.conf /opt/ltsp/i386/etc/lts.conf.ltsp &>/dev/null
+cp -f /etc/Modelos/kurumin-terminal-server/4.2/lts.conf /opt/ltsp/i386/etc/lts.conf
+kedit /opt/ltsp/i386/etc/lts.conf &> /dev/null
+
+
+# /etc/hosts
+
+echo '
+# Você pode adicionar aqui os endereços IP e os nomes correspondentes de 
+# cada terminal, caso queira utilizar mais de 8 terminais.
+
+# IMPORTANTE: A primeira linha deve conter o endereço IP e o nome (definido 
+# durante a configuração da rede) do servidor, ou seja, desta máquina. Se o 
+# nome for diferente do definido na configuração da rede, as estações não 
+# sequirão montar o sistema de arquivos do LTSP via NFS e travarão no boot. 
+
+192.168.0.10 kurumin
+192.168.0.11 ws001
+192.168.0.12 ws002
+192.168.0.13 ws003
+192.168.0.14 ws004
+192.168.0.15 ws005
+192.168.0.16 ws006
+192.168.0.17 ws007
+192.168.0.18 ws008
+' >> /etc/hosts
+
+# Corrige o nome do servidor dentro do arquivo:
+meunome=`hostname`
+sed -i -e "s/192.168.0.10 kurumin/192.168.0.10 $meunome/g" /etc/hosts
+
+# Abre para edição
+kedit /etc/hosts &> /dev/null
+
+
+# Alterações no bootmisc:
+
+sudo chmod 666 /etc/init.d/bootmisc.sh
+
+echo " " >> /etc/init.d/bootmisc.sh
+echo "# Kurumin Terminal Server" >> /etc/init.d/bootmisc.sh
+echo "/etc/init.d/inetd start" >> /etc/init.d/bootmisc.sh
+echo 'cd /home' >> /etc/init.d/bootmisc.sh
+echo 'for i in *; do chmod 700 $i; done' >> /etc/init.d/bootmisc.sh
+echo 'for i in *; do adduser $i fuse; done' >> /etc/init.d/bootmisc.sh
+echo "" >> /etc/init.d/bootmisc.sh 
+sudo chmod 644 /etc/init.d/bootmisc.sh
+
+
+# Ativa o XDMCP
+mv /etc/kde3/kdm/Xaccess /etc/kde3/kdm/Xaccess.old
+cp -a /etc/Modelos/Xaccess /etc/kde3/kdm/
+
+mv /etc/kde3/kdm/kdmrc /etc/kde3/kdm/kdmrc.old
+cp -a /etc/Modelos/kdmrc /usr/share/config/kdm/kdmrc
+cp -a /etc/Modelos/kdmrc /etc/kde3/kdm/kdmrc
+
+
+/etc/init.d/kdm reload
+
+
+# Configurações finais:
+
+kdialog --msgbox "Ao instalar o LTSP é recomendável criar logins separados para cada usuário que for utilizar os terminais. O sistema é configurado para restringir cada usuário a seu próprio diretório home, de forma que um usuário não tenha como ver e alterar arquivos de outros usuários e, muito menos, arquivos do sistema. Usar logins separados garante uma boa privacidade e segurança para todos os usuários dos terminais. 
+Lembre-se que por causa do sudo o Kurumin é um usuário administrativo, que deve ser usado apenas por você mesmo para fazer a manutenção do sistema. Nunca permita que outros usuários o utilizem.
+Vou abrir agora o 'users-admin', onde você pode adicionar novos usuários. Você pode abri-lo posteriormente usando o comando num terminal, ou o ícone no Iniciar > Sistema > Gnome System Tools"
+
+users-admin
+
+cd /home
+for i in *; do chmod 700 $i; done 
+
+
+kdialog --msgbox "Vou abrir o configurador do KDM, onde você pode personalizar as opções da tela de login. 
+É importante que na aba Desligar, ninguém, ou apenas o root possa desligar o sistema remotamente. O default em muitas instalação do KDE é Todos, o que pode causar pequenos desastres num servidor de terminais :). 
+O ideal num servidor LTSP é que você crie uma conta para cada usuário e não uma conta por máquina. Isso permite que cada usuário tenha seu próprio espaço e veja sempre o seu desktop, com as mesmas configurações e arquivos. Além de melhorar o nível de satisfação, isso reduz bastante as dúvidas e problemas de suporte, já que se todos usam o mesmo login, a tendência é que o desktop vire uma bagunça com o tempo. 
+Na aba Usuários, desmarque a opção Mostrar lista. Isso torna a tela de login muito mais elegante, sem aquela lista gigante dos logins disponíveis e ajuda um pouco na segurança, pois evita que fiquem testando as contas em busca de logins sem senha ou com senhas fáceis." &>/dev/null
+
+kcmshell kdm
+
+
+echo ':. Personalizando o ambiente dos terminais:
+É possível personalizar também o desktop e menu iniciar. No Linux, todas as configurações relacionadas ao usuário são armazenadas em arquivos e pastas ocultos (cujo nome começa com ponto) dentro do seu diretório home. A maioria das configurações do KDE, por exemplo, vão para a pasta ".kde/share/config".
+Quando você cria um novo usuário, o sistema usa o conteúdo da pasta "/etc/skel" como um modelo para o home, alterando apenas as permissões dos arquivos. Ou seja, se você modifica as configurações dentro do "/etc/skel", faz com que todos os usuários que criar daí em diante sejam criados já com as configurações desejadas. 
+A forma mais prática de fazer isso é criar um login normal de usuário e se logar através dele na tela do KDM. Remova os ícones indesejados do desktop, personalize os ícones da barra de tarefas, remova o monitor de bateria, monitor de rede e outros widgets desnecessários para o terminal e assim por diante.
+Personalize as configurações usando o Centro de Controle do KDE e personalize o menu iniciar usando o Kmenuedit (que você acessa clicando com o botão direito sobre o botão K). É importante que você remova os utilitários de administração do sistema e outros aplicativos que os usuários não devem usar.
+Outra configuração importante é desativar o protetor de tela, pois protetores muito animados ativos nos terminais geram um grande tráfego na rede, prejudicando o uso dos demais terminais. 
+Todas estas configurações são específicas do usuário, salvas em arquivos espalhados pelo home. Precisamos agora mover tudo para o "/etc/skel", fazendo com que as configurações tornem-se padrão. Não esqueça de ajustar as permissões. Se o usuário usado se chama "manuel", por exemplo, os comandos seriam: 
+# rm -rf /etc/skel
+# cp -a /home/manuel /etc/skel
+# chown -R root.root /etc/skel 
+É recomendável também que você use o Kfind para procurar por referências "hardcoded" ao nome do usuário, substituindo qualquer eventual citação ao nome do usuário por "$USER", uma variável neutra, que indica o nome do usuário atualmente logado. 
+Quando precisar alterar algo nas configurações padrão, basta repetir o procedimento. O maior problema é que as alterações afetam apenas os usuários criados daí em diante. Por isso o ideal é que você faça a personalização logo depois de instalar o servidor.' > /tmp/kts4.2
+
+kdialog --textbox /tmp/kts4.2 700 450
+rm -f /tmp/kts4.2
+
+
+clear
+kdialog --msgbox "Reinicie o micro para que as alterações entrem em vigor. Vou abrir o manual do LTSP para que você possa verificar suas configurações."
+sleep 5
+
+konqueror http://www.guiadohardware.net/guias/17/
+reiniciar 
+
+
+fi
+
+
+
+
+

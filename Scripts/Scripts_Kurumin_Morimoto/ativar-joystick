@@ -1,0 +1,33 @@
+#!/bin/sh
+# Script de "força bruta" para ativar o joystick
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo modprobe joydev
+
+sudo modprobe pcigame
+
+sudo modprobe emu10k1-gp
+sudo modprobe a3d
+sudo modprobe cs461x
+sudo modprobe gamecon
+sudo modprobe gameport
+sudo modprobe gf2k
+sudo modprobe grip
+sudo modprobe iforce
+sudo modprobe interact
+sudo modprobe ns558
+sudo modprobe sidewinder
+
+sudo modprobe analog  js=gamepad6 
+sleep 1
+lsmod 
+
+clear
+
+kdialog --msgbox "Módulos ativos, você pode configurar as opções do joystick através do Painel de Controle.
+Lembre-se que todo joystick analógico precisa ser calibrado antes de poder se usado."
+
+kcmshell joystick
+

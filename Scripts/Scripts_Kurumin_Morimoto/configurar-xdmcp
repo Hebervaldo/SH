@@ -1,0 +1,91 @@
+#!/bin/sh
+# Configurar Servidor SSH
+# por Carlos E. Morimoto
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+
+
+# Loop:
+continuar=0
+parar=1000
+while [ "$continuar" -lt "$parar" ]
+do
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --title "Configurar servidor XDMCP" \
+                --backtitle "Configurar servidor XDMCP" \
+                --radiolist "O XDMCP é um protocolo de compartilhamento de desktop suportado pelo 
+Linux que oferece um excelente aplicativo em redes locais. Através dele 
+você pode obter a tela de login de um servidor remoto e a partir daí rodar 
+todos os aplicativos instalados nele. É possível conectar 10, 20 ou até 40 
+clientes num mesmo servidor, cada um deles com uma seção separada, rodando 
+aplicativos diferentes. Lembre-se que você não deve habilitar este serviço 
+num servidor conectado diretamente à Internet\n" 30 70 0 \
+                "Iniciar"   "Iniciar o servidor XDMCP." off \
+                "Parar"   "Parar o servidor XDMCP." off \
+          "Manual"   "Consultar tutorial de configuração" off \
+  "Cliente"   "Acessar um outro servidor XDMCP na rede" off \
+         "Sair"   "Fecha esta janela de configuração" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+ exit 0
+   
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+
+if [ "$choice" = "Iniciar" ];
+then
+ sudo xdmcp-server-ativar
+   	sudo reiniciar
+fi
+
+if [ "$choice" = "Parar" ];
+then
+
+	sudo xdmcp-server-desativar
+	sudo reiniciar
+       
+fi
+
+
+
+if [ "$choice" = "Manual" ];
+then
+ 
+konqueror http://www.guiadohardware.info/livros/linux/07.html
+
+fi
+
+
+if [ "$choice" = "Cliente" ];
+then
+       acessar-servidor-xdmcp
+
+fi
+
+
+if [ "$choice" = "Sair" ];
+then
+       
+ exit 0
+
+fi
+
+
+
+done
+
+
+exit 0 

@@ -1,0 +1,16 @@
+#!/bin/sh
+
+echo "Clareando $2."
+echo "Backup da imagem original salvo em: $2.original"
+
+cp $2 $2.original
+
+convert -quality 90 -gamma $1 $2 $2-out
+
+rm -f $2
+mv  $2-out $2
+
+sleep 1
+
+echo "Ok!"
+

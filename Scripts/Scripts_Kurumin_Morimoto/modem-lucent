@@ -1,0 +1,46 @@
+#!/bin/bash
+#Carrega os módulos para modems Lucent/Agere no Kurumin
+#Escrito por Carlos E. Morimoto
+
+[ "`id -u`" != "0" ] && exec sudo "$0" "$@"
+
+sudo modem-flush -d
+clear 
+
+modprobe martian_dev
+martian_modem &
+sleep 1
+ln -sf /dev/ttySM0 /dev/modem
+chmod 666 /dev/modem
+
+echo '#!/bin/sh' >> /etc/init.d/kurumin-modem
+echo 'modprobe martian_dev' >> /etc/init.d/kurumin-modem
+echo 'martian_modem &' >> /etc/init.d/kurumin-modem
+echo 'sleep 1' >> /etc/init.d/kurumin-modem
+echo 'ln -sf /dev/ttySM0 /dev/modem' >> /etc/init.d/kurumin-modem
+echo 'chmod 666 /dev/modem' >> /etc/init.d/kurumin-modem
+
+chmod +x /etc/init.d/kurumin-modem
+ln -sf /etc/init.d/kurumin-modem /etc/rc5.d/S98kurumin-modem
+
+redeativa=`ifconfig | grep eth`
+if [ -n "$redeativa" ]; then
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+T1="IMPORTANTE"
+M1="Seu micro possui uma interface de rede ativa. Se ao conectar via modem usando o kppp você não conseguir navegar, abra um terminal e execute o comando:\n\n
+sudo route add default ppp0\n\n
+Isto faz com que o sistema passe a acessar usando o modem, e não a placa de rede."
+Xdialog --title "$T1" --msgbox "$M1" 15 70
+fi
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+BT="Instalação de modem Lucent"
+T1="Suporte habilitado"
+M1="Os módulos que habilitam suporte a modems Lucent e Agere foram carregados. Para discar, abra o kppp encontrado no menu de configuração do sistema e crie uma nova conexão com os dados do seu provedor. Alguns modems V92 com chipset Agere SV92 utilizam um projeto diferente que ainda não é suportado no driver for Linux. Se o seu modem não funcionar, provavelmente ele utiliza justamente este modelo. Neste caso não adianta perder tempo, a única opção seria substituir o modem por outro de uma série diferente. Quem sabe você não consegue trocar com aquele seu amigo que só usa Windows? ;-)"
+$DIA --backtitle "$BT" --title "$T1" --msgbox "$M1" 20 60
+
+
+kppp 

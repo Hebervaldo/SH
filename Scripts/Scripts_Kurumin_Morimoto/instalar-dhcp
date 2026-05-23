@@ -1,0 +1,234 @@
+#!/bin/sh
+# Instala o servidor DHCP e o bind.
+# Por Carlos E. Morimoto
+
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo killall synaptic apt-get dpkg
+clear
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+T1="Servidor DHCP"
+M1="Ao usar o Kurumin para compartilhar a conexão é útil instalar também um servidor DHCP e DNS, assim você
+não precisará configurar a rede manualmente em cada estação. Você gostaria de aproveitar para instalar
+e configurar o servidor DHCP do Kurumin? obs: Para usar esta opção você deve estar rodando o Kurumin 
+instalado no HD"
+
+$DIA --backtitle "$BT" --title "$T1" --yesno "$M1" 14 60
+x=$?
+if [ $x = 0 ] ; then
+
+
+kdialog --msgbox "Vou começar instalando os pacotes dhcp3-server e bind usando o apt-get, você precisa estar conectado na internet.
+Durante a instalação do dhcp serão feitas algumas perguntas. Você pode simplesmente pressinar Enter em todas para aceitar as respostas default. A configuração mesmo será feita a seguir." &>/dev/null
+
+
+clear 
+sudo apt-get -f install
+sudo dpkg --configure -a
+
+sudo apt-get install dhcp3-common
+sudo apt-get install dhcp3-server
+sudo apt-get install bind
+sudo /etc/init.d/bind start
+
+sleep 8
+
+# Parar o servidor dhcp 
+/etc/init.d/dhcp3-server stop
+
+
+# Remove arquivos temporários de uma instalação anterior antes
+# de continuar. 
+
+rm -f /tmp/dhcp*
+
+clear
+
+
+##############################
+
+
+$DIA --title "Servidor DHCP" \
+--backtitle "IP da rede" \
+--ok-label "Ok" --cancel-label "Cancelar" \
+--inputbox "Qual é a faixa de Endereços IP usada na sua rede?\n\n
+Ex: 192.168.0.0\n" 15 60 '192.168.0.0' > /dev/null 2> /tmp/dhcp1
+retval=$?
+subnetc=`cat /tmp/dhcp1`
+
+ if [ $retval = 1 ];
+ then
+   exit 0
+ fi
+
+echo $subnetc
+
+
+
+##############################
+
+
+$DIA --title "Servidor DHCP" \
+--backtitle "Máscara de subrede" \
+--ok-label "Ok" --cancel-label "Cancelar" \
+--inputbox "Qual é a máscara de subrede usada na sua rede?\n\n
+Ex: 255.255.255.0\n" 15 60 '255.255.255.0' > /dev/null 2> /tmp/dhcp2
+retval=$?
+netmaskc=`cat /tmp/dhcp2`
+
+ if [ $retval = 1 ];
+ then
+   exit 0
+ fi
+
+echo $netmaskc
+
+
+##############################
+
+
+$DIA --title "Servidor DHCP" \
+--backtitle "Endereços dos clientes" \
+--ok-label "Ok" --cancel-label "Cancelar" \
+--inputbox "Qual é a faixa de endereço IP que será usada pelo servidor DHCP, para dar os endereços às estações?\n\n
+Ex: 192.168.0.100 192.168.0.200\n
+(do 192.168.0.100 até o 192.168.0.200, deixando os outros IPs livres)\n" 17 75 '192.168.0.100 192.168.0.200' > /dev/null 2> /tmp/dhcp3
+retval=$?
+rangec=`cat /tmp/dhcp3`
+
+ if [ $retval = 1 ];
+ then
+   exit 0
+ fi
+
+echo $rangec
+
+
+##############################
+
+
+$DIA --title "Servidor DHCP" \
+--backtitle "Default Gateway" \
+--ok-label "Ok" --cancel-label "Cancelar" \
+--inputbox "Qual é o endereço IP deste servidor? (ou do micro que está 
+compartilhando a conexão e servindo como gateway da rede)\n\n
+Ex: 192.168.0.1\n" 15 60 '192.168.0.1' > /dev/null 2> /tmp/dhcp4
+retval=$?
+routersc=`cat /tmp/dhcp4`
+
+ if [ $retval = 1 ];
+ then
+   exit 0
+ fi
+
+echo $routersc
+
+
+##############################
+
+
+$DIA --title "Servidor DHCP" \
+--backtitle "Servidores DNS" \
+--ok-label "Ok" --cancel-label "Cancelar" \
+--inputbox "Qual é o endereço do servidor DNS do seu provedor? 
+Caso seja mais de um, você deve digitar os endereços separados\n 
+por vírgula, sem espaços.\n\n
+Ex: 200.204.0.10,200.204.0.138\n
+Na dúvida, o endereço IP do próprio servidor pode ser usado como DNS, 
+pois este script instala o bind, um servidor DNS.\n" 21 75 "$routersc"  > /dev/null 2> /tmp/dhcp5
+retval=$?
+dnsc=`cat /tmp/dhcp5`
+
+ if [ $retval = 1 ];
+ then
+   exit 0
+ fi
+
+echo $dnsc
+
+
+
+##############################
+
+
+$DIA --title "Servidor DHCP" \
+--backtitle "Endereço de broadcast" \
+--ok-label "Ok" --cancel-label "Cancelar" \
+--inputbox "Qual é o endereço de broadcast da sua rede? O endereço de broadcast segue sempre a faixa de IPs da rede, terminando com .255\n\n
+Ex: 192.168.0.255\n" 15 60 '192.168.0.255' > /dev/null 2> /tmp/dhcp6
+retval=$?
+broadcastc=`cat /tmp/dhcp6`
+
+ if [ $retval = 1 ];
+ then
+   exit 0
+ fi
+
+echo $broadcastc
+
+
+
+##############################
+
+
+# Escreve o arquivo usando as informações coletadas acima:
+
+
+
+
+sudo rm -f /etc/dhcp3/dhcpd.conf
+sudo touch /etc/dhcp3/dhcpd.conf
+sudo chmod 666 /etc/dhcp3/dhcpd.conf
+
+echo " " >> /etc/dhcp3/dhcpd.conf
+echo "# Configuração feita pelo script compartilhar conexão do Kurumin" >> /etc/dhcp3/dhcpd.conf
+
+echo " " >> /etc/dhcp3/dhcpd.conf
+echo "ddns-update-style none;" >> /etc/dhcp3/dhcpd.conf
+
+echo " " >> /etc/dhcp3/dhcpd.conf
+echo "default-lease-time 600;" >> /etc/dhcp3/dhcpd.conf
+echo "max-lease-time 7200;" >> /etc/dhcp3/dhcpd.conf
+
+echo " " >> /etc/dhcp3/dhcpd.conf
+echo "authoritative;" >> /etc/dhcp3/dhcpd.conf
+
+echo " " >> /etc/dhcp3/dhcpd.conf
+
+echo "subnet $subnetc netmask $netmaskc {" >> /etc/dhcp3/dhcpd.conf
+
+echo "range $rangec;" >> /etc/dhcp3/dhcpd.conf
+
+echo "option routers $routersc;" >> /etc/dhcp3/dhcpd.conf
+
+echo "option domain-name-servers $dnsc;" >> /etc/dhcp3/dhcpd.conf
+
+echo "option broadcast-address $broadcastc;" >> /etc/dhcp3/dhcpd.conf
+echo '}' >> /etc/dhcp3/dhcpd.conf
+echo " " >> /etc/dhcp3/dhcpd.conf
+
+
+sudo chmod 644 /etc/dhcp3/dhcpd.conf
+
+
+kdialog --msgbox "Você pode editar esta configuração posteriormente editando o arquivo /etc/dhcp3/dhcpd.conf
+Depois de cada alteração, reinicie o servidor DHCP com o comando: service dhcp3-server restart" &>/dev/null
+
+
+sudo kedit /etc/dhcp3/dhcpd.conf &>/dev/null
+
+sudo /etc/init.d/dhcp3-server start
+sudo /etc/init.d/bind start
+
+sleep 3
+
+fi 
+
+
+

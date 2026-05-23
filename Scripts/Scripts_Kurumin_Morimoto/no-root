@@ -1,0 +1,25 @@
+#! /bin/bash
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+BT="Não usar o root"
+T1="Não usar o root"
+M1="A conta de root no Lnux é reservada para tarefas adiministrativas, como instalar novos programas ou 
+editar as configurações do sistema.\n\n
+Você NÃO deve deve usar a conta root para uso normal do sistema, pois isto abre as portas para vários 
+tipos de brechas de segurança em vários programas que são perfeitamente seguros se executados com uma 
+conta de usuário normal.\n\n
+Para lembra-lo disso, a conta de root no Kurumin vem propositadamente desconfigurada e em algumas versões 
+pode sequer funcionar corretamente. Isto tudo por que ela NÃO deve ser usada.\n\n
+Sempre que você quiser executar algum programa como root, abra um terminal, use o comando *su* para virar root 
+e em seguida chame o programa desejado. Esta forma é muito mais segura do que usar a conta de root diretamente e
+sair executando todos os programas com previlégios de super usuário.\n\n
+Repita três vezes comigo: não vou usar o root, não vou usar o root, não vou usar o root\n\n
+Bom menino... Agora pressione Ctrl+Alt+Backspace para voltar à tela de login e não volte a logar-se como root novamente. 
+Estou de olho em você."
+
+$DIA --backtitle "$BT" --title "$T1" --msgbox "$M1" 37 85

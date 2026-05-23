@@ -1,0 +1,52 @@
+#!/bin/sh
+# Script para detectar pendrives e cartões, criando e removendo ícones no desktop
+# Deve ser executado por um usuário com o sudo ativo
+# Por Carlos E. Morimoto
+
+detecta(){
+cd /sys/block/ 
+for i in `ls | grep sd`; do 
+  cd $i 
+  ls | grep $i
+  [ -z `ls | grep sda` ] && mkdir /tmp/$i &>/dev/null; mount /dev/$i /tmp/$i &> /tmp/teste; umount /tmp/$i &>/dev/null; [ -z `cat /tmp/teste | grep "mount:"` ] && echo $i; rm -f /tmp/teste; rmdir /tmp/$i
+  cd /sys/block/
+done
+}
+
+while [ 1 = 1 ]; do 
+ 
+# Adiciona icones
+
+for i in `detecta`; do
+  jaexiste=`ls /home/$USER/Desktop/ | grep $i`
+  if [ -z "$jaexiste" ]; then 
+    sudo mkdir /mnt/$i &>/dev/null
+    arg=''
+    FAT=`sudo fdisk -l | grep $i | grep FAT`
+    [ -n "$FAT" ] && arg='-t vfat -o umask=000'
+    NTFS=`sudo fdisk -l | grep $i | grep NTFS`
+    # Alguns MP3 players usam uma formatação estanha, onde o dispositivo é formatado em FAT diretamente, sem que seja criada uma partição.
+    [ "$i" = {sda,sdb,sdc,sdd,sde,sdf} ] && arg='-t vfat -o umask=000'
+    [ -n "$NTFS" ] && arg='-t ntfs -o umask=000,ro'
+    echo "[Desktop Entry]" >> /home/$USER/Desktop/$i.desktop
+    echo "Encoding=UTF-8" >> /home/$USER/Desktop/$i.desktop
+    echo "Exec=sudo mount $arg /dev/$i /mnt/$i; konqueror /mnt/$i; sudo umount /mnt/$i; sync; sync" >> /home/$USER/Desktop/$i.desktop
+    echo "Icon=usbpendrive_unmount" >> /home/$USER/Desktop/$i.desktop
+    echo "Name=$i" >> /home/$USER/Desktop/$i.desktop
+    echo "StartupNotify=true" >> /home/$USER/Desktop/$i.desktop
+    echo "Type=Application" >> /home/$USER/Desktop/$i.desktop
+    echo "X-KDE-SubstituteUID=false" >> /home/$USER/Desktop/$i.desktop
+    echo "X-KDE-Username=" >> /home/$USER/Desktop/$i.desktop 
+  fi
+done
+
+# Remove icones
+
+for i in `ls /home/$USER/Desktop/ | grep sd | cut -d "." -f 1`; do
+  presente=`ls /sys/block/sd* | grep $i`
+  [ -z "$presente" ] && rm -f /home/$USER/Desktop/$i.desktop
+done
+
+sleep 6
+
+done

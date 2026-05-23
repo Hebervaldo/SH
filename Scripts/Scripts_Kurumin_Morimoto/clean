@@ -1,0 +1,56 @@
+#!/bin/sed -f
+s/&aacute;/á/g
+s/&ccedil;/ç/g
+s/&ecirc;/ê/g
+s/&eacute;/é/g
+s/&iacute;/í/g
+s/&atilde;/ã/g
+s/&otilde;/õ/g
+s/&oacute;/ó/g
+s/&uacute;/ú/g
+s/&agrave;/à/g
+s/&Aacute;/Á/g
+s/&Ccedil;/Ç/g
+s/&Ecirc;/Ê/g
+s/&Eacute;/É/g
+s/&Iacute;/Í/g
+s/&Atilde;/Ã/g
+s/&Otilde;/Õ/g
+s/&Oacute;/Ó/g
+s/&Uacute;/Ú/g
+s/&Agrave;/À/g
+s/&quot;/"/g
+s/&#147;/"/g
+s/&#148;/"/g
+s/&#150;/-/g
+s/&acirc;/â/g
+s/<SPAN STYLE="font-weight: medium">/<SPAN STYLE="font-style: normal">/g
+s/\"file:\/\/\/mnt\/hda6\/ARQUIVOS\/6-GDH_Site\/livros\/linux\/01\//\"/g
+s/\"file:\/\/\/mnt\/hda6\/ARQUIVOS\/6-GDH_Site\/livros\/linux\/02\//\"/g
+s/\"file:\/\/\/mnt\/hda6\/ARQUIVOS\/6-GDH_Site\/livros\/linux\/03\//\"/g
+s/\"file:\/\/\/mnt\/hda6\/ARQUIVOS\/6-GDH_Site\/livros\/linux\/04\//\"/g
+s/\"file:\/\/\/mnt\/hda6\/ARQUIVOS\/6-GDH_Site\/livros\/linux\/05\//\"/g
+s/\"file:\/\/\/mnt\/hda6\/ARQUIVOS\/6-GDH_Site\/livros\/linux\/06\//\"/g
+s/\"file:\/\/\/mnt\/hda6\/ARQUIVOS\/6-GDH_Site\/livros\/linux\/07\//\"/g
+s/\"file:\/\/\/mnt\/hda6\/ARQUIVOS\/6-GDH_Site\/livros\/linux\/08\//\"/g
+s/\"file:\/\/\/mnt\/hda6\/ARQUIVOS\/6-GDH_Site\/livros\/linux\/09\//\"/g
+s/\"file:\/\/\/mnt\/hda6\/ARQUIVOS\/6-GDH_Site\/livros\/linux\/10\//\"/g
+s/\"file:\/\/\/mnt\/hda6\/ARQUIVOS\/6-GDH_Site\/livros\/linux\/11\//\"/g
+s/\"file:\/\/\/mnt\/hda6\/ARQUIVOS\/6-GDH_Site\/livros\/linux\/12\//\"/g
+s/\"file:\/\/\/mnt\/hda6\/ARQUIVOS\/6-GDH_Site\/livros\/linux\/13\//\"/g
+s/\"file:\/\/\/mnt\/hda6\/ARQUIVOS*/\"/g
+s/WIDTH=/=/g
+s/HEIGHT=/=/g
+s/<H1 CLASS="western">/<H1>/g
+s/<H3 CLASS="western">/<H3>/g
+s/<H2 CLASS="western">/<H2>/g
+s/<SPAN STYLE="font-style: normal">/ /g
+s/<P CLASS="western" ALIGN=JUSTIFY STYLE="font-style: normal">/<p>/g
+s/<P CLASS="western" ALIGN=LEFT STYLE=[.*]>/<p>/g
+s/<P CLASS="western" ALIGN=JUSTIFY STYLE=[.*]>/<p>/g
+s/ STYLE="font-style: normal"//g
+s/<FONT FACE="Verdana, sans-serif">/<FONT FACE="Verdana, Arial, Helvetica, sans-serif">/g
+s/<FONT SIZE=2 STYLE="font-size: 9pt">/<FONT SIZE=2>/g
+s/<FONT SIZE=1 STYLE="font-size: 8pt">/<FONT SIZE=2>/g
+s/<FONT FACE="Bitstream Vera Sans Mono">/<FONT FACE="monospace">/g
+

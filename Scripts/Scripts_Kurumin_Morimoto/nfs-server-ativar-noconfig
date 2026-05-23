@@ -1,0 +1,23 @@
+#!/bin/sh
+
+sudo /etc/init.d/portmap stop 
+sudo /etc/init.d/nfs-common stop 
+sudo /etc/init.d/nfs-kernel-server stop 
+
+update-rc.d -f portmap remove
+update-rc.d -f nfs-common remove
+update-rc.d -f nfs-kernel-server remove
+update-rc.d -f portmap start 43 S .
+update-rc.d -f nfs-common start 20 5 .
+update-rc.d -f nfs-kernel-server start 21 5 .
+clear
+
+sed -e '/ALL\ \:\ ALL\@ALL\ \:\ DENY/D' /etc/hosts.allow > /tmp/hosts.allow
+sudo rm -f /etc/hosts.allow
+sudo mv /tmp/hosts.allow /etc/hosts.allow
+
+sudo /etc/init.d/portmap start 
+sudo /etc/init.d/nfs-common start 
+sudo /etc/init.d/nfs-kernel-server start 
+
+sleep 5

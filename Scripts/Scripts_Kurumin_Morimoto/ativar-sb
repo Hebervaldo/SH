@@ -1,0 +1,7 @@
+#!/bin/sh
+
+modprobe sb
+echo "sb" >> /etc/modules
+
+kdialog --msgbox "O módulo que habilita o suporte a placas de som Sound Blaster 16 ISA foi habilitado. Se a sua placa é realmente deste modelo, o som já deve estar funcionando.
+Estas placas antigas não são plug-and-play por isso é difícil detectá-las automaticamente durante o boot. Este pequeno script serve apenas para executar o comando modprobe sb, que habilita o suporte a elas."

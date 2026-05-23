@@ -1,0 +1,145 @@
+#!/bin/sh
+# Script escrito para uso pessoal, modifique a gosto antes de usar
+# Por Carlos E. Morimoto
+
+[ "`id -u`" != "0" ] && exec sudo "$0" "$@"
+
+ifconfig eth0 down 
+ifconfig eth1 down 
+sleep 1
+
+sed -i -e "/lcp-echo-interval 30/D" /etc/ppp/options
+sed -i -e "/lcp-echo-failure 4/D" /etc/ppp/options
+
+
+echo '/dev/ttyACM0
+230400
+crtscts
+lcp-echo-failure 0
+lcp-echo-interval 0
+connect '/usr/sbin/chat -v -f /etc/ppp/chat-gprs'
+noauth
+defaultroute
+debug
+noipdefault
+user "web"
+usepeerdns
+' > /etc/ppp/peers/gprs 
+
+
+echo 'TIMEOUT         5
+ECHO            ON
+ABORT           '\nBUSY\r'
+ABORT           '\nERROR\r'
+ABORT           '\nNO ANSWER\r'
+ABORT           '\nNO CARRIER\r'
+ABORT           '\nNO DIALTONE\r'
+ABORT           '\nRINGING\r\n\r\nRINGING\r'
+''              \rAT
+TIMEOUT         12
+OK              ATE1
+OK              'AT+cgdcont=1,"IP","claro.com.br"'
+OK              ATD*99***1#
+' > /etc/ppp/peers/chat-gprs
+
+echo 'pppdArguments=
+
+[Account0]
+AccountingEnabled=0
+AccountingFile=
+Authentication=0
+AutoDNS=1
+AutoName=0
+BeforeConnect=
+BeforeDisconnect=
+CallbackPhone=
+CallbackType=0
+Command=
+DNS=
+DefaultRoute=1
+DisconnectCommand=
+Domain=
+ExDNSDisabled=0
+Gateway=0.0.0.0
+IPAddr=0.0.0.0
+Name=gprs
+Password=treo
+Phonenumber=*99***1#:*99***1#\n
+ScriptArguments=
+ScriptCommands=
+StorePassword=1
+SubnetMask=0.0.0.0
+Username=treo
+VolumeAccountingEnabled=0
+pppdArguments=noauth
+
+[General]
+DefaultAccount=gprs
+DefaultModem=Modem0
+DockIntoPanel=1
+NumberOfAccounts=1
+NumberOfModems=1
+PPPDebug=0
+ShowLogWindow=1
+iconifyOnConnect=1
+
+[Graph]
+Background=255,255,255
+Enabled=true
+InBytes=0,0,255
+OutBytes=255,0,0
+Text=0,0,0
+
+[Modem]
+Speed=230400
+UseLockFile=0
+
+[Modem0]
+AnswerResponse=CONNECT
+AnswerString=ATA
+BusyResponse=BUSY
+BusyWait=0
+ConnectResponse=CONNECT
+DLPResponse=DIGITAL LINE DETECTED
+Device=/dev/ttyACM0
+DialString=ATDT
+Enter=CR/LF
+EscapeGuardTime=50
+EscapeResponse=OK
+EscapeString=+++
+FlowControl=Hardware [CRTSCTS]
+HangUpResponse=OK
+HangupString=+++ATH
+InitDelay=50
+InitResponse=OK
+InitString=ATE1
+InitString1=AT+CGDCONT=1,"IP","claro.com.br"
+Name=Modem0
+NoCarrierResponse=NO CARRIER
+NoDialToneDetection=ATX3
+NoDialToneResp=NO DIALTONE
+PreInitDelay=50
+RingResponse=RING
+Speed=230400
+Timeout=60
+ToneDuration=70
+UseLockFile=0
+Volume=1
+VolumeHigh=M1L3
+VolumeMedium=M1L1
+VolumeOff=M0L0
+WaitForDialTone=1
+
+[Notification Messages]
+Cancelar=No
+
+[WindowPosition]
+WindowPositionConWinX=493
+WindowPositionConWinY=556
+WindowPositionStatWinX=828
+WindowPositionStatWinY=608
+' > /home/root/.kde/share/config/kppprc
+
+sudo kppp
+
+service networking restart

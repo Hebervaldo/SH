@@ -1,0 +1,114 @@
+#!/bin/sh
+# Script para detectar pendrives e cartões, criando e removendo ícones no desktop
+# Deve ser executado através de uma regra do udev, como:
+# BUS="usb", KERNEL=="sd*", NAME="%k", RUN+="/usr/local/bin/detectar-cartao3" 
+# Por Carlos E. Morimoto
+
+# Esta é a função que lista os dispositivos e partições presentes, gerando uma lista como:
+# sda1 sda2 sdb1 sdc1 (um por linha)
+# A sub-função detecta mp3players e outros dispositivos em que a dispositivo é formatado
+# diretamente, sem que seja criada uma partição, adicionando-os na lista, como em: sda
+
+
+detecta(){
+cd /sys/block/ 
+for p in `ls | grep sd`; do 
+  cd $p 
+  ls | grep $p
+  if [ -z `ls | grep $p` ]; then
+    mkdir /tmp/$p &>/dev/null 
+    mount -o ro /dev/$p /tmp/$p &> /tmp/teste 
+    umount /tmp/$p &>/dev/null 
+    [ -z `cat /tmp/teste | grep "mount:"` ] && echo $p
+    rm -f /tmp/teste; rmdir /tmp/$p
+  fi # Faz o mesmo, mas sem testar: [ -z `ls | grep $p` ] && echo $p
+  cd /sys/block/
+done
+}
+
+
+# Cria o ícone no desktop de cada usuario logado no kde:
+
+userfu(){
+ls /tmp/ | grep "kde" | sed -s '/root/D' | cut -f "2" -d "-"
+}
+
+for u in `userfu`; do
+usuario="$u"
+
+for i in `detecta`; do
+  devicea=`echo $i | cut -c 1-3`
+  ehusb=`ls -lh /sys/block/$devicea | grep usb`
+  
+  if [ -n "$ehusb" ]; then
+   jaexiste=`ls /home/$usuario/Desktop/ | grep $i`
+
+   mkdir /mnt/$i &>/dev/null
+   chmod 777 /mnt/$i &>/dev/null
+   myfs=''
+
+   # Detecta se a partição é FAT ou NTFS
+   de=`echo $i | cut -c 1-3`
+   FAT=`fdisk -l /dev/$de | grep $i | grep FAT`
+   [ -n "$FAT" ] && myfs='fat'
+   NTFS=`fdisk -l /dev/$de | grep $i | grep NTFS`
+   [ -n "$NTFS" ] && myfs='ntfs'
+
+   # Alguns MP3 players usam uma formatação estanha, onde o dispositivo é formatado em FAT diretamente, sem que seja criada uma partição.
+   [ "$i" = "sda" -o "$i" = "sdb" -o "$i" = "sdc" -o "$i" = "sdd" -o "$i" = "sde" -o "$i" = "sdf" ] && myfs='fat'
+
+   # Cria o ícone apenas se ele já não existir
+
+   if [ -z "$jaexiste" ]; then 
+    echo "[Desktop Entry]" >> /home/$usuario/Desktop/$i.desktop
+
+    # Adiciona a opção de verificar o sistema de arquivos, se for FAT
+    if [ "$myfs" = "fat" ]; then 
+      echo "Actions=Remover;Verificar" >> /home/$usuario/Desktop/$i.desktop
+    else    
+      echo "Actions=Remover" >> /home/$usuario/Desktop/$i.desktop
+    fi
+
+    echo "Encoding=UTF-8" >> /home/$usuario/Desktop/$i.desktop
+    echo "Exec=montar-pendrive $i $myfs; sync; sync" >> /home/$usuario/Desktop/$i.desktop
+    echo "Icon=usbpendrive_unmount" >> /home/$usuario/Desktop/$i.desktop
+    echo "Name=$i" >> /home/$usuario/Desktop/$i.desktop
+    echo "StartupNotify=true" >> /home/$usuario/Desktop/$i.desktop
+    echo "Type=Application" >> /home/$usuario/Desktop/$i.desktop
+    echo "X-KDE-SubstituteUID=false" >> /home/$usuario/Desktop/$i.desktop
+    echo "X-KDE-Username=" >> /home/$usuario/Desktop/$i.desktop 
+    echo "[Desktop Action Remover]" >> /home/$usuario/Desktop/$i.desktop 
+    echo "Icon=hdd_mount" >> /home/$usuario/Desktop/$i.desktop 
+    echo "Exec=montar-pendrive $i desmontar;true" >> /home/$usuario/Desktop/$i.desktop 
+    echo "Name=Desmontar" >> /home/$usuario/Desktop/$i.desktop 
+
+    if [ "$myfs" = "fat" ]; then 
+      echo "[Desktop Action Verificar]" >> /home/$usuario/Desktop/$i.desktop
+      echo "Icon=apply" >> /home/$usuario/Desktop/$i.desktop
+      echo "Exec=montar-pendrive $i checar;true" >> /home/$usuario/Desktop/$i.desktop
+      echo "Name=Verificar o sistema de arquivos (scandisk)" >> /home/$usuario/Desktop/$i.desktop
+    fi
+
+    chown $usuario /home/$usuario/Desktop/$i.desktop 
+    cp -a /home/$usuario/Desktop/$i.desktop /home/$usuario/Meu\ Computador/$i
+   fi
+  fi
+done
+
+# Remove icones
+
+for i in `ls /home/$usuario/Desktop/ | grep sd | cut -c 1-3`; do
+  presente=`ls /sys/block/ 2>/dev/null | grep $i`
+  if [ -z "$presente" ]; then 
+    rm -f /home/$usuario/Desktop/$i*.desktop
+    rm -f /home/$usuario/Meu\ Computador/$i*
+  fi
+done
+
+done
+
+# O k-sync sincroniza os dados periodicamente, evitando perda de dados 
+# se o pendrive é removido sem desmontar.
+killall k-sync
+k-sync &
+

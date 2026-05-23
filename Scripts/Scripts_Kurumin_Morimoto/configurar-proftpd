@@ -1,0 +1,219 @@
+#!/bin/sh
+# Originalmente desenvolvido por dRoterdam
+# Alterações por Carlos E. Morimoto
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+# Loop:
+continuar=0
+parar=1000
+while [ "$continuar" -lt "$parar" ]
+do
+
+DIALOG=Xdialog
+PROFTPDCONF=/etc/proftpd/proftpd.conf
+
+$DIALOG --icon "/usr/share/icons/ftp.xpm"\
+                  --title "ProFTPD" \
+                  --left \
+                  --screen-center\
+                  --backtitle "Administrar o servidor ProFTPD" \
+                  --radiolist "Este script ajuda-o a gerenciar o servidor FTP.\n
+Marque uma opção abaixo e clique em OK. " 26 70 0 \
+                "Instalar"   "Instalar o servidor ProFTPD" off \
+                "Atualizar"   "Atualizar e instalar atualizações de segurança" off \
+                "Iniciar"   "Iniciar o servidor ProFTPD." off \
+                "Parar"   "Parar o servidor ProFTP." off \
+                "Configurar"   "Configurar o servidor ProFTPD" off \
+          "Manual"   "Consultar Manual do ProFTPD" off \
+         "Sair"   "Fecha esta janela de configuração" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+ exit 0
+   
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+
+if [ "$choice" = "Instalar" ]; then
+
+
+sudo killall synaptic apt-get dpkg
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+clear
+
+
+BT="Instalação do servidor FTP"
+T1="Instalação do servidor FTP"
+M1="Este script instalará o ProFTPd, um servidor de FTP muito poderoso e ao mesmo tempo bastante leve. O proftpd oferece um 
+desempenho muito superior a dos servidores de FTP disponíveis no Windows e ao mesmo tempo comsome poucos recursos. 
+O script de configuração do proftpd fará quatro perguntas no final da instalação. 
+A primeira é se você deseja substituir o arquivo /etc/ftpusers> responda "Y". 
+Em seguida ele perguntará se você permite que ele configure o arquivo /etc/proftpd/proftpd.conf, responda "Y" novamente.
+A próxima opção é se você deseja deixar o servidor FTP ativo em modo standalone ou em modo inetd. O standalone é mais seguro e mais rápido.  
+Finalmente você terá a opção de ativar o acesso anônimo, que permite acessos anônimos (somente leitura) na pasta /home/ftp, 
+onde você pode disponibilizar alguns arquivos para acesso público. Caso prefira desativar o acesso anônimo, 
+apenas usuários com login na sua máquina poderão acessar o FTP.
+Feito isso o FTP já está ativo e passa a ser ativado automaticamente a cada reinicialização do sistema. 
+Você pode acessar outras máquinas da rede com servidores FTP ativos usando o Gftp incluído no Kurumin."
+
+$DIA --backtitle "$BT" --title "$T1" --msgbox "$M1" 27 78
+
+sudo apt-get -f install
+sudo dpkg --configure -a
+
+sudo apt-get install proftpd
+# Desativa o ipv6
+sudo chmod 666 /etc/proftpd/proftpd.conf
+sudo sed -i -e 's/^UseIPv6/UseIPv6 off \#/g' /etc/proftpd/proftpd.conf
+sudo chmod 644 /etc/proftpd/proftpd.conf
+sleep 2
+
+
+
+$DIA --title "instalar-ftp" \
+--backtitle "instalar-ftp" \
+--ok-label "Sim" --cancel-label "Não" \
+--yesno "Você gostaria de ativar a opção de restringir os usuários aos seus diretórios home?\n\n
+Esta opção melhora a segurança do servidor FTP, pois os usuários 
+ficarão presos dentro da pasta home, sem ter como ver ou alterar 
+outros arquivos do sistema. Esta opção deve ser ativada se você
+pretende dar contas de acesso para outras pessoas." 22 78 
+
+x1=$?
+if [ $x1 = 0 ] ; then
+
+sudo chmod 777 /etc/proftpd/proftpd.conf
+echo ' ' >> /etc/proftpd/proftpd.conf
+echo '# Restringe os usuários a seus diretórios home' >> /etc/proftpd/proftpd.conf
+echo '# Comente esta linha para permitir que os usuários acessem todas as pastas do sistema.' >> /etc/proftpd/proftpd.conf
+echo 'DefaultRoot ~' >> /etc/proftpd/proftpd.conf
+echo ' ' >> /etc/proftpd/proftpd.conf
+sudo chmod 744 /etc/proftpd/proftpd.conf
+
+fi
+
+$DIA --title "instalar-ftp" \
+--backtitle "instalar-ftp" \
+--ok-label "Sim" --cancel-label "Não" \
+--yesno "Você deseja ativar a limitação de banda para o servidor FTP? Esta opção é útil caso você esteja disponibilizando o 
+servidor para a Internet e não querira que os downloads consumam toda a sua banda. Usando este recurso 
+Você pode limitar os downloads a 10 kb/s por exemplo." 15 78 
+
+x1=$?
+if [ $x1 = 0 ] ; then
+
+rm -f /tmp/instalar-ftp1
+
+$DIA --title "instalar-ftp" \
+--backtitle "instalar-ftp" \
+--ok-label "Continuar" --cancel-label "Sair" \
+--rangebox "Você deseja limitar os uploads do servidor FTP a quantos kb/s ?" 13 78 1 120 > /dev/null 2> /tmp/instalar-ftp1
+retval=$?
+
+maxupload=`cat /tmp/instalar-ftp1`
+
+sudo chmod 777 /etc/proftpd/proftpd.conf
+echo " " >> /etc/proftpd/proftpd.conf
+echo "# Limita a taxa de upload do servidor FTP" >> /etc/proftpd/proftpd.conf
+echo "TransferRate RETR $maxupload:10" >> /etc/proftpd/proftpd.conf
+sudo chmod 744 /etc/proftpd/proftpd.conf
+
+fi
+
+sudo mkdir /home/ftp/incoming
+sudo chown nobody.nogroup /home/ftp/incoming
+
+sudo /etc/init.d/proftpd stop
+sudo /etc/init.d/proftpd start
+
+sleep 3
+   
+fi
+
+
+
+
+
+if [ "$choice" = "Atualizar" ];
+then
+  
+ sudo apt-get update
+ sudo apt-get -f install
+ sudo apt-get install proftpd
+ sleep 8
+   
+fi
+
+if [ "$choice" = "Iniciar" ];
+then
+ sudo chmod +x /etc/init.d/proftpd
+ sudo /etc/init.d/proftpd start
+ sleep 3
+   
+fi
+if [ "$choice" = "Parar" ];
+then
+ sudo /etc/init.d/proftpd stop
+ sudo chmod -x /etc/init.d/proftpd
+ sleep 3
+       
+fi
+
+if [ "$choice" = "Configurar" ];
+then
+           #Verifica a existência do arquivo de configuração do proftpd
+            if [ ! -r "$PROFTPDCONF" ] ; then
+            $DIALOG --title " ERRO" \
+                            --backtitle "Arquivo não encontrado!" \
+                            --msgbox "Está faltando o arquivo de configuração do servidor proftpd.
+O arquivo é  /etc/proftpd/proftpd.conf.\n
+\n
+Verifique se o servidor está instalado corretamente.\n
+" 0 0
+            exit
+                   
+           else
+           $DIALOG --title " Atenção!" \
+                            --backtitle "Você deve reiniciar servidor" \
+                            --msgbox "Após fazer as alterações no arquivo de configuração \n
+você deve reiniciar o servidor proftpd para que as \n
+alterações surtam efeito." 0 0
+           sudo kedit $PROFTPDCONF
+ sudo /etc/init.d/proftpd stop
+ sudo /etc/init.d/proftpd start
+           fi
+
+fi
+
+if [ "$choice" = "Manual" ];
+then
+       konqueror http://proftpd.linux.co.uk/localsite/Userguide/linked/userguide.html
+
+fi
+
+
+if [ "$choice" = "Sair" ];
+then
+       
+ exit 0
+
+fi
+
+
+
+done
+
+exit 0 

@@ -1,0 +1,76 @@
+#!/bin/sh
+# Script simples para gravar simultâneamente, usando dois gravadores e checar o md5sum.
+# Este script é apenas um exemplo. Adapte-o de acordo às suas necessiades.
+
+kdeinit &>/dev/null
+
+# Escolhe o iso a ser gravado
+ISO=`kdialog --caption "Grava2DVD" --icon "configure" --getopenfilename "/home/$USER" "*.iso |Arquivos ISO"`
+
+# Dados necessários para calcular o MD5SUM do ISO:
+BLOCK=`isoinfo -d -i $ISO | grep 'Logical block size is' | cut -f 5-5 -d " "`
+COUNTS=`isoinfo -d -i $ISO | grep 'Volume size is' | cut -f 4-4 -d " "`
+
+# Os devices dos gravadores que serão usados.
+# É importante que o gravador mais rápido fique em primeiro e o mais lento em segundo:
+DEV1="hdd"
+DEV2="hdc"
+
+# Gera o md5sum do iso original
+mdiso=`md5sum $ISO`
+
+# Variável para verificar o início do loop
+pass="0"
+
+# Loop eterno:
+while [ "1" = "1" ]; do
+
+  # Mata qualquer instância ativa do cdrecord, só pra garantir
+  killall growisofs
+  clear
+
+  # Mostra uma mensagem caso seja o primeiro loop e outra diferente daí em diante
+  if [ "$pass" = "0" ]; then
+    # Primeira mensagem:
+    echo "MD5SUM ISO = $mdiso"
+    echo "Pressione ENTER gravar, ou CTRL+C para abortar."
+    read pausa
+  else
+    # (Mensagem exibida depois de cada gravação)
+    md1=`cat /tmp/md5sum1`
+    md2=`cat /tmp/md5sum2`
+    # Limpa os temporários e mostra os md5sums para que o operador verifique:
+    rm -f /tmp/md5sum1 /tmp/md5sum2
+    clear
+    echo "MD5SUM ISO = $mdiso"
+    echo "MD5SUM $DEV1 = $md1"
+    echo "MD5SUM $DEV2 = $md2"
+    echo ''
+    echo "Pressione ENTER gravar mais dois CDs, ou CTRL+C para abortar."
+    read pausa
+  fi
+
+  pass="1"
+  # Recolhe a bandeja dos dois gravadores:
+  eject -t /dev/hdc
+  eject -t /dev/hdd
+
+  # Escreve os scripts de gravação:
+  echo "growisofs -Z /dev/$DEV1=$ISO -dvd-compat -speed=2 -use-the-force-luke=bufsize:32m; eject /dev/$DEV1; eject -t /dev/$DEV1; dd if=/dev/hdc bs=$BLOCK count=$COUNTS | md5sum > /tmp/md5sum1; eject /dev/$DEV1" > /tmp/mkcd1
+  echo "growisofs -Z /dev/$DEV2=$ISO -dvd-compat -speed=2 -use-the-force-luke=bufsize:32m; eject /dev/$DEV2; eject -t /dev/$DEV2; dd if=/dev/hdc bs=$BLOCK count=$COUNTS | md5sum > /tmp/md5sum2; eject /dev/$DEV2" > /tmp/mkcd2
+  chmod +x /tmp/mkcd1 /tmp/mkcd2
+
+  # Grava. O script do gravador mais rápido corre em background. O script do gravador mais lento trava o terminal,
+  # evitando que o script prossiga até que a gravação termine.
+  /tmp/mkcd1 &
+  /tmp/mkcd2
+  # Pausa adicional, só pra garantir que os dois terminaram:
+  sleep 10
+  clear
+
+# Fim do loop. Volta ao início, mostrando os md5sums e pedindo confirmação para gravar mais.
+done
+
+# Este comando nunca vai ser executado, pois o script só termina quando é pressionado CTRL+C. O "exit 0" é só para seguir o padrão:
+exit 0
+

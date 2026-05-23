@@ -1,0 +1,140 @@
+#!/bin/sh
+# Escrito por Carlos E. Morimoto
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+T1="Instalar Quota"
+M1="O Quota é um recurso muito útil em servidores de terminais e servidores de arquivos com muitos usuários.\n
+Através dele é possível limitar a quantidade de espaço em disco disponível para cada usuário, reservando 50 MB 
+para cada aluno por exemplo.\n\n
+O uso mais comum do Quota é usar uma partição /home separada e ativar o Quota nesta partição. Isso faz todo o 
+sentido pois por default os usuários podem gravar arquivos apenas dentro da pasta /home.\n\n
+O ideal é dividir o HD em três partições: uma partição menor, formatada em Reiserfs para a instalação do sistema, 
+a partição swap e outra partição maior, formatada em ext3 ou reiserfs para o diretório /home, onde o quota será ativado.
+"
+$DIALOG --title "$T1" --msgbox "$M1" 24 85
+
+T1="Instalar Quota"
+M1="No quotas existem dois limites que podem ser estabelecidos, o Soft Limit e o Hard Limit. O Hard Limit é 
+o limite de espaço em si, digamos 100 MB para cada usuário. O sistema não permitirá que seja gravado nenhum byte 
+acima do limite.\n\n
+O Soft Limit é um limite de advertência, digamos 80 MB. Sempre que superar o Soft Limit, o usuário receberá uma 
+mensagem de alerta mas ainda poderá gravar mais dados até que atinja o Hard Limit. Você pode especificar também 
+um Grace Period, que será o tempo máximo que o usuário poderá ficar acima do Soft Limit (uma semana por exemplo).
+Passado o período o usuário será obrigado a apagar alguma coisa e voltar a ocupar menos de 80 MB antes de poder 
+gravar qualquer novo arquivo (nenhum arquivo do usuário é deletado sem autorização).\n\n
+Você pode estabelecer os mesmos limites também para os grupos e inclusive combinar as duas limitações. Você pode
+por exemplo permitir que cada usuário do grupo "alunos" use 500 MB de disco, desde que o grupo todo não use mais 
+do que 20 GB.\n\n
+A administração dos usuários e grupos do sistema pode ser feita através do users-admin, disponível no Iniciar > Sistema > Gnome System Tools."
+$DIALOG --title "$T1" --msgbox "$M1" 28 85
+
+# Loop:
+continuar=0
+parar=1000
+while [ "$continuar" -lt "$parar" ]; do
+
+DIALOG=Xdialog
+$DIALOG --icon "/usr/share/icons/ftp.xpm" --title "Quota" --left --screen-center \
+--backtitle "Configurar quotas de disco" \
+--radiolist "O quota permite estabelescer limites para o uso do HD para os usuários\n
+Marque uma opção abaixo e clique em OK. " 17 80 0 \
+"Instalar"   "Instalar o Quota+Webmin e fazer a configuração inicial" off \
+"Configurar"   "Configurar o Quota usando o Webmin" off \
+"Sair"   "Fecha esta janela de configuração" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ]; then
+ exit 0   
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+
+if [ "$choice" = "Instalar" ]; then
+ 
+sudo apt-get install quota
+sudo apt-get install quotatool
+
+cd /packages
+xterm -e wget -c http://ufpr.dl.sourceforge.net/sourceforge/webadmin/webmin_1.310_all.deb  
+xterm -e wget -c http://heanet.dl.sourceforge.net/sourceforge/webadmin/webmin_1.310_all.deb  
+xterm -e wget -c http://easynews.dl.sourceforge.net/sourceforge/webadmin/webmin_1.310_all.deb  
+sudo dpkg -i webmin_1.310_all.deb  
+sudo apt-get -f install
+sudo /etc/init.d/webmin start
+
+sudo modprobe quota_v2
+sudo chmod 666 /etc/modules
+echo 'quota_v2' >> /etc/modules
+echo " " >> /etc/modules
+sudo chmod 644 /etc/modules
+
+T1="Instalar Quota"
+M1="Para ativar o suporte a Quota para uma partição, você deve editar o arquivo /etc/fstab, adicionando os 
+parâmetros usrquota,grpquota logo após o defaults. Se você está ativando o Quota para a partição /home, que 
+é a configuração mais comum, já que é aonda ficam as pastas dos usuários, a linha original seria parecida com:\n\n
+/dev/hda2 /home ext3 defaults 0 0\n\n
+Depois da alteração ficaria:\n\n
+/dev/hda2 /home ext3 defaults,usrquota,grpquota 0 0\n\n
+Ao usar uma partição formatada em reiserfs, a linha ficaria:\n\n
+/dev/hda2 /home reiserfs defaults,usrquota,grpquota 0 0\n"
+$DIALOG --title "$T1" --msgbox "$M1" 24 85
+
+sudo chmod 666 /etc/fstab
+echo ' ' >> /etc/fstab
+echo '# Exemplo de entrada para o uso do Quota:' >> /etc/fstab
+echo '# /dev/hda2 /home ext3 defaults,usrquota,grpquota 0 0' >> /etc/fstab
+echo ' ' >> /etc/fstab
+sudo kedit /etc/fstab 
+sudo chmod 644 /etc/fstab
+
+sudo touch /home/aquota.user
+sudo chmod 600 /home/aquota.user
+sudo touch /home/aquota.group
+sudo chmod 600 /home/aquota.group
+
+sudo touch /aquota.user
+sudo chmod 600 /aquota.user
+sudo touch /aquota.group
+sudo chmod 600 /aquota.group
+
+quotacheck -vagum
+quotaon -av
+
+T1="Instalar Quota"
+M1="Para ativar o Quotas é recomendável reiniciar o micro. Isto não é obrigatório, mas ajuda a prevenir 
+alguns problemas com a instalação."
+$DIALOG --title "$T1" --msgbox "$M1" 12 60
+
+sudo reiniciar
+
+fi
+
+if [ "$choice" = "Configurar" ]; then
+
+T1="Instalar Quota"
+M1="A configuração das quotas de disco é feita através do Webmin, um utilitário que serve como base para diversas 
+ferramentas de configuração, acessível através do endereço: http://127.0.0.1:10000\n\n 
+Ao clicar no OK vou abri-lo automaticamente para você. Uma vez 
+dentro do utilitário, logue-se como root e acesse a seção System > Disk Quotas. Aproveite para fuçar nas outras opções 
+disponíveis, o Webmin possui vários recursos interessantes.
+"
+$DIALOG --title "$T1" --msgbox "$M1" 18
+
+  firefox http://127.0.0.1:10000/quota/
+fi
+
+if [ "$choice" = "Sair" ]; then       
+ exit 0
+fi
+
+done
+exit 0 
+

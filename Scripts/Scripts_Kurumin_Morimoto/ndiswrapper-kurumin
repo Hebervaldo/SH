@@ -1,0 +1,100 @@
+#!/bin/sh
+# Por Carlos E. Morimoto
+# Ativa o ndiswrapper no Kurumin, oferecendo suporte a varias placas Wireless que ainda nao possuem drivers for Linux.
+# A lista das placas suportadas pode ser consultada em: http://ndiswrapper.sourceforge.net/wiki/index.php/List
+# Instruções sobre como usar o Ndiswrapper usadas para escrever este script:
+# http://ndiswrapper.sourceforge.net/wiki/index.php/WirelessCardSetup
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+kdeinit &>/dev/null
+
+kdialog --caption "Ndiswrapper" --icon "configure" --yesno "Este script configura uma placa Wireless usando o NdisWrapper. Gostaria de prosseguir?" &>/dev/null
+retval=$?
+
+if [ "$retval" = "1" ]; then
+ kdialog --caption "Ndiswrapper" --icon "configure" --msgbox "Você abortou a instalação. Tudo bem, fica pra outra vez. ;)" &>/dev/null
+fi
+
+
+BCM=`lsmod | grep bcm43xx`
+if [ -n "$BCM" ]; then
+  kdialog --yesno "O módulo bcm43xx está carregado. Para ativar uma placa Broadcom usando o Ndiswrapper é necessário que ele seja desativado. Gostaria de fazer isso agora?"
+  if [ "$?" = "0" ]; then modprobe -r bcm43xx; bcmchice="true"; fi
+fi
+
+
+
+if [ "$retval" = "0" ]; then
+
+kdialog --caption "Ndiswrapper" --icon "configure" --msgbox "Nem todas as placas Wireless são diretamente suportadas pelo Kurumin. O NdisWrapper ameniza o problema, permitindo ativar placas Wireless que ainda não possuem drivers para Linux, usando os drivers Windows disponibilizados pelos fabricantes. Pense nele como uma espécie de Wine para drivers de placas Wireless. 
+No menu a seguir você deve apontar a localização do arquivo .inf dentro da pasta com os drivers da sua placa. Em geral os drivers para Windows XP são os que funcionam melhor, seguidos pelos drivers para Windows 2000. Você pode usar os próprios drivers incluídos no CD de instalação da placa. Se eles não funcionarem, experimente baixar o driver mais atual no site do fabricante, ou pesquisar uma versão de driver testada no ndiswapper no: http://ndiswrapper.sourceforge.net/wiki/index.php/List
+Ao baixar o driver na página do fabricante, muitas vezes é disponibilizado um arquivo '.exe'. Nestes casos, você pode extrair o arquivo usando o comando 'cabextract', como em: 'cabextract sp32158.exe'
+IMPORTANTE: O nome da pasta com os drivers indicada aqui não deve conter espaços." &>/dev/null
+
+kdialog --caption "Ndiswrapper" --icon "configure" --msgbox "Aponte o arquivo .inf dentro da pasta com os drivers para Windows para a sua placa." &>/dev/null
+
+ sudo rm -f /tmp/resposta1
+ kdialog --caption "Ndiswrapper" --icon "configure" --getopenfilename "/home/$USER" "*.inf |Arquivos .inf" > /tmp/resposta1
+ resposta=`cat /tmp/resposta1`
+ echo $resposta
+ sudo rm -f /tmp/resposta1
+
+ atualdriver=`ndiswrapper -l | grep present | cut -f 1-1`
+ sudo ndiswrapper -e $atualdriver
+ clear
+ 
+ sudo depmod -a 
+ sudo modprobe -r acx
+ sudo modprobe -r bcm43xx
+ sudo modprobe -r ndiswrapper
+ sleep 1
+
+ sudo ndiswrapper -i "$resposta"
+ sleep 3
+
+ clear
+ sudo ndiswrapper -l
+ echo '(Pressione Enter)'
+ read pausa
+
+ sudo modprobe ndiswrapper
+
+
+kdialog --caption "Ndiswrapper" --icon "configure" --yesno "Você deseja que o ndiswrapper seja carregado automaticamente durante o boot? Note que por usar os drivers do Windows, o Ndiswrapper não é completamente estável, em alguns casos ele pode levar a travamentos. Antes de salvar a configuração, verifique se a rede realmente está funcionando e se o sistema está estável (se possível rodando do CD). 
+Se você ativar um driver que faz o sistema travar e ainda por cima configurar o sistema para ativá-lo automaticamente durante o boot, pode chegar a uma situação em que o sistema passa a travar ao tentar ativar o driver, antes de concluir o boot, lhe obrigando a desativar a configuração manualmente ou reinstalar o sistema." &>/dev/null
+retval=$?
+
+if [ "$retval" = "0" ]; then
+ sudo ndiswrapper -m &>/dev/null
+ sudo chmod 666 /etc/modules
+ echo 'ndiswrapper' >> /etc/modules
+ sudo chmod 644 /etc/modules
+ if [ $bcmchice = "true" ]; then
+  sed -i -e 'blacklist bcm43xx' /etc/modprobe.d/blacklist
+  echo 'blacklist bcm43xx' >> /etc/modprobe.d/blacklist
+ fi
+fi
+
+kdialog --caption "Ndiswrapper" --icon "configure" --msgbox "Se tudo deu certo e você está dentro da área de cobertura do ponto de acesso da rede, a sua placa já deve estar ativa, com o Led de link aceso. O próximo passo é configurar a placa, adicionando as configurações da sua rede Wireless, como a chave essid, o canal e a chave de encriptação. Estas configurações são determinadas ao configurar o ponto de acesso da rede." &>/dev/null
+
+sudo wireless-config
+
+kdialog --caption "Ndiswrapper" --icon "configure" --msgbox "Muitos drivers carregados através do ndiswrapper possuem problemas de estabilidade (com destaque para as placas com chipsets Broadcom) e travam caso a placa wireless seja colocada em modo de economia de energia, o que acontece depois de algum tempo de inatividade. 
+Para evitar isso, vou deixar aberta uma janela que ficará pingando o site google.com a cada 5 segundos, mantendo a conexão ativa. Você pode fechá-la caso perceba que isso não é necessário na sua placa. Nesse caso, remova também o arquivo /etc/rc5.d/S99ndisping." &>/dev/null
+
+sudo rm -f /etc/rc5.d/S99ndisping
+sudo echo '#!/bin/sh' > /etc/rc5.d/S99ndisping
+sudo echo '# Muitos drivers carregados através do ndiswrapper possuem problemas de estabilidade (com destaque para as placas com chipsets Broadcom)' >> /etc/rc5.d/S99ndisping
+sudo echo '# e travam caso a placa wireless seja colocada em modo de economia de energia, o que acontece depois de algum tempo de inatividade.' >> /etc/rc5.d/S99ndisping 
+sudo echo '# Para evitar isso, vou deixar aberta uma instancia do ping, ficará pingando o site google.com a cada 5 segundos, mantendo a conexão ativa.' >> /etc/rc5.d/S99ndisping
+sudo echo '# Você pode remover este script caso perceba que isso não é necessário no seu caso.' >> /etc/rc5.d/S99ndisping
+sudo echo 'ndis=`lsmod | grep ndiswrapper`' >> /etc/rc5.d/S99ndisping
+sudo echo 'if [ -n "$ndis" ]; then ping -i 15 google.com & fi' >> /etc/rc5.d/S99ndisping
+sudo echo '' >> /etc/rc5.d/S99ndisping
+chmod +x /etc/rc5.d/S99ndisping 
+
+clear
+ping -i 15 google.com
+
+fi 

@@ -1,0 +1,101 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+ 
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar o Gnome2 no Kurumin " \
+--radiolist "O Gnome dispensa comentários. Este ícone mágico se encarrega de instalar o Gnome e fazer uma configuração básica para adequar 
+as configurações default e o menu ao Kurumin. Serão baixados cerca de 50 MB de pacotes, por isso a instalação é recomendada apenas para quem acessa via banda larga. 
+" 21 70 0 \
+"Instalar" "Instalar o Gnome 2" off \
+"Remover" "Remove o Gnome2" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Instalar" ];
+then
+
+sudo apt-get -f install
+sudo dpkg --configure -a
+
+sudo apt-get install gnome-core
+sudo apt-get install xscreensaver
+sudo apt-get install xscreensaver-gnome
+sudo apt-get install gconf-editor
+
+rm -f ~/.xmodmap
+sudo rm -f /etc/skel/.xmodmap
+
+sudo apt-get -f install 
+
+
+kdialog --msgbox "Para usar o Gnome, clique no botão K > Fechar sessão e na tela de login escolha a opção *Gnome*. 
+A partir daí o Gnome virará o desktop padrão do sistema, para voltar a usar o KDE dê um logout no Gnome e, de volta voltar à tela de login e escolha o KDE." --title "Aviso"
+
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+kdialog --yesno "Deseja realmente remover o Gnome?"
+x=$?
+if [ $x = 0 ] ; then
+
+sudo apt-get remove gnome-core
+
+fi
+
+sleep 5
+
+
+fi
+
+# -----------------------------------
+
+
+if [ "$choice" = "Abrir" ];
+then
+
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+
+exit 0
+
+
+

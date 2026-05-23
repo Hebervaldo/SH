@@ -1,0 +1,45 @@
+#!/bin/sh
+
+clear
+echo " "
+echo "O Kurumin pode ser usado como cliente de um servidor Windows rodando o"
+echo "o Windows Terminal Services, graças ao cliente rdesktop incluído na"
+echo "distribuição."
+echo " "
+echo "O Terminal Services é uma solução cara e inferior em desempenho"
+echo "comparada com o Kurumin Terminal Server, que utiliza o LTSP mas,"
+echo "nada impede que você também o utilize, afinal somos adeptos da liberdade"
+echo "de escolha :-)"
+echo " "
+echo "Pressione Enter"
+read pausa
+
+clear
+echo "As opções suportadas pelo rdesktop são as seguintes:"
+echo " "
+echo "See http://www.rdesktop.org/ for more information."
+echo "Usage: rdesktop [options] server[:port]"
+echo "   -u: user name"
+echo "   -d: domain"
+echo "   -s: shell"
+echo "   -c: working directory"
+echo "   -p: password (- to prompt)"
+echo "   -n: client hostname"
+echo "   -k: keyboard layout on terminal server (us,sv,gr,etc.)"
+echo "   -g: desktop geometry (WxH)"
+echo "   -f: full-screen mode"
+echo "   -b: force bitmap updates"
+echo "   -e: disable encryption (French TS)"
+echo "   -m: do not send motion events"
+echo "   -C: use private colour map"
+echo "   -K: keep window manager key bindings"
+echo "   -T: window title"
+echo "   -D: hide window manager decorations"
+echo " "
+echo "O uso básico é simplesmente *rdesktop ip-do-servidor*, como em:"
+echo "rdesktop 192.168.0.1   Sua vez:"
+read comando
+
+$comando
+
+read pausa

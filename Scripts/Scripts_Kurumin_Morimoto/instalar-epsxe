@@ -1,0 +1,132 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+# Modificado por Júlio C. B. Monqueiro
+
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo killall synaptic apt-get dpkg adept
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar Epsxe " \
+--radiolist "O epsxe é um emulador de Playstation que suporta o uso de um joystick de playstation ligado na porta paralela do micro.\n
+Você só precisa deixar o CD do game na bandeja, abrir o emulador e clicar na opção File > Open CD-ROM. Também é possível jogar 
+usando o teclado. Da primeira vez que abrir o emulador, configure a localização do arquivo do BIOS, a localização do CDROM 
+(/dev/cdrom) e os controles.\n
+" 28 70 0 \
+"Instalar" "Instalar e abrir o programa" off \
+"Remover" "Remover o programa depois de instalado" off \
+"Abrir" "Abrir o programa depois de instalado" off \
+"Artigo" "Clique para ler meu artigo sobre o Epsxe" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Instalar" ];
+then
+
+
+cd /packages
+sudo chmod 777 /packages
+
+xterm -e wget -c http://guiadohardware.net/kurumin/download/kepsxe.zip
+
+sudo cp -f kepsxe.zip /usr/local/
+cd /usr/local
+sudo unzip kepsxe.zip 
+sudo rm -f kepsxe.zip 
+sudo chown -R kurumin.kurumin /usr/local/epsxe/
+
+sudo ln -s /usr/local/epsxe/epsxe /usr/bin/epsxe
+
+cp /etc/skel-fix/epsxe.desktop /home/kurumin/Desktop/
+cp /etc/skel-fix/epsxe.desktop ~/Desktop/
+sudo cp -f /etc/skel-fix/epsxe.desktop /usr/share/applnk/Games/Emuladores/
+
+sleep 5
+
+kdialog --yesno "Deseja abrir o ePSXe?"
+x=$?
+if [ $x = 0 ] ; then
+cd /usr/local/epsxe
+./epsxe
+fi
+
+
+
+fi
+
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+sudo rm -f /usr/local/epsxe
+sudo rm -f /home/knoppix/Desktop/epsxe.desktop
+sudo rm -f ~/Desktop/epsxe.desktop
+
+fi
+
+
+# -----------------------------------
+
+
+if [ "$choice" = "Abrir" ];
+then
+
+
+cd /usr/local/epsxe
+./epsxe
+
+
+fi
+
+
+
+# -----------------------------------
+
+
+if [ "$choice" = "Artigo" ];
+then
+
+konqueror http://www.guiadohardware.net/artigos/258/
+
+
+fi
+
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+exit 0
+
+------------------------------------ 
+
+
+exit 0
+
+
+
+
+
+
+
+

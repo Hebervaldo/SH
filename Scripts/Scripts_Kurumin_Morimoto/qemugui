@@ -1,0 +1,3 @@
+#!/bin/sh
+
+kmdr-executor /etc/Painel/qemugui.kmdr

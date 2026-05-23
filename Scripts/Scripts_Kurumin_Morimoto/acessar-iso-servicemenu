@@ -1,0 +1,17 @@
+#!/bin/sh
+
+sudoativo=`sudo whoami`
+
+if [ "$sudoativo" != "root" ]; then
+  kdesu "mkdir /mnt/iso; umount /mnt/iso; mount -t iso9660 -o loop $1 /mnt/iso"
+  clear
+  konqueror /mnt/iso
+
+else
+  sudo mkdir /mnt/iso 
+  sudo umount /mnt/iso 
+  sudo mount -o loop $1 /mnt/iso
+  clear
+  konqueror /mnt/iso 2>/dev/null
+  sudo umount /mnt/iso
+fi

@@ -1,0 +1,10 @@
+#!/bin/sh
+
+while [ 1 != 0 ]
+do
+
+clear
+w
+sleep 1
+
+done

@@ -1,0 +1,297 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos, com suporte a internacionalização
+# Escrito por Carlos E. Morimoto
+# Traduzido para o &lang por &nome
+
+
+# Sanity checks
+rm -f /tmp/instalar /tmp/remover; if [ -e /tmp/instalar ]; then sudoativo=`sudo whoami`
+if [ "$sudoativo" != "root" ]; then kdesu "rm -f /tmp/instalar"; else sudo rm -f /tmp/instalar; fi; fi
+clear
+
+# Internacionalização. Ao traduzir, descomente a linha referente a linguagem:
+case "$LANGUAGE" in
+#en*)
+#msg=""
+#;;
+#es)
+#msg=""
+#;;
+*)
+msg="O Alien permite transformar pacotes RPM do RedHat, Mandrake ou Conectiva em pacotes .deb que podem ser instalados no 
+Kurumin. Usa-lo é bastante simples, basta usar o comando: \n
+alien pacote.rpm\n
+Para transformar o pacote.rpm num pacote .deb com o mesmo nome e em seguida instalar este novo pacote usando o comando:\n
+dpkg -i pacote.deb\n
+Lembre-se que o Alien é apenas um conversor, ele não resolve problemas de dependências e outros problemas que os pacotes possam trazer, 
+por isso não existe nenhuma garantia de que os pacotes convertidos com ele realmente funcionarão no Kurumin.\n
+O ideal é procurar por um pacote .deb já pronto, ou tentar instalar o programa através do apt-get. Use o Alien apenas como um último 
+recurso."
+;;
+esac
+
+
+# INSTALAR
+echo '#!/bin/sh
+killall synaptic adept apt-get dpkg; apt-get -f install; dpkg --configure -a; clear
+
+# --- Comandos para instalar: ---
+
+apt-get install alien
+mkdir /var/lib/rpm
+sleep 8
+
+# ------------ fim --------------
+sleep 5' > /tmp/instalar; chmod 700 /tmp/instalar
+
+
+# --- ABRIR ---
+abrir(){
+
+xterm -e man alien
+
+}
+
+
+# REMOVER
+echo '#!/bin/sh
+killall synaptic apt-get dpkg; apt-get -f install; dpkg --configure -a; clear
+
+# --- Comandos para remover: ---
+
+apt-get remove alien
+
+# ------------ fim --------------
+sleep 5' > /tmp/remover; chmod 700 /tmp/remover
+
+
+# Dimensões da janela:
+
+altura=31
+largura=70
+
+
+
+# ---------------------------------------------------------------
+
+# Parte estática
+
+instalar(){
+  sudoativo=`sudo whoami`
+  if [ "$sudoativo" != "root" ]; then
+    kdesu "xterm -e /tmp/instalar"
+    rm -f /tmp/instalar
+  else
+    sudo /tmp/instalar
+    rm -f /tmp/instalar
+  fi
+}
+
+remover(){
+  sudoativo=`sudo whoami`
+  if [ "$sudoativo" != "root" ]; then
+    kdesu "xterm -e /tmp/remover"
+    rm -f /tmp/remover
+  else
+    sudo /tmp/remover
+    rm -f /tmp/remover
+  fi
+}
+
+
+# Opções de linha de comando:
+
+if [ "$1" = "-i" ]; then
+  instalar
+kdialog --yesno "Deseja abrir o manual do Alien?"
+x=$?
+if [ $x = 0 ] ; then
+abrir
+fi
+  exit 0
+fi
+
+if [ "$1" = "-r" ]; then
+  remover
+  exit 0
+fi
+
+if [ "$1" = "-o" ]; then
+  abrir
+  exit 0
+fi
+
+# Mais internacionalização
+case "$LANGUAGE" in
+en*)
+msg1="Click to install the application"
+msg2="Remove, if previosly installed"
+msg3="Open the program, after installed"
+msg4="Exit, do nothing"
+;;
+es)
+msg1="Hace un clic para instalar o atualizar el programa"
+msg2="Borrar el programa si ya instalado"
+msg3="Abrir el programa después de instalado"
+msg4="Salir sin hacer nada"
+;;
+*)
+msg1="Clique para instalar ou atualizar o programa"
+msg2="Remover o programa caso já instalado"
+msg3="Marque esta opção para rodar o programa já instalado"
+msg4="Sair sem fazer nada"
+;;
+esac
+
+
+case "$LANGUAGE" in
+en*)
+msg01="Install"
+msg02="Remove"
+msg03="Open"
+msg04="Exit"
+;;
+es)
+msg01="Instalar"
+msg02="Borrar"
+msg03="Abrir"
+msg04="Salir"
+;;
+*)
+msg01="Instalar"
+msg02="Remover"
+msg03="Abrir"
+msg04="Sair"
+;;
+esac
+
+# Execução normal do script:
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+$DIALOG --title "Ícones mágicos" \
+--radiolist "\n$msg\n" $altura $largura 0 \
+"$msg01" "$msg1" off \
+"$msg02" "$msg2" off \
+"$msg03" "$msg3" off \
+"$msg04" "$msg4" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ]; then exit 0; fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+if [ "$choice" = "$msg01" ]; then
+  instalar
+  abrir
+fi
+
+if [ "$choice" = "$msg02" ]; then
+  remover
+fi
+
+if [ "$choice" = "$msg03" ]; then
+  abrir
+fi
+ 
+if [ "$choice" = "$msg04" ]; then
+  exit 0
+fi
+
+
+exit 0
+
+
+
+
+
+
+
+
+
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo killall synaptic apt-get dpkg
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar Alien " \
+--radiolist "O Alien permite transformar pacotes RPM do RedHat, Mandrake ou Conectiva em pacotes .deb que podem ser instalados no 
+Kurumin. Usa-lo é bastante simples, basta usar o comando: \n
+alien pacote.rpm\n
+Para transformar o pacote.rpm num pacote .deb com o mesmo nome e em seguida instalar este novo pacote usando o comando:\n
+dpkg -i pacote.deb\n
+Lembre-se que o Alien é apenas um conversor, ele não resolve problemas de dependências e outros problemas que os pacotes possam trazer, 
+por isso não existe nenhuma garantia de que os pacotes convertidos com ele realmente funcionarão no Kurumin.\n
+O ideal é procurar por um pacote .deb já pronto, ou tentar instalar o programa através do apt-get. Use o Alien apenas como um último 
+recurso.\n
+" 32 70 0 \
+"Instalar" "Clique para instalar ou atualizar o programa" off \
+"Remover" "Remover o programa caso já instalado" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Instalar" ];
+then
+
+sudo apt-get -f install
+sudo dpkg --configure -a
+
+
+sudo apt-get install alien
+sudo mkdir /var/lib/rpm
+sleep 8
+
+man alien 
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+sudo xterm -e apt-get remove alien
+
+fi
+
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+exit 0
+
+------------------------------------ 
+
+
+exit 0
+

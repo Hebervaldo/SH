@@ -1,0 +1,114 @@
+#!/bin/sh
+# Por Carlos E. Morimoto
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+
+kdialog --msgbox "Este script permite limitar a frequência de operação do processador, em notebooks com processadores Intel que suportam este recurso.
+Ajustar a frequencia do processador permite aumentar a vida útil das baterias e reduzir o aquecimento em situações onde não é necessário usar todo o poder de fogo do processador. Não faz sentido deixar seu notebook tostando, com o processador trabalhando a 3.0 GHz enquanto está assistindo a um simples DVD, por exemplo."
+
+procintel=`cat /proc/cpuinfo | grep Intel`
+if [ -z "$procintel" ]
+then
+kdialog --msgbox "Desculpe, por enquanto este script funciona apenas em processadores Intel, que suportam o speedstep."
+exit 2
+fi
+
+
+
+sudo modprobe p4_clockmod
+sudo modprobe freq_table
+sudo modprobe speed step_lib
+sudo modprobe cpufreq_powersave
+sudo modprobe cpufreq_ondemand
+sudo modprobe cpufreq_userspace
+
+
+availablefreq=`cpufreq-info | grep "frequency steps" | sed -r 's/ +/ /g' | cut -f 5-100 -d " "`
+atualfreq=`cpufreq-info | grep "current CPU frequency is" | sed -r 's/ +/ /g' | cut -f 6-8 -d " "`
+
+frequencia=`kdialog --inputbox "Seu processador pode ser configurado para trabalhar nas seguintes frequencias: 
+
+$availablefreq. 
+
+Atualmente ele está trabalhando a $atualfreq. 
+
+Especifique a frequencia que deseja que o processador trabalhe. 
+O número deve ser especificado em MHz, multiplicando a frequencia em GHz 
+por mil. Se deseja 1.0 GHz por exemplo, especifique '1000'" "1000"`
+
+if [ "$?" = "1" ]
+then
+exit 2
+fi
+ 
+frequencia2=`echo "$frequencia * 1000" | bc`
+
+sudo modprobe p4_clockmod
+sudo modprobe freq_table
+sudo modprobe speedstep_lib
+sudo modprobe cpufreq_powersave
+sudo modprobe cpufreq_ondemand
+sudo modprobe cpufreq_userspace
+sudo cpufreq-set -f $frequencia2
+
+
+sudo rm -f /tmp/cpufreqinfo
+cpufreq-info > /tmp/cpufreqinfo
+kdialog --textbox /tmp/cpufreqinfo 500 320
+rm -f /tmp/cpufreqinfo
+
+rm -f /home/$USER/Ajustar\ Frequecia.desktop
+echo '[Desktop Entry]
+Comment=
+Comment[pt_BR]=
+Encoding=UTF-8
+Exec=sudo-verificar; availablefreq=`cpufreq-info | grep "frequency steps" | sed -r 's/ +/ /g' | cut -f 5-100 -d " "` ; myfreq=`echo $availablefreq | sed -e 's/\\.//g' | sed -e 's/ GHz/0000/g' | sed -e 's/ MHz/000/g' | sed -e 's/,//g'` ; newfreq=`kdialog --combobox "Escolha a nova frequencia do processador" $myfreq` ; sudo cpufreq-set -f $newfreq
+GenericName=Ajustar clock do Processador
+GenericName[pt_BR]=Ajustar clock do Processador
+Icon=memory
+MimeType=
+Name=Ajustar Frequecia
+Name[pt_BR]=Ajustar Frequecia
+Path=
+ServiceTypes=
+StartupNotify=true
+SwallowExec=
+SwallowTitle=
+Terminal=false
+TerminalOptions=
+Type=Application
+X-DCOP-ServiceType=
+X-KDE-SubstituteUID=false
+X-KDE-Username=
+' > /home/$USER/Ajustar\ Frequecia.desktop
+
+kdialog --msgbox "Foi criado o ícone 'Ajustar Frequencia' no Desktop, por onde você pode alterar rapidamente a frequencia do processador de acordo com a situação."
+
+
+kdialog --yesno "Gostaria que esta configuração seja reestabelescida durante o boot? Isto criará o arquivo /etc/rcS.d/S70cpufreq, que executará os comandos necessários durante o boot. Responder 'Não' desativa uma configuração salva anteriormente."
+
+if [ "$?" = "0" ]
+then
+
+rm -f /tmp/S70cpufreq 2>/dev/null
+cat <<EOF >/tmp/S70cpufreq
+modprobe p4_clockmod
+modprobe freq_table
+modprobe speedstep_lib
+modprobe cpufreq_powersave
+modprobe cpufreq_ondemand
+modprobe cpufreq_userspace
+cpufreq-set -f $frequencia2
+
+EOF
+sudo rm -f /etc/rcS.d/S70cpufreq
+sudo mv /tmp/S70cpufreq /etc/rcS.d/S70cpufreq
+sudo chmod +x /etc/rcS.d/S70cpufreq
+
+else
+sudo rm -f /etc/rcS.d/S70cpufreq
+exit 2
+fi
+

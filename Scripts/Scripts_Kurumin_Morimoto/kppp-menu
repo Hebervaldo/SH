@@ -1,0 +1,5 @@
+#!/bin/sh
+# Script executado pelo ícone do kppp no iniciar. 
+# Por Carlos E. Morimoto
+ 
+kppp

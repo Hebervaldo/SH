@@ -1,0 +1,92 @@
+#!/bin/sh
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --title "No-IP" \
+--backtitle "DNS Dinâmico" \
+--left \
+--msgbox "O No-IP é um serviço de DNS dinâmico gratuito, quer permite rodar servidores mesmo usando uma conexão com IP dinâmico.\n\n
+Ao se registrar no serviço você recebe escolhe um domínio estilo http://seu_nome.no-ip.info e recebe um login e senha. Em seguida 
+vou instalar o cliente que fazer a atualização do seu endereço IP automaticamente. Este cliente é um programa residente que entra 
+em contato com o servidor periodicamente, atualizando o registro do seu endereço IP. Sempre que alguem tenta acessar o endereço 
+http://seu_nome.no-ip.info o servidor redireciona a requisição para o seu endereço IP corrente. Você passa a ter um domínio fixo, 
+mesmo que seu IP mude frequentemente.\n\n" 0 0
+
+
+$DIALOG --title "No-IP" \
+--backtitle "DNS Dinâmico" \
+--left \
+--msgbox "O primeiro passo é acessar a página deles para registrar seu domínio virtual (gratuito). Você precisa fornecer um 
+endereço de e-mail válido para onde enviam a senha de acesso. Como todo serviço gratuito, parte da renda vem da venda dos 
+e-mails cadastrados para listas de span, por isso prefira usar algum endereço de webmail que você não use muito. \n\n
+Depois de receber a senha, volte à pagina do http://no-ip.com, faça o login e registre o domínio virtual.\n\n
+Quando terminar, feche a janela do navegador para continuar a instalação.\n\n" 0 0
+
+konqueror http://www.no-ip.com/newUser.php
+
+cd /packages
+wget -c http://www.no-ip.com/client/linux/noip-duc-linux.tar.gz
+tar -zxvf noip-duc-linux.tar.gz
+cd noip-2.1.1/
+cd binaries/
+sudo cp -a noip2-Linux /usr/local/bin/
+cd ../../
+rm -rf noip-2.1.1/
+
+
+$DIALOG --title "No-IP" \
+--backtitle "DNS Dinâmico" \
+--left \
+--msgbox "A instalação do cliente foi concluída. Vou abrir agora (na janela de terminal) o utilitário de configuração, 
+onde você deve colocar as informações de registro: login, senha e o domínio virtual que foi registrado.\n\n" 0 0 
+
+sudo noip2-Linux -C -c /home/root/noip.conf 
+
+sudo echo '#!/bin/bash' >> /tmp/kurumin-no-ip
+sudo echo ' ' >> /tmp/kurumin-no-ip
+sudo echo 'noip2-Linux -c /root/noip.conf &' >> /tmp/kurumin-no-ip
+sudo echo ' ' >> /tmp/kurumin-no-ip
+sudo mv /tmp/kurumin-no-ip /etc/init.d/kurumin-no-ip
+
+sudo chmod +x /etc/init.d/kurumin-no-ip
+sudo ln -sf /etc/init.d/kurumin-no-ip /etc/rc5.d/S99kurumin-no-ip
+
+sudo noip2-Linux -c /home/root/noip.conf &
+ 
+sleep 3 
+ 
+$DIALOG --title "No-IP" \
+--backtitle "DNS Dinâmico" \
+--left \
+--msgbox "Se tudo correu bem até agora seu domínio virtual já está funcionando. Espere alguns minutos para que 
+atualizem o registro do IP e peça para alguém testar o endereço. Caso você esteja usando algum tipo de conexão 
+que é iniciada durante o boot, como ADSL, Cabo ou uma conexão conexao compartilhada via Nat, o IP será automaticamente 
+atualizado durante o boot, caso você se conecte manualmente, via modem por exemplo, então você deve executar o comando:\n\n
+noip2-Linux -c /tmp/noip.conf \n\n
+Para atualizar manualmente o registro do IP cada vez que se conectar.\n\n" 0 0 
+
+
+sudo chmod -R 777 /usr/share/applnk/Internet/
+
+cat <<EOF >/usr/share/applnk/Internet/no-ip.desktop
+[Desktop Entry]
+Encoding=UTF-8
+Name=Atualizar o registro de IP do domínio virtual do No-IP 
+Exec=xterm -e noip2-Linux -c /tmp/noip.conf
+X-KDE-Library=libkwordpart
+GenericName=
+MimeType=
+Type=Application
+Icon=server
+
+EOF
+
+sudo chmod -R 755 /usr/share/applnk/Internet/
+
+
+
+exit 0
+

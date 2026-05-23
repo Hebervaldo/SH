@@ -1,0 +1,62 @@
+#!/bin/bash
+#Carrega os módulos para modems PC-TEL (AMR) Onboard no Kurumin
+#Escrito por Carlos E. Morimoto
+
+[ "`id -u`" != "0" ] && exec sudo "$0" "$@"
+
+sudo modem-flush -d
+
+
+versaokernel=`uname -r`
+cd /lib/modules/$versaokernel/misc/
+
+mknod -m 600 /dev/slusb0 c 213 0 ;   mknod -m 600 /dev/slusb1 c 213 1 ;   mknod -m 600 /dev/slusb2 c 213 2 ;   mknod -m 600/dev/slusb3 c 213 3
+modprobe slusb
+
+rm -f /dev/modem
+ln -sf /dev/ttySL0 /dev/modem
+chmod 666 /dev/modem
+
+echo '#!/bin/sh' >> /etc/init.d/kurumin-modem
+echo 'modprobe slusb' >> /etc/init.d/kurumin-modem
+echo 'slmodemd --country=BRAZIL /dev/slusb0 &' >> /etc/init.d/kurumin-modem
+chmod +x /etc/init.d/kurumin-modem
+ln -sf /etc/init.d/kurumin-modem /etc/rc5.d/S98kurumin-modem
+
+clear 
+
+kppp &
+slmodemd --country=BRAZIL /dev/slusb0
+
+
+redeativa=`ifconfig | grep eth`
+
+if [ -n "$redeativa" ]; then
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+T1="IMPORTANTE"
+M1="Seu micro possui uma interface de rede ativa. Se ao conectar via modem usando o kppp você não conseguir navegar, abra um terminal e execute o comando:\n\n
+sudo route add default ppp0\n\n
+Isto faz com que o sistema passe a acessar usando o modem, e não a placa de rede."
+Xdialog --title "$T1" --msgbox "$M1" 15 70
+
+fi
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+BT="Instalação de modem PC-TEL onboard"
+T1="Suporte habilitado"
+M1="Os módulos que habilitam suporte a modems PC-TEL Onboard foram carregados. 
+Para discar, abra o kppp encontrado no menu de configuração do sistema e crie uma nova 
+conexão com os dados do seu provedor.\n\n 
+Estes drivers funcionam com a maioria das placas mãe com modems PC-Tel onboard, incluindo as 
+PC-Chips M810 e M812 além dos modems LG Neto Dragon e alguns modelos de modems AMR de outros fabricantes 
+(que usam chipsets similares ao PC-Tel).\n\n
+Estes drivers são experimentais, por isso não é possível garantir que funcionarão em 
+todas as placas. Caso tenha problemas poste uma mensagem no fórum para que possa tentar corrigir o problema para 
+a próxima versão do Kurumin."
+$DIA --backtitle "$BT" --title "$T1" --msgbox "$M1" 26 70

@@ -1,0 +1,216 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+# Modificado por Júlio C. B. Monqueiro
+# Adaptado por systemuser
+
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo killall synaptic apt-get dpkg
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+clear
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar Opera Shared-QT" \
+--radiolist "O Opera é um navegador leve, que possui versões tanto pra Linux quanto para Windows e MacOS X. Ele é capaz de montar as páginas numa velocidade bem acima da do Mozilla e IE e é otimizado para gastar pouca memória RAM, o que faz com que seja recomendado para micros antigos. Ele usa a biblioteca compartilhada do QT, assim sua integração com o KDE e velocidade de arranque é muito maior. A partir da versão 8.50 o Opera passou a ser gratuito, ou seja, não é preciso registrá-lo para remover o banner de publicidade como nas versões anteriores. O Opera é um programa comercial com código-fonte fechado.\n" 28 75 0 \
+"Instalar" "Instalar Opera" off \
+"Remover" "Remover o programa depois de instalado" off \
+"Abrir" "Abrir o programa depois de instalado" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+
+if [ "$choice" = "Instalar" ];
+then
+#BOOK=http://www.livelinux.com.br/systemuser/Opera/opera6.adr
+#ING=http://www.opera.com/download/lng/902/ouw902_pt-BR.lng
+#HOST1=http://get.opera.com/pub/opera/linux/902/final/en/i386/shared/opera_9.02-20060919.6-shared-qt_en_i386.deb
+#HOST2=http://ftp.plusline.de/opera/linux/902/final/en/i386/shared/opera_9.02-20060919.6-shared-qt_en_i386.deb
+#ICOND=$HOME/Desktop/Opera.desktop
+sudo apt-get -f install
+#sudo apt-get install libqt3-compat-headers
+sudo apt-get install lesstif2
+
+sudo chmod 777 /packages
+cd /packages
+
+clear 
+
+wget -c http://get.opera.com/pub/opera/linux/910/final/en/i386/shared/opera_9.10-20061214.6-shared-qt_en_i386.deb
+wget -c http://get.opera.com/pub/opera/linux/910/final/en/i386/shared/opera_9.10-20061214.6-shared-qt_en_i386.deb
+wget -c http://mirror.globalcore.net/opera/linux/910/final/en/i386/shared/opera_9.10-20061214.6-shared-qt_en_i386.deb
+wget -c http://mirror.globalcore.net/opera/linux/910/final/en/i386/shared/opera_9.10-20061214.6-shared-qt_en_i386.deb
+
+
+sudo dpkg -i --force-all opera_9.10-20061214.6-shared-qt_en_i386.deb
+
+sudo apt-get -f install
+
+sleep 8
+
+# Deixa o Opera em Português
+cd /usr/share/opera/locale/
+sudo wget -c http://www.opera.com/download/lng/910/ouw910_pt-BR.lng
+sudo wget -c http://www.opera.com/download/lng/910/ouw910_pt-BR.lng
+sudo wget -c http://www.opera.com/download/lng/910/ouw910_pt-BR.lng
+
+sudo rm -f english.lng
+sudo mv -f ouw910_pt-BR.lng english.lng
+
+clear
+
+kdialog --yesno "Instalar o suporte a Flash? Se você usa o Firefox já com o Flash, não precisa instalá-lo."
+x=$?
+if [ $x = 0 ] ; then
+# Instala o suporte a flash
+cd /usr/lib/opera/plugins/
+sudo wget -c http://fpdownload.macromedia.com/get/flashplayer/current/install_flash_player_7_linux.tar.gz
+sudo wget -c http://fpdownload.macromedia.com/get/flashplayer/current/install_flash_player_7_linux.tar.gz
+
+sudo tar -zxvf install_flash_player_7_linux.tar.gz
+cd install_flash_player_7_linux/
+sudo mv libflashplayer.so ../
+sudo mv flashplayer.xpt ../
+cd ..
+sudo rm -rf install_flash_player_7_linux/
+sudo rm -f install_flash_player_7_linux.tar.gz
+
+fi
+
+sudo apt-get -f install
+
+# Desativado, o novo pacote já cria
+#
+### Cria o ícone no menu:
+#
+#echo "Criando ícone no Menu..."
+#
+#nomeapp="Opera"
+#execapp="opera"
+#catapp="Internet"
+#iconeapp="opera_32x32.png"
+#sudo cp /usr/share/opera/images/opera_32x32.png /usr/share/icons/crystalsvg/32x32/apps
+#
+#
+#cat <<EOF >/tmp/$nomeapp.desktop
+#[Desktop Entry]
+#Encoding=UTF-8
+#Name=$nomeapp
+#Exec=$execapp
+#X-KDE-Library=libkwordpart
+#GenericName=
+#MimeType=
+#Type=Application
+#Icon=$iconeapp
+#
+#EOF
+#
+#sudo cp -a /tmp/$nomeapp.desktop /usr/share/applnk/$catapp/$nomeapp.desktop
+#mkdir -p ~/.kde/share/applnk/$catapp/
+#cp -a /tmp/$nomeapp.desktop  ~/.kde/share/applnk/$catapp/$nomeapp.desktop
+#rm -f /tmp/$nomeapp.desktop
+#
+##
+
+##Bookmarks do kurumin
+#cd /packages
+#xterm -e wget -c $BOOK
+#sudo cp opera6.adr /usr/share/opera
+#
+##search.ini abrasileirado
+#cd /usr/share/opera
+#sudo wget -c http://www.angelfire.com/dc/ornitorrinco/OPERA/search.ini
+
+
+
+#criar_icon () {
+#
+#kdialog --yesno "Deseja instalar um Ícone de atalho para o programa na Área de trabalho?"
+
+#case $? in
+#  0)
+#   
+#echo "[Desktop Entry]" >$ICOND
+#echo "Encoding=UTF-8" >>$ICOND
+#echo "Exec=opera" >>$ICOND
+#echo "GenericName=Opera" >>$ICOND
+#echo "GenericName[pt_BR]=Opera" >>$ICOND
+#echo "Icon=/usr/share/opera/images/opera_32x32.png" >>$ICOND
+#echo "Name[pt_BR]=Opera" >>$ICOND
+#echo "Type=Application" >>$ICOND
+#echo "X-KDE-SubstituteUID=false" >>$ICOND ;;
+#  1)
+#;;
+#  255)
+#;;
+#esac
+
+#}
+#criar_icon
+
+kdialog --yesno "Deseja abrir o Opera?"
+x=$?
+if [ $x = 0 ] ; then
+opera
+
+fi
+
+
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+sudo apt-get remove opera
+sudo rm -rf /usr/share/opera/
+sleep 5
+
+kdialog --yesno "Deseja remover as configurações do Opera?"
+x=$?
+if [ $x = 0 ] ; then
+sudo rm -Rf /home/$USER/.opera
+sudo rm -Rf /home/root/.opera
+fi
+
+fi
+
+# -----------------------------------
+
+
+if [ "$choice" = "Abrir" ];
+then
+
+opera
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+
+exit 0

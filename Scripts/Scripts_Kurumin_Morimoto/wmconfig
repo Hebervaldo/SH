@@ -1,0 +1,266 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+
+
+$DIALOG --title "wmconfig" \
+--backtitle " wmconfig " \
+--radiolist "Escolha o gerenciador:
+" 27 74 0 \
+"kde" "Usar o KDE como gerenciador padrão" off \
+"fluxbox" "Usar o Fluxbox como gerenciador padrão" off \
+"desativar-kdm" "Desativar o login gráfico, login em modo texto" off \
+"ativar-kdm" "Reativar o login gráfico se desativado" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+ exit 0
+   
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "kde" ];
+then
+
+rm -f ~/.xinitrc
+rm -f ~/.xsession
+echo "startkde" >> ~/.xinitrc
+echo "kde3" >> ~/.wmrc
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "instalar" ];
+then
+
+instalar-wm
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "icewm" ];
+then
+
+sudo apt-get install icewm
+
+rm -f ~/.xinitrc 
+rm -f ~/.xsession
+echo "icewm" >> ~/.xsession
+echo "icewm" >> ~/.xinitrc
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "fluxbox" ];
+then 
+
+rm -f ~/.xinitrc
+rm -f ~/.xsession
+echo "fluxbox" >> ~/.xsession
+echo "fluxbox" >> ~/.xinitrc
+
+fi
+
+
+# -----------------------------------
+
+
+if [ "$choice" = "wmaker" ];
+then
+
+rm -f ~/.xinitrc
+rm -f ~/.xsession
+echo "wmaker" >> ~/.xsession
+echo "wmaker" >> ~/.xinitrc
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "blanes" ];
+then
+
+rm -f ~/.xinitrc
+rm -f ~/.xsession
+echo "blwm" >> ~/.xsession
+echo "blwm" >> ~/.xinitrc
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "instalar-blanes2000" ];
+then
+
+# Dica do Leonardo Crnkovic Santiago no fórum
+
+cd /packages
+xterm -e wget -c http://www.emac-online.net/kuruminblanes/arquivos/blwm-kur-0.1.0beta2.deb
+
+sudo apt-get install xfe
+sudo apt-get remove blwm
+sudo dpkg -i blwm-kur-0.1.0beta2.deb
+
+sleep 3
+
+sudo mv /etc/kde3/kdm/kdmrc /etc/kde3/kdm/kdmrc-backup 
+sed 's/SessionTypes=default,fluxbox,icewm,kde3,failsafe/SessionTypes=default,fluxbox,blwm,kde3,failsafe/' /etc/kde3/kdm/kdmrc-backup > /tmp/kdmrc
+sudo mv /tmp/kdmrc /etc/kde3/kdm/kdmrc
+
+sudo mv /etc/kde3/kdm/kdmrc /etc/kde3/kdm/kdmrc-backup 
+sed 's/SessionTypes=default,fluxbox,kde3,failsafe/SessionTypes=default,fluxbox,blwm,kde3,failsafe/' /etc/kde3/kdm/kdmrc-backup > /tmp/kdmrc
+sudo mv /tmp/kdmrc /etc/kde3/kdm/kdmrc
+
+clear
+echo " "
+echo " "
+echo "Adicionando o Blanes2000 na tela de login do KDE"
+echo 'sed 's/SessionTypes=default,fluxbox,icewm,kde3,failsafe/SessionTypes=default,fluxbox,icewm,blwm,kde3,failsafe/' /etc/kde3/kdm/kdmrc-backup > /etc/kde3/kdm/kdmrc'
+echo " "
+sleep 3
+
+blanes 
+
+
+
+
+fi
+
+# -----------------------------------
+
+
+
+if [ "$choice" = "xpde" ];
+then
+
+rm -f ~/.xinitrc
+rm -f ~/.xsession
+
+echo "export LD_LIBRARY_PATH=/opt/xpde/bin" >> ~/.xsession
+echo "/opt/xpde/bin/XPde full &" >> ~/.xsession
+echo "/opt/xpde/bin/XPwm" >> ~/.xsession
+
+echo "export LD_LIBRARY_PATH=/packages/xpde-0.4.0" >> ~/.xinitrc
+echo "/packages/xpde-0.4.0/XPde full &" >> ~/.xinitrc
+echo "/packages/xpde-0.4.0/XPwm" >> ~/.xinitrc
+
+
+fi
+
+
+# -----------------------------------
+
+
+
+if [ "$choice" = "instalar-wmaker" ];
+then
+
+sudo apt-get install wmaker
+sudo apt-get install wmakerconf 
+
+fi 
+
+
+# -----------------------------------
+
+
+
+if [ "$choice" = "instalar-xpde" ];
+then
+
+cd /packages
+wget -c http://www.xpde.com/releases/xpde-0.5.1.tar.gz
+sudo cp -a xpde-0.5.1.tar.gz /usr/share/
+cd /usr/share
+sudo tar -zxvf xpde-0.5.1.tar.gz
+sudo rm -f xpde-0.5.1.tar.gz
+
+echo '[Desktop Entry]
+Encoding=UTF-8
+Type=XSession
+Exec=/usr/share/xpde/bin/startxpde
+TryExec=/usr/share/xpde/bin/startxpde
+Name=XPDE
+Comment=Interface semelhante ao WindowsXP 
+' >> /usr/share/apps/kdm/sessions/xpde.desktop
+
+kdialog --msgbox "Para usar o XPDE, clique no Iniciar > Fechar Sessão > Finalizar Sessão atual e, de volta à tela de login, escolha o XPDE."
+
+fi
+
+
+# -----------------------------------
+
+
+
+
+if [ "$choice" = "instalar-gnome2" ];
+then
+
+instalar-gnome2
+
+fi
+
+
+# -----------------------------------
+
+
+
+if [ "$choice" = "desativar-kdm" ];
+then
+
+sudo chmod -x /etc/init.d/kdm
+sudo killall /usr/bin/kdm
+
+fi
+
+
+# -----------------------------------
+
+
+
+if [ "$choice" = "ativar-kdm" ];
+then
+
+sudo chmod +x /etc/init.d/kdm
+sudo /etc/init.d/kdm start
+
+fi
+
+
+# -----------------------------------
+
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+exit 0
+
+------------------------------------ 
+
+
+exit 0
+
+

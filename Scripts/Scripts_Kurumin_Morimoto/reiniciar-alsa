@@ -1,0 +1,29 @@
+#!/bin/sh
+
+sudo killall aumix
+clear 
+
+sudo /etc/init.d/alsa stop
+sudo /etc/init.d/alsa-autoconfig
+sudo /etc/init.d/alsa start
+
+sudo chmod 666 /dev/dsp
+sudo chmod 666 /dev/mixer
+
+
+# Configura volume do aumix, script do Lame_Duck  
+if [ -e /home/kurumin/.aumixrc ] 
+then 
+  aumix -f /home/kurumin/.aumixrc -L 
+else 
+  aumix -w 80 
+  aumix -v 80 
+  aumix -m 20 
+  aumix -c 80 
+  aumix -l 50 
+fi 
+
+
+rm -f /etc/rc5.d/S01reiniciar-alsa
+ln -sf /etc/init.d/alsa /etc/rc5.d/S01reiniciar-alsa
+

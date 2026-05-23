@@ -1,0 +1,164 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+# Dica do Cabelo: http://www.vivaolinux.com.br/artigos/verArtigo.php?codigo=824&pagina=1
+# Incluída contribuição do Davi Dalben
+# Modificado por Júlio C. B. Monqueiro
+ 
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo killall synaptic apt-get dpkg
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar Babytrans " \
+--radiolist "O Babytrans é um dicionário online que utiliza a mesma base de dados do Babylon. Para usar, 
+basta manter o Babytrans aberto e ir selecionando os termos que gostaria de traduzir usando o mouse. Depois 
+de alguns segundos a tradução aparece na tela do programa. Muito útil principalmente para quem ainda não domina 
+completamente o Inglês.
+" 24 70 0 \
+"Instalar" "Instalar e abrir o programa" off \
+"Remover" "Remover o programa depois de instalado" off \
+"Abrir" "Abrir o programa depois de instalado" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Instalar" ];
+then
+
+sudo apt-get -f install
+sudo dpkg --configure -a
+
+sudo apt-get install babytrans
+sudo mkdir /usr/lib/babytrans
+cd /usr/lib/babytrans/
+
+# Links verificados em 06/09/2006
+
+sudo wget -c ftp://ftp.ac-grenoble.fr/ge/languages/babylon_dict/english.dic.gz
+sudo wget -c ftp://ftp.ac-grenoble.fr/ge/languages/babylon_dict/english.dic.gz
+sudo wget -c ftp://ftp.ac-grenoble.fr/ge/languages/babylon_dict/english.dic.gz
+clear
+
+sudo wget -c ftp://ftp.ac-grenoble.fr/ge/languages/babylon_dict/EngtoPor.dic.gz
+sudo wget -c ftp://ftp.ac-grenoble.fr/ge/languages/babylon_dict/EngtoPor.dic.gz
+sudo wget -c ftp://ftp.ac-grenoble.fr/ge/languages/babylon_dict/EngtoPor.dic.gz
+clear
+
+sudo wget -c ftp://ftp.ac-grenoble.fr/ge/languages/babylon_dict/dictionary.gz
+sudo wget -c ftp://ftp.ac-grenoble.fr/ge/languages/babylon_dict/dictionary.gz
+sudo wget -c ftp://ftp.ac-grenoble.fr/ge/languages/babylon_dict/dictionary.gz
+clear 
+
+sudo gunzip english.dic.gz
+sudo gunzip EngtoPor.dic.gz
+sudo gunzip dictionary.gz
+sudo chmod 755 *
+
+mkdir ~/.babytrans/
+rm -f ~/.babytrans/config
+
+echo '# Criado por babytrans 0.9.1' >> ~/.babytrans/config
+echo '# ' >> ~/.babytrans/config
+echo '# toolbar_style = [text|icons|both]' >> ~/.babytrans/config
+echo '# language = abreviatura da linguagem (de,fr,es,...) que deve' >> ~/.babytrans/config
+echo '# corresponder a uma entrada no arquivo dictionary' >> ~/.babytrans/config
+echo '# auto = [false|true]' >> ~/.babytrans/config
+echo '# auto_raise = [false|true]' >> ~/.babytrans/config
+echo ' ' >> ~/.babytrans/config
+echo 'toolbar_style = both' >> ~/.babytrans/config
+echo 'language = po' >> ~/.babytrans/config
+echo 'auto = true' >> ~/.babytrans/config
+echo 'auto_raise = false' >> ~/.babytrans/config
+echo ' ' >> ~/.babytrans/config
+
+sudo chmod 666 /usr/share/babytrans/dictionary
+echo 'po = Português_Brasileiro, EngtoPor.dic' >> /usr/share/babytrans/dictionary
+echo '' >> /usr/share/babytrans/dictionary
+sudo chmod 644 /usr/share/babytrans/dictionary
+
+sleep 8
+
+kdialog --msgbox "O Babytrans é um tradutor automático. Enquanto o programa está aberto ele monitora a área de transferência, traduzindo todas as palavras que forem copiadas e exibindo as respectivas traduções. Para traduzir, basta selecionar um termo em Inglês numa página web ou arquivo de texto qualquer usando o mouse e abrir a janela do Babytrans para ler a tradução."
+
+kdialog --yesno "Deseja abrir o Babytrans?"
+x=$?
+if [ $x = 0 ] ; then
+babytrans
+
+fi
+
+# Isto é um exemplo de caixa de texto
+# BT="Ícones mágicos"
+# T1="Ícones mágicos"
+# M1="Aviso"
+# $DIALOG --backtitle "$BT" --title "$T1" --msgbox "$M1" 20 75
+
+
+# Isto é um exemplo de if
+# BT="Ícones mágicos"
+# T1="Ícones mágicos"
+# M1="Venha comer nós"
+# $DIALOG --title "$T1" --yesno "$M1" 18 60
+# x=$?
+# if [ $x = 0 ] ; then
+# echo " "
+# fi
+
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+sudo apt-get remove babytrans
+sudo rm -f /usr/lib/babytrans/*
+
+sleep 5
+
+
+fi
+
+# -----------------------------------
+
+
+if [ "$choice" = "Abrir" ];
+then
+
+babytrans 
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+
+exit 0
+
+
+

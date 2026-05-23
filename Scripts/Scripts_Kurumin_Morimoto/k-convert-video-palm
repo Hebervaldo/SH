@@ -1,0 +1,51 @@
+#!/bin/sh
+
+# Conversão rápida:
+# mencoder -oac copy -ovc lavc -lavcopts vcodec=mpeg4:vbitrate=384 -vf scale=320:240 -o "palm-$i" "$i"
+# Comprime o som
+# -oac mp3lame -lameopts cbr:br=128
+# mencoder -oac mp3lame -lameopts cbr:br=128 -ovc lavc -lavcopts vcodec=mpeg4:vbitrate=512 -vf scale=320:240 -o "palm-$i" "$i"
+
+# Conversão em dois passos:
+
+if [ "$1" = "--all" ]; then
+  for i in *; do
+    rm frameno.avi 
+    mencoder -oac copy -ovc lavc -lavcopts vcodec=mpeg4:vpass=1 -o "palm-$i" "$i"
+    mencoder -oac copy -ovc lavc -lavcopts vcodec=mpeg4:vbitrate=640:vpass=2 -vf scale=320:240 -o "palm-$i" "$i"
+    rm divx2pass.log
+  done
+
+
+
+elif [ "$1" = "--allcrop" ]; then
+  for i in *; do
+    rm -f frameno.avi 
+    mencoder -oac copy -ovc lavc -vf crop=520:352:60:0 -o "crop-$i" "$i"
+    mencoder -oac copy -ovc lavc -lavcopts vcodec=mpeg4:vpass=1 -o "palm-$i" "crop-$i"
+    mencoder -oac copy -ovc lavc -lavcopts vcodec=mpeg4:vbitrate=640:vpass=2 -vf scale=320:240 -o "palm-$i" "crop-$i"
+    rm -f "crop-$i"
+    rm -f divx2pass.log
+  done
+
+
+elif [ "$1" = "--allfast" ]; then
+  for i in *; do
+    mencoder -oac mp3lame -lameopts cbr:br=128 -ovc lavc -lavcopts vcodec=mpeg4:vbitrate=512 -vf scale=320:240 -o "palm-$i" "$i"
+  done
+
+elif [ "$2" = "--crop" ]; then
+    rm -f frameno.avi 
+    mencoder -oac copy -ovc lavc -vf crop=520:352:60:0 -o "crop-$1" "$1"
+    mencoder -oac copy -ovc lavc -lavcopts vcodec=mpeg4:vpass=1 -o "palm-$1" "crop-$1"
+    mencoder -oac copy -ovc lavc -lavcopts vcodec=mpeg4:vbitrate=640:vpass=2 -vf scale=320:240 -o "palm-$1" "crop-$1"
+    rm -f "crop-$1"
+    rm -f divx2pass.log
+
+else
+  rm frameno.avi 
+  mencoder -oac copy -ovc lavc -lavcopts vcodec=mpeg4:vpass=1 -o "palm-$1" "$1"
+  mencoder -oac copy -ovc lavc -lavcopts vcodec=mpeg4:vbitrate=640:vpass=2 -vf scale=320:240 -o "palm-$1" "$1"
+  rm divx2pass.log
+fi
+

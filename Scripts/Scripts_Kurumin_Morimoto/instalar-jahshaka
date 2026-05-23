@@ -1,0 +1,133 @@
+#!/bin/sh
+# Script de instalação dos Ícones mágicos
+# Escrito por Carlos E. Morimoto
+# Modificado por Júlio C. B. Monqueiro
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo killall synaptic apt-get dpkg
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar Jahshaka " \
+--radiolist "O Jahshaka é um programa de edição e criação de efeitos em tempo real, algo similar ao Adobe After Efects. Você pode usá-lo para inserir trilha sonora, legendas, créditos e criar efeitos diversos dentro de uma interface bastante intuitiva. Outro ponto positivo é que ele é open-source e tem evoluído muito rapidamente.
+" 24 70 0 \
+"Instalar" "Instalar e abrir o programa" off \
+"Remover" "Remover o programa depois de instalado" off \
+"Abrir" "Abrir o programa depois de instalado" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Instalar" ];
+then
+
+sudo apt-get -f install
+sudo dpkg --configure -a
+
+sudo apt-get install libglut3
+
+sudo chmod 777 /packages
+
+cd /packages
+
+wget -c http://www.mediainlinux.org/index.php/mediainlinux/content/download/1250/4410/file/mlt_0.2.0-1_i386.deb
+wget -c http://www.mediainlinux.org/index.php/mediainlinux/content/download/1250/4410/file/mlt_0.2.0-1_i386.deb
+wget -c http://www.mediainlinux.org/index.php/mediainlinux/content/download/1250/4410/file/mlt_0.2.0-1_i386.deb
+
+wget -c http://www.mediainlinux.org/index.php/mediainlinux/content/download/1251/4413/file/mlt++_0.2.0-1_i386.deb
+wget -c http://www.mediainlinux.org/index.php/mediainlinux/content/download/1251/4413/file/mlt++_0.2.0-1_i386.deb
+wget -c http://www.mediainlinux.org/index.php/mediainlinux/content/download/1251/4413/file/mlt++_0.2.0-1_i386.deb
+
+wget -c http://www.mediainlinux.org/index.php/mediainlinux/content/download/1252/4416/file/jahshaka_0.2.0rc1-1_i386.deb
+wget -c http://www.mediainlinux.org/index.php/mediainlinux/content/download/1252/4416/file/jahshaka_0.2.0rc1-1_i386.deb
+wget -c http://www.mediainlinux.org/index.php/mediainlinux/content/download/1252/4416/file/jahshaka_0.2.0rc1-1_i386.deb
+
+sudo dkpg -i --force-all mlt_0.2.0-1_i386.deb
+sudo dpkg -i --force-all mlt++_0.2.0-1_i386.deb
+sudo dpkg -i --force-all jahshaka_0.2.0rc1-1_i386.deb
+
+sudo apt-get -f install
+cd ..
+
+cat <<EOF >/tmp/jahshaka.desktop
+[Desktop Entry]
+Encoding=UTF-8
+Name=Jahshaka (editor de video profissional)
+Exec=jahshaka
+X-KDE-Library=libkwordpart
+GenericName=
+MimeType=
+Type=Application
+Icon=camera
+
+EOF
+
+sudo cp -a /tmp/jahshaka.desktop /usr/share/applnk/Multimedia/jahshaka.desktop
+rm -f /tmp/jahshaka.desktop
+
+##
+
+
+sleep 8
+
+kdialog --yesno "Deseja abrir o Jahshaka?"
+x=$?
+if [ $x = 0 ] ; then
+jahshaka
+fi
+
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+sudo dpkg -r jahshaka
+
+sleep 5
+
+
+fi
+
+# -----------------------------------
+
+
+if [ "$choice" = "Abrir" ];
+then
+
+jahshaka
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+
+exit 0
+
+
+

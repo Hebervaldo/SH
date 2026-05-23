@@ -1,0 +1,111 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+ 
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo killall synaptic apt-get dpkg
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar  Gimp 2" \
+--radiolist "O Gimp é um editor de imagens livre, com recursos comparáveis aos do Photoshop. Apesar disso a interface 
+é diferente, por isso é necessário um certo período de adaptação para quem está acostumado com o outro editor.\n
+" 23 70 0 \
+"Instalar" "Instalar e abrir o programa" off \
+"Remover" "Remover o programa depois de instalado" off \
+"Abrir" "Abrir o programa depois de instalado" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Instalar" ];
+then
+
+
+echo " "
+echo 'Antes de iniciar a instalação do Gimp, preciso'
+echo 'instalar algumas fontes TrueType usados por ele,'
+echo 'totalizando aproximandamente 3 MB de downloads.'
+echo " " 
+
+
+sudo xterm -e /usr/sbin/update-ms-fonts
+
+sudo apt-get -f install
+sudo dpkg --configure -a
+
+sudo xterm -e apt-get install gimp
+sudo xterm -e apt-get install gimp-nonfree
+
+sudo cp -f /etc/skel-fix/gimp1.2.desktop /usr/share/applnk/Multimedia/
+cp -f /etc/skel-fix/gimp.desktop ~/.kde/share/applnk/Multimedia
+cp -f /etc/skel-fix/gimp.desktop ~/Desktop
+
+kdialog --yesno "Deseja abrir o GIMP?"
+x=$?
+if [ $x = 0 ] ; then
+/usr/bin/gimp
+fi
+
+
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+sudo apt-get remove gimp
+
+sleep 5
+
+
+fi
+
+# -----------------------------------
+
+
+if [ "$choice" = "Abrir" ];
+then
+
+gimp
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+
+exit 0
+
+
+
+
+
+
+
+

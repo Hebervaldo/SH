@@ -1,0 +1,9 @@
+cd /home/kurumin
+export DISPLAY=localhost:1
+startkde
+
+clear
+echo " "
+echo "Pressione Ctrl + D para fechar a seção do user kurumin"
+echo "e chame o k-home3 para salvar as alterações feitas."
+echo " "

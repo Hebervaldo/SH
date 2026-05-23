@@ -1,0 +1,246 @@
+#!/bin/sh
+
+nome(){
+	nome=`cat VM.vmx | grep "displayName =" | cut -f 2 -d "\""` 
+}
+
+sistema(){
+	sistema=`kdialog --caption "Criar VM" --menu "Qual sistema você pretende instalar dentro da VM?" \
+	a "Windows XP Professional" \
+	b "Windows XP Home" \
+	c "Windows 2003 Server" \
+	d "Windows 2000" \
+	e "Win 98 (ou outro Windows)" \
+	f "Linux (com o Kernel 2.6)" \
+	g "Linux (com o Kernel 2.4)" \
+	h "Linux (genérico)" \
+	i "FreeBSD" \
+	z "Outro Sistema"`
+	if [ "$?" = "1" ]; then exit 0; fi
+	
+	if [ "$sistema" = "a" ]; then 
+	guest="winxppro"; fi
+	if [ "$sistema" = "b" ]; then 
+	guest="winxphome"; fi
+	if [ "$sistema" = "c" ]; then 
+	guest="winnetenterprise"; fi
+	if [ "$sistema" = "d" ]; then 
+	guest="win2000pro"; fi
+	if [ "$sistema" = "e" ]; then 
+	guest="win98"; fi
+	if [ "$sistema" = "f" ]; then 
+	guest="other26xlinux"; fi
+	if [ "$sistema" = "g" ]; then 
+	guest="other24xlinux"; fi
+	if [ "$sistema" = "h" ]; then 
+	guest="otherlinux"; fi
+	if [ "$sistema" = "i" ]; then 
+	guest="freebsd"; fi
+	if [ "$sistema" = "z" ]; then 
+	guest="other"; fi
+}
+
+cdrom(){
+	cdrom=`kdialog --caption "Criar VM" --menu "Deseja que a VM use o CD-ROM/DVD físico 
+	da máquina para instalar o sistema, ou um arquivo .ISO?" \
+	a "CD-ROM (o CD dentro do drive)" b "Arquivo ISO"`
+	if [ "$cdrom" = "a" ]; then 
+	filecd="/dev/cdrom"
+	cdtype="cdrom-raw"
+	fi
+	if [ "$cdrom" = "b" ]; then 
+	filecd=`kdialog --getopenfilename "/home/$USER" "*.iso |Arquivos ISO"`
+	cdtype="cdrom-image"
+	fi
+}
+
+memoria(){
+	memoria=`kdialog --inputbox "Qual a quantidade de memória RAM que será 
+	reservada para a máquina virtual (em MB)?" "160"`
+}
+
+
+#############################################################
+# Função para criar uma nova VM
+
+if [ -z "$1" ]; then
+
+# Cria a VM
+
+nome=`kdialog --inputbox "Qual o nome da máquina virtual? Você pode usar qualquer nome, 
+desde que ele não contenha espaços nem caracteres especiais. 
+O nome será usado também para definir o nome da pasta, onde
+os arquivos serão armazenados." "VM"`
+if [ "$?" = "1" ]; then exit 0; fi
+
+kdialog --msgbox "Selecione a pasta onde a VM será criada. Lembre-se de usar uma pasta onde você tem permissão de escrita.
+Você pode criar várias VMs diferentes usando pastas diferentes"
+
+pasta=`kdialog --getexistingdirectory "/home/$USER/"`
+if [ "$?" = "1" ]; then exit 0; fi
+
+local="$pasta/$nome"
+
+  if [ -d "$local" ]; then
+  kdialog --yesno "O diretório $local já existe e possivelmente contém arquivos. Tem certeza que deseja criar a VM neste diretório, substituindo os arquivos existentes?" 
+    if [ "$?" = "0" ]; then 
+      mv $local $local.old
+    else 
+      exit 0
+    fi
+  fi
+
+  # Cria a pasta da VM
+  mkdir -p $local
+
+  # Disco virtual 
+  resposta=`kdialog --caption "Disco virtual" --menu "Qual o tamanho máximo do disco virtual da VM?" a "4.0 GB" b "8.0 GB" c "12.0 GB" d "16.0 GB" e "20.0 GB" f "40.0 GB"`
+  if [ "$?" = "1" ]; then exit 0; fi
+  if [ $resposta = "a" ]; then arq="4g.vmdk.gz"; hd="4g.vmdk"; fi 
+  if [ $resposta = "b" ]; then arq="8g.vmdk.gz"; hd="8g.vmdk"; fi 
+  if [ $resposta = "c" ]; then arq="12g.vmdk.gz"; hd="12g.vmdk"; fi 
+  if [ $resposta = "d" ]; then arq="16g.vmdk.gz"; hd="16g.vmdk"; fi 
+  if [ $resposta = "e" ]; then arq="20g.vmdk.gz"; hd="20g.vmdk"; fi 
+  if [ $resposta = "f" ]; then arq="40g.vmdk.gz"; hd="40g.vmdk"; fi 
+  cd $local 
+  cp /usr/local/bin/vm/$arq ./
+  gunzip $arq
+  mv $hd hda.vmdk
+  cp hda.vmdk hdb.vmdk
+  touch VM.vmx
+  kdialog --msgbox "A VM foi criada na pasta $local. Você pode fazer um backup da máquina vitual completa, incluindo as configurações fazendo um backup da pasta."
+
+else  
+  local="$1"
+fi 
+
+
+
+#############################################################
+# Função para alterar a configuração de uma VM já existente 
+# (executada também ao criar uma nova VM)
+
+cd $local
+if [ -e "VM.vmx" ]; then
+
+nome
+sistema
+cdrom
+memoria
+
+
+# Som
+#kdialog --yesno "Compartilhar a placa de som com a VM?" 
+#if [ "$?" = "0" ]; then 
+  som="TRUE"
+#else
+#  som="FALSE"
+#fi 
+
+# Dois numeros pro endereço MAC da VM:
+N1=`date +%S`
+sleep 3
+N2=`date +%S`
+
+# Faz a as alterações
+
+cd $local
+rm -f VM.vmx
+
+echo '#!/usr/bin/vmware' >> VM.vmx
+echo 'config.version = "8"' >> VM.vmx
+echo 'virtualHW.version = "4"' >> VM.vmx
+echo '# Aqui vai a quantidade de memória RAM reservada para a VM.' >> VM.vmx
+echo "memsize = \"$memoria\"" >> VM.vmx
+echo '# O disco virtual, que será visto pela VM como /dev/hda' >> VM.vmx
+echo 'ide0:0.present = "TRUE"' >> VM.vmx
+echo 'ide0:0.fileName = "hda.vmdk"' >> VM.vmx
+
+#echo '# O segundo disco virtual, que será visto pela VM como /dev/hdb' >> VM.vmx
+# HD
+#kdialog --yesno "Deseja ativar o uso de um segundo HD dentro da máquina virtual? Esta opção simula o uso de um segundo HD, conectado como slave do primeiro, uma configuração útil se você pretende testar a instalação de vários sistemas dentro da VM."
+#if [ "$?" = "0" ]; then 
+#  echo 'ide0:1.present = "TRUE"' >> VM.vmx
+#  echo 'ide0:1.fileName = "hdb.vmdk"' >> VM.vmx
+#else 
+#  echo '#ide0:1.present = "TRUE"' >> VM.vmx
+#  echo '#ide0:1.fileName = "hdb.vmdk"' >> VM.vmx
+#fi 
+
+echo '# Configuração do CD-ROM ou ISO usado pela VM' >> VM.vmx
+echo 'ide1:0.present = "TRUE"' >> VM.vmx
+echo "ide1:0.fileName = \"$filecd\"" >> VM.vmx
+echo "ide1:0.deviceType = \"$cdtype\"" >> VM.vmx
+
+
+# Se escolhido o Windows como guest, pergunta sobre o uso do vmware-tools:
+
+if [ "$sistema" = "a" -o "$sistema" = "b" -o "$sistema" = "c" -o "$sistema" = "d" -o "$sistema" = "e" ]; then 
+
+kdialog --yesno "Ao instalar qualquer versão do Windows dentro da máquina virtual é necessário instalar o VMware Tools, um conjunto de drivers que adicionam suporte aos dispositivos virtuais (principalmente o vídeo) dentro da VM.
+O ISO do VMware Tools pode ser encontrado dentro do arquivo de instalação do VMware Workstation, ou baixado no: http://www.guiadohardware.net/kurumin/download/vmware-tools-windows.iso.zip
+Respondendo 'sim', vou baixar o ISO para você (9 MB) e configurar a máquina virtual para usá-lo como se fosse um segundo drive de CD (drive E:). 
+Dê um boot na VM com o Windows, acesse o CD-ROM e abra o programa de instalação dentro do CD virtual para iniciar a instalação."
+
+  if [ "$?" = "0" ]; then 
+    xterm -e "wget -c http://www.guiadohardware.net/kurumin/download/vmware-tools-windows.iso.zip; wget -c http://www.guiadohardware.net/kurumin/download/vmware-tools-windows.iso.zip"
+    unzip vmware-tools-windows.iso.zip
+    echo 'ide1:1.present = "TRUE"' >> VM.vmx
+    echo "ide1:1.fileName = \"vmware-tools-windows.iso\"" >> VM.vmx
+    echo "ide1:1.deviceType = \"cdrom-image\"" >> VM.vmx
+  fi
+
+fi
+
+echo '# Compartilha periféricos USB com a VM' >> VM.vmx
+echo 'usb.present = "TRUE"' >> VM.vmx
+echo '# Compartilha a placa de som com a VM' >> VM.vmx
+echo "sound.present = \"$som\"" >> VM.vmx
+echo 'sound.virtualDev = "es1371"' >> VM.vmx
+echo '# O nome da máquina virtual' >> VM.vmx
+echo "displayName = \"$nome\"" >> VM.vmx
+echo '# Informar corretamente o SO que será instalado dentro da VM ativa algumas otimizações do VMware' >> VM.vmx
+echo "guestOS = \"$guest\"" >> VM.vmx
+echo 'nvram = "VM.nvram"' >> VM.vmx
+echo 'floppy0.present = "FALSE"' >> VM.vmx
+echo '#floppy0.startConnected = "FALSE"' >> VM.vmx
+echo '#floppy0.fileName = "/dev/fd0"' >> VM.vmx
+echo '' >> VM.vmx
+echo '# Permite que a VM acesse a rede e a Internet' >> VM.vmx
+echo 'ethernet0.present = "TRUE"' >> VM.vmx
+echo 'ethernet0.addressType = "generated"' >> VM.vmx
+echo "ethernet0.generatedAddress = \"00:0c:29:1D:$N1:$N2\"" >> VM.vmx
+echo 'ethernet0.generatedAddressOffset = "0"' >> VM.vmx
+
+
+
+# Rede Virtual
+resposta=`kdialog --caption "Configuração da rede" --icon "configure" --menu "Existem duas formas de configurar a rede e acessar a internet de dentro da máquina virtual:
+
+No modo *Bridged*, a máquina virtual ganha acesso direto à rede local, exatamente como se fosse outro 
+micro. Você precisa configurar a rede manualmente, como se estivesse configurando um novo micro. 
+
+No modo *NAT*, o VMware Player cria uma rede virtual entre o sistema principal e a máquina virtual, 
+permitindo que ela acesse a internet usando a conexão do sistema principal. A máquina virtual recebe 
+um endereço endereço interno, atribuído automaticamente, como "192.168.150.129". Além de acessar a 
+web, ela pode acessar outras máquinas na rede local, mas não pode ser acessada diretamente. 
+
+Qual dos dois modos você deseja utilizar?
+" a "Modo Bridged (default)" b "Nodo NAT (rede virtual)"`
+if [ "$?" = "1" ]; then exit 0; fi
+if [ $resposta = "a" ]; then echo 'ethernet0.connectionType = "bridged"' >> VM.vmx; fi 
+if [ $resposta = "b" ]; then echo 'ethernet0.connectionType = "nat"' >> VM.vmx; fi 
+
+
+
+kdialog --msgbox "Você pode ajustar a quantiade de memória RAM reservada à máquina virtual dentro do próprio VMware Player, em Player > Troubleshot > Memory Alocation.
+Para configurar a sequência de boot (CD-ROM, HD ou rede), acesse o Setup dentro do VMware Player, pressionando a tecla F2 durante o boot.
+Você deve inicialmente configurá-lo para dar boot pelo CD-ROM, a fim de instalar o sistema e, uma vez instalado, para dar boot pelo HD."
+
+
+else
+	kdialog --msgbox "Esta pasta não contém uma VM, ou ela não foi criada usando este script. Não sei como editá-la.
+	Você pode alterar as configurações manualmente editando o arquivo .vmx, dentro da pasta com os arquivos da VM." &>/dev/null
+fi
+
+

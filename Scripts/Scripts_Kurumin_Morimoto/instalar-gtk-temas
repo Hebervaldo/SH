@@ -1,0 +1,79 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+ 
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo killall synaptic apt-get dpkg
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar Temas GTK " \
+--radiolist "Este script permite instalar novos temas para os aplicativos GTK, que podem ser configurados posteriormente 
+através do gtk-the-switch, disponivel no Iniciar > Mais configurações. 
+" 18 73 0 \
+"GTK 2.0" "Instalar temas para os aplicativos GTK 2.0" off \
+"GTK 1.2" "Instalar temas para os aplicativos GTK 1.2" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "GTK 2.0" ];
+then
+
+sudo apt-get -f install
+sudo dpkg --configure -a
+
+sudo apt-get install gtk2-engines-*
+
+sleep 8
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "GTK 1.2" ];
+then
+
+sudo apt-get -f install
+
+sudo apt-get install gtk-engines-*
+
+sleep 8
+
+
+fi
+
+
+# -----------------------------------
+
+
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+
+exit 0
+
+
+

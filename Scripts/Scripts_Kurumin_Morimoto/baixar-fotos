@@ -1,0 +1,48 @@
+#!/bin/sh
+#
+# Script por dRotherdam 
+# Modificações por Carlos E. Morimoto
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --title "baixar-fotos" \
+--backtitle "baixar-fotos" \
+--radiolist "Este script permite baixar as fotos de uma câmera digital ligada na parta USB do micro. Existem 
+duas formas de suporte a estas câmeras:\nAs câmeras mais modernas, que suportam o protocolo USB-Storage podem ser 
+acessadas diretamente, como se fossem um HD externo. Outras câmeras são acessadas através do libgphoto2, uma 
+biblioteca com drivers para vários modelos.\nNão existe uma forma fácil de saber qual das duas formas é usada pela
+sua câmera, o mais prático é simplesmente tentar dos dois jeitos e ver qual dá certo.\n" 25 70 0 \
+"USB-storage" "Tentar acessar a câmera diretamente" off \
+"libgphoto2" "Tentar detectar a câmera usando o libgphoto2" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+
+if [ "$choice" = "USB-storage" ];
+then
+
+baixar-fotos1
+
+
+fi
+
+
+
+if [ "$choice" = "libgphoto2" ];
+then
+
+baixar-fotos2
+
+fi
+
+
+
+exit 0
+
+

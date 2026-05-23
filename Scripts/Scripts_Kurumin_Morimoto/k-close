@@ -1,0 +1,340 @@
+#!/bin/sh
+# K-close - Por Carlos E. Morimoto
+# Este script serve para "fechar" a imagem do Kurumin, a partir de uma imagem 
+# extraida na pasta /mnt/hda6/knxsource/KNOPPIX. O "k-extract" serve para extrair 
+# a imagem. 
+# DISCLAIMER:
+# Este script foi escrito para meu próprio uso. Executá-lo no seu PC sem antes revisar
+# o script provavelmente deletará todos os dados do HD e fará seu processador queimar ;)
+
+# Firmwares do udev:
+chroot /mnt/hda6/knxsource/KNOPPIX/ rm -rf /lib/hotplug/firmware
+chroot /mnt/hda6/knxsource/KNOPPIX/ ln -sf /lib/firmware /lib/hotplug/firmware
+
+rm -f /mnt/hda6/knx-aux/bin/.fishsrv.pl  
+rm -f /mnt/hda6/knxsource/KNOPPIX/usr/local/bin/.fishsrv.pl  
+
+# Klaptop
+chroot /mnt/hda6/knxsource/KNOPPIX/ dpkg-statoverride --update --add root root 6755 /usr/bin/klaptop_acpi_helper
+
+# Icone do menu K
+cd /mnt/hda6/knx-aux/kmenu/Tema4/
+for i in *; do
+  cd $i 
+  cp -a --reply=yes kmenu.png /mnt/hda6/knxsource/KNOPPIX/usr/share/icons/crystalsvg/$i/apps/
+  cd ..
+done
+cd /mnt/hda6/knx-aux/bin
+
+# Logs
+rm -rf /mnt/hda6/knxsource/KNOPPIX/var/log/*
+
+
+# Antes de mais nada, vamos limpar algumas coisas...
+
+rm -f /mnt/hda6/knxsource/KNOPPIX/var/log/auth.log
+rm -f rm -rf /mnt/hda6/knxsource/KNOPPIX/etc/skel/.ICEauthority
+rm -f rm -rf /mnt/hda6/knxsource/KNOPPIX/etc/skel/.kde/cache-*
+rm -f rm -rf /mnt/hda6/knxsource/KNOPPIX/etc/skel/.kde/socket-*
+rm -f rm -rf /mnt/hda6/knxsource/KNOPPIX/etc/skel/.kde/tmp-*
+
+rm -rf /mnt/hda6/knxsource/KNOPPIX/var/tmp/*
+rm -f /mnt/hda6/knxsource/KNOPPIX/etc/X11/Xsession.d/45xsession~
+
+rm -f /mnt/hda6/knxsource/KNOPPIX/home/root/.bash_history
+rm -f /mnt/hda6/knxsource/KNOPPIX/root/.bash_history
+rm -f /mnt/hda6/knxsource/KNOPPIX/etc/skel/.bash_history
+
+rm -f /mnt/hda6/knxsource/KNOPPIX/etc/modutils/alsa
+touch /mnt/hda6/knxsource/KNOPPIX/etc/modutils/alsa
+
+# SUID
+chmod -s /mnt/hda6/knxsource/KNOPPIX/usr/games/ltris
+chmod -s /mnt/hda6/knxsource/KNOPPIX/usr/games/xgalaga-hyperspace
+chmod -s /mnt/hda6/knxsource/KNOPPIX/usr/games/gweled
+chmod -s /mnt/hda6/knxsource/KNOPPIX/usr/games/lbreakout2
+chmod -s /mnt/hda6/knxsource/KNOPPIX/usr/games/crafty.bin
+chmod -s /mnt/hda6/knxsource/KNOPPIX/usr/games/xgalaga
+
+# Wallpapers do kpat e dos temas:
+cd /mnt/hda6/knxsource/KNOPPIX/usr/share/wallpapers/
+ln -sf kurumin.png gold_crinkle.jpg
+ln -sf kurumin.png KDE34.png
+cd /mnt/hda6/knx-aux/bin/
+
+# Esse servicemenu simplesmente não serve para nada :/
+rm -f /mnt/hda6/knxsource/KNOPPIX/usr/share/apps/konqueror/servicemenus/kget_download.desktop
+
+# Desabilita a opção de travar a seção do menu do kde ao rodar do CD:
+mv /mnt/hda6/knxsource/KNOPPIX/usr/bin/kdesktop_lock /mnt/hda6/knxsource/KNOPPIX/usr/bin/kdesktop_lock-desativado
+
+# Servicemenus
+rm -f /mnt/hda6/knxsource/KNOPPIX/usr/share/apps/konqueror/servicemenus/copy_to_floppy.desktop
+
+# Icones
+rm -f /mnt/hda6/knxsource/KNOPPIX/usr/share/applications/mozilla-firefox.desktop
+rm -f /mnt/hda6/knxsource/KNOPPIX/usr/share/applications/amsn.desktop
+rm -f /mnt/hda6/knxsource/KNOPPIX/usr/share/applications/skype.desktop
+
+# Acrobat:
+rm -rf /mnt/hda6/knxsource/KNOPPIX/usr/lib/Adobe/Acrobat7.0/Reader/help/*
+
+rm -f /mnt/hda6/knxsource/KNOPPIX/var/cache/apt/pkgcache.bin
+rm -f /mnt/hda6/knxsource/KNOPPIX/var/cache/apt/srcpkgcache.bin
+rm -f /mnt/hda6/knxsource/KNOPPIX/var/cache/locate/locatedb
+
+rm -f /mnt/hda6/knxsource/KNOPPIX/var/cache/debconf/templates.dat-old
+rm -f /mnt/hda6/knxsource/KNOPPIX/var/cache/debconf/config.dat-old
+rm -rf /mnt/hda6/knxsource/KNOPPIX/var/cache/man/*
+
+rm -rf /mnt/hda6/knxsource/KNOPPIX/var/lib/mysql
+
+rm -f /mnt/hda6/knxsource/KNOPPIX/var/log/lastlog
+rm -f /mnt/hda6/knxsource/KNOPPIX/var/tmp/kde-root/ksycoca
+
+rm -rf /mnt/hda6/knxsource/KNOPPIX/usr/X11R6/lib/X11/icons/whiteglass
+rm -rf /mnt/hda6/knxsource/KNOPPIX/usr/X11R6/lib/X11/icons/redglass
+
+# ...
+rm -rf /mnt/hda6/knxsource/KNOPPIX/etc/skel/.ICEauthority
+rm -rf /mnt/hda6/knxsource/KNOPPIX/etc/skel/.Xdefaults
+rm -rf /mnt/hda6/knxsource/KNOPPIX/etc/skel/.mcoprc
+rm -rf /mnt/hda6/knxsource/KNOPPIX/etc/skel/.mcop
+rm -f /mnt/hda6/knxsource/KNOPPIX/etc/skel/.kde/tmp-Knoppix
+rm -f /mnt/hda6/knxsource/KNOPPIX/etc/skel/.kde/socket-Knoppix
+
+# Limpar apt
+
+rm -f /mnt/hda6/knxsource/KNOPPIX/var/cache/apt/archives/*.deb
+rm -f /mnt/hda6/knxsource/KNOPPIX/var/cache/apt/archives/partial/*.deb
+rm -f /mnt/hda6/knxsource/KNOPPIX/var/cache/apt/pkgcache.bin
+rm -f /mnt/hda6/knxsource/KNOPPIX/var/cache/apt/srcpkgcache.bin
+
+# Checagem de rotina
+
+chown -R kurumin.kurumin /mnt/hda6/knxsource/KNOPPIX/etc/karamba/
+chmod 755 /mnt/hda6/knxsource/KNOPPIX/usr/bin/kdm
+chmod 755 /mnt/hda6/knxsource/KNOPPIX/usr/bin/kppp
+
+# Evita problemas "conecta mas nao navega" ao rodar do CD
+chmod 777 /mnt/hda6/knxsource/KNOPPIX/etc/resolv.conf
+chmod 777 /mnt/hda6/knxsource/KNOPPIX/etc/dhcpc/resolv.conf
+
+# Nessário para o k3b funcionar como usuário:
+chown root.root /mnt/hda6/knxsource/KNOPPIX/usr/bin/wodim
+chown root.root /mnt/hda6/knxsource/KNOPPIX/usr/X11R6/bin/wodim
+chown root.root /mnt/hda6/knxsource/KNOPPIX/usr/bin/cdrdao
+chown root.root /mnt/hda6/knxsource/KNOPPIX/usr/X11R6/bin/cdrdao
+chown root.root /mnt/hda6/knxsource/KNOPPIX/usr/bin/readcd
+chmod +s /mnt/hda6/knxsource/KNOPPIX/usr/bin/wodim
+chmod +s /mnt/hda6/knxsource/KNOPPIX/usr/X11R6/bin/wodim
+chmod +s /mnt/hda6/knxsource/KNOPPIX/usr/bin/cdrdao
+chmod +s /mnt/hda6/knxsource/KNOPPIX/usr/X11R6/bin/cdrdao
+chmod +s /mnt/hda6/knxsource/KNOPPIX/usr/bin/readcd
+chmod 711 /mnt/hda6/knxsource/KNOPPIX/usr/bin/cdrdao
+chmod 755 /mnt/hda6/knxsource/KNOPPIX/usr/bin/cdrecord
+chmod 754 /mnt/hda6/knxsource/KNOPPIX/usr/bin/cdrecord.mmap
+chmod 755 /mnt/hda6/knxsource/KNOPPIX/usr/bin/readcd
+chmod 4755 /mnt/hda6/knxsource/KNOPPIX/usr/bin/cdrdao
+chmod 4755 /mnt/hda6/knxsource/KNOPPIX/usr/bin/cdrecord
+chmod 4755 /mnt/hda6/knxsource/KNOPPIX/usr/bin/readcd
+
+chmod +s /mnt/hda6/knxsource/KNOPPIX/usr/bin/apm
+chmod u+s /mnt/hda6/knxsource/KNOPPIX/usr/bin/apm
+
+# Backups estúpidos.
+rm -f /mnt/hda6/knxsource/KNOPPIX/etc/Painel/*~
+
+# Limpa os arquivos temporarios:
+rm -rf /mnt/hda6/knxsource/KNOPPIX/var/tmp/*
+
+
+# KNX-AUX: ###
+
+# Restaura os wallpapers do Kurumin
+cp /mnt/hda6/knx-aux/debian.jpg /mnt/hda6/knxsource/KNOPPIX/usr/share/wallpapers/
+cp /mnt/hda6/knx-aux/kurumin.png /mnt/hda6/knxsource/KNOPPIX/usr/share/wallpapers/
+cp -a --reply=yes /mnt/hda6/knx-aux/kside.png /mnt/hda6/knxsource/KNOPPIX/usr/share/apps/kicker/pics/
+cp -a --reply=yes /mnt/hda6/knx-aux/kside_tile.png /mnt/hda6/knxsource/KNOPPIX/usr/share/apps/kicker/pics/
+
+# Restaura o splash do KDE
+#cp -a --reply=yes /mnt/hda6/knx-aux/kurumin/* /mnt/hda6/knxsource/KNOPPIX/usr/share/apps/ksplash/Themes/Kurumin/
+
+# Restaura /usr/local/bin
+rm -rf /mnt/hda6/knxsource/KNOPPIX/usr/local/bin
+cp -a /mnt/hda6/knx-aux/bin /mnt/hda6/knxsource/KNOPPIX/usr/local/
+
+# Restaura splash e logoff do KDE:
+cp -a --reply=yes /mnt/hda6/knx-aux/usr/share/apps/ksmserver/pics/* /mnt/hda6/knxsource/KNOPPIX/usr/share/apps/ksmserver/pics/
+
+# Corrige erro "err" do kxkb
+rm -f /mnt/hda6/knxsource/KNOPPIX/var/tmp/us_intl.xkm
+rm -f /mnt/hda6/knxsource/KNOPPIX/var/tmp/kde-knoppix/us_intl.xkm
+rm -f /mnt/hda6/knxsource/KNOPPIX/var/tmp/pt.xkm
+rm -f /mnt/hda6/knxsource/KNOPPIX/var/tmp/kde-knoppix/us_intl.xkm
+
+# Cria o link /usr/bin/lspci
+chroot /mnt/hda6/knxsource/KNOPPIX/ ln -s /bin/lspci /usr/bin/lspci
+
+# Restaura o pppoeconf
+cp -a --reply=yes /mnt/hda6/knx-aux/pppoeconf /mnt/hda6/knxsource/KNOPPIX/usr/sbin/pppoeconf
+
+#####
+
+############################################################################
+
+
+# Gera o pacote com a atualização dos ícones magicos.
+
+mkdir /mnt/hda6/My_Packages/
+mkdir /mnt/hda6/My_Packages/IconesMagicos/
+rm -rf /mnt/hda6/My_Packages/IconesMagicos/usr/*
+rm -rf /mnt/hda6/My_Packages/IconesMagicos/etc/*
+mkdir /mnt/hda6/My_Packages/IconesMagicos/usr/
+mkdir /mnt/hda6/My_Packages/IconesMagicos/usr/sbin/
+mkdir /mnt/hda6/My_Packages/IconesMagicos/usr/local/
+mkdir /mnt/hda6/My_Packages/IconesMagicos/usr/local/bin/
+mkdir /mnt/hda6/My_Packages/IconesMagicos/usr/share/
+mkdir /mnt/hda6/My_Packages/IconesMagicos/usr/share/applnk/
+mkdir /mnt/hda6/My_Packages/IconesMagicos/usr/share/applnk/Instalar_novos_Programas/
+mkdir /mnt/hda6/My_Packages/IconesMagicos/usr/share/applnk/Configuracao\ do\ Sistema/
+
+mkdir /mnt/hda6/My_Packages/IconesMagicos/etc/
+mkdir /mnt/hda6/My_Packages/IconesMagicos/etc/apt/
+mkdir /mnt/hda6/My_Packages/IconesMagicos/etc/Painel/
+mkdir /mnt/hda6/My_Packages/IconesMagicos/etc/Modelos/
+
+cp -rf /mnt/hda6/knxsource/KNOPPIX/usr/local/bin/* /mnt/hda6/My_Packages/IconesMagicos/usr/local/bin/
+# cp -rf /mnt/hda6/knxsource/KNOPPIX/etc/Painel/* /mnt/hda6/My_Packages/IconesMagicos/etc/Painel/
+
+rm -f /mnt/hda6/My_Packages/IconesMagicos/usr/local/bin/*~
+rm -f /mnt/hda6/My_Packages/IconesMagicos/usr/local/bin/phoenix
+rm -f /mnt/hda6/My_Packages/IconesMagicos/usr/local/bin/generator-gtk
+rm -f /mnt/hda6/My_Packages/IconesMagicos/usr/local/bin/xjoypad
+rm -f /mnt/hda6/My_Packages/IconesMagicos/usr/local/bin/knx-hdinstall
+
+rm -f /mnt/hda6/knxsource/KNOPPIX/usr/share/applnk/Settingsmenu/kcmkicker.desktop
+rm -f /mnt/hda6/knxsource/KNOPPIX/usr/share/applnk/Settingsmenu/kdepasswd.desktop
+rm -f /mnt/hda6/knxsource/KNOPPIX/usr/share/applnk/Settingsmenu/kmenuedit.desktop
+rm -f /mnt/hda6/knxsource/KNOPPIX/usr/share/applnk/Settingsmenu/KControl.desktop
+
+cp -f /mnt/hda6/knxsource/KNOPPIX/etc/apt/* /mnt/hda6/My_Packages/IconesMagicos/etc/apt/
+
+rm -f /mnt/hda6/My_Packages/IconesMagicos/usr/share/applnk/update.desktop
+rm -f /mnt/hda6/My_Packages/IconesMagicos/usr/share/applnk/atualizar.desktop
+
+rm -rf /mnt/hda6/My_Packages/IconesMagicos/etc/Modelos/*
+cp -a /mnt/hda6/knxsource/KNOPPIX/etc/Modelos/* /mnt/hda6/My_Packages/IconesMagicos/etc/Modelos/
+
+dpkg-deb -b /mnt/hda6/My_Packages/IconesMagicos/ /mnt/hda6/icones-magicos.deb
+
+
+# Gera o pacote com a atualização dos paineis
+
+rm -rf /mnt/hda6/My_Packages/Painel/etc/Painel/*
+cp -a /mnt/hda6/knxsource/KNOPPIX/etc/Painel/* /mnt/hda6/My_Packages/Painel/etc/Painel/
+sudo dpkg-deb -b /mnt/hda6/My_Packages/Painel/ /mnt/hda6/kurumin-painel.deb
+
+# Gera o repositório atualizado 
+
+mkdir -p /mnt/hda6/My_Packages/REPOSITORIO/
+cp -a --reply=yes /mnt/hda6/icones-magicos.deb /mnt/hda6/My_Packages/REPOSITORIO/
+cp -a --reply=yes /mnt/hda6/kurumin-painel.deb /mnt/hda6/My_Packages/REPOSITORIO/
+cd /mnt/hda6/My_Packages/REPOSITORIO/
+rm -f Packages.gz
+apt-ftparchive packages ./ > ./Packages
+gzip -9 Packages
+apt-ftparchive release ./ > ./Release
+
+
+
+
+############################################################################
+
+#################
+
+
+
+if [ "$1" = "-i" -o "$1" = "-a" ];
+then
+  /mnt/hda6/atualizar-icones
+fi
+
+
+# Backups...
+rm -f /mnt/hda6/knxsource/KNOPPIX/usr/local/bin/*~
+rm -f /mnt/hda6/knx-aux/bin/*~
+
+# Restaura configuração do fluxbox
+rm -f /mnt/hda6/knxsource/KNOPPIX/etc/X11/fluxbox/fluxbox-menu 
+cp -f /mnt/hda6/knx-aux/etc/X11/fluxbox/fluxbox-menu /mnt/hda6/knxsource/KNOPPIX/etc/X11/fluxbox/
+rm -f /mnt/hda6/knxsource/KNOPPIX/etc/skel/.fluxbox/menu
+cp -f /mnt/hda6/knx-aux/etc/X11/fluxbox/fluxbox-menu /mnt/hda6/knxsource/KNOPPIX/etc/skel/.fluxbox/menu
+
+
+# Mais limpeza...
+rm -f /mnt/hda6/knxsource/KNOPPIX/home/root/.bash_history
+rm -rf /mnt/hda6/knxsource/KNOPPIX/.rr_moved
+
+
+# Gera a lista de pacotes instalados no CD
+rm -f /mnt/hda6/knxmaster/pacotes.txt 
+echo 'Pacotes incluídos nesta versão do Kurumin:' >> /mnt/hda6/knxmaster/pacotes.txt 
+echo '' >> /mnt/hda6/knxmaster/pacotes.txt 
+chroot /mnt/hda6/knxsource/KNOPPIX/ dpkg -l >> /mnt/hda6/knxmaster/pacotes.txt 
+
+
+
+# Que pena, já acabou... :-)
+
+
+if [ "$1" = "-c" ]; then
+  # Gera o sortlist
+  echo "mksortlist"
+  chroot /mnt/hda6/knxsource/KNOPPIX/ /usr/local/bin/mksortlist
+  echo "mkisofs"
+  # + compressao
+  mkisofs -R -V "Kurumin" -U -sort /mnt/hda6/knxsource/KNOPPIX/etc/mksortlist/mkisofs.sort -no-split-symlink-components -no-split-symlink-fields -hide-rr-moved -cache-inodes -no-bak -pad /mnt/hda6/knxsource/KNOPPIX | /usr/bin/create_compressed_fs -b - 65536 > /mnt/hda6/knxmaster/KNOPPIX/KNOPPIX
+else
+  # Compressao normal
+  mkisofs -R -V "Kurumin" -U -sort /mnt/hda6/knxsource/KNOPPIX/etc/mksortlist/mkisofs.sort -no-split-symlink-components -no-split-symlink-fields -hide-rr-moved -cache-inodes -no-bak -pad /mnt/hda6/knxsource/KNOPPIX | /usr/bin/create_compressed_fs - 65536 > /mnt/hda6/knxmaster/KNOPPIX/KNOPPIX
+fi
+
+# / Resolv.conf
+#sed -i -e 's/^\#nameserver 200.175.89.139/nameserver 200.175.89.139/g' /mnt/hda6/knxsource/KNOPPIX/etc/resolv.conf
+#sed -i -e 's/^nameserver 200.205.125.58/\#nameserver 200.205.125.58/g' /mnt/hda6/knxsource/KNOPPIX/etc/resolv.conf
+
+
+cd /mnt/hda6/knxmaster
+
+
+# Kernel 2.6 usando o isolinux do Knoppix
+mkisofs -pad -l -r -J -v -V "Kurumin" -no-emul-boot -boot-load-size 4 -boot-info-table -b boot/isolinux/isolinux.bin -c boot/isolinux/boot.cat -hide-rr-moved -o /mnt/hda6/kurumin.iso /mnt/hda6/knxmaster 
+
+
+# Kernel 2.6 com grub do Prometeus
+##mkisofs -pad -l -r -J -v -V "Kurumin" -b boot/grub/iso9660_stage1_5 -c boot.cat -no-emul-boot -boot-load-size 4 -boot-info-table -hide -rr -moved -o /mnt/hda6/kurumin-2.6grub.iso /mnt/hda6/knxmaster
+
+# Antiga entrada, usando a imagem do disquete de boot
+####mkisofs -pad -l -r -J -v -V "Kurumin" -b KNOPPIX/boot.img -c KNOPPIX/boot.cat -hide-rr-moved -o /mnt/hda6/kurumin-cvs.iso /mnt/hda6/knxmaster
+
+
+# Atualiza o iso
+if [ "$1" = "-c" ]; then
+  arquivo="/mnt/hda6/kurumin-`cat /mnt/hda6/knxsource/KNOPPIX/etc/kurumin_version`.iso"
+  mv /mnt/hda6/kurumin.iso $arquivo
+  /mnt/hda6/atualizar-iso $arquivo
+fi
+
+echo " "; echo " "; echo " "
+echo "All clean master, it's a pleasure to serve you"
+echo " "
+echo "Não se esqueça de verificar:"
+echo " "
+echo "/mnt/hda6/knxsource/KNOPPIX/etc/kurumin_version"
+echo "/mnt/hda6/knx-aux/bin/k-checadata"
+echo " "
+echo " "; echo " "
+
+
+

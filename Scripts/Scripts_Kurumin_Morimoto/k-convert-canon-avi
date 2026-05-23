@@ -1,0 +1,17 @@
+#!/bin/sh
+# Converte os vídeos gerados pela camera canon SD20 
+# Depende do mencoder, mplayer e mjpegtools   
+# Por Carlos E. Morimoto
+
+nome=`echo $1 | cut -d "." -f 1`
+
+if [ -z "$1" ]; then
+echo "Você não especificou o arquivo a converter!" 
+fi
+
+lav2wav -I +p $1 | mp2enc -m -b 32 -o foo.mp2
+mencoder -fps 15 -ofps 24 -nosound -ovc copy $1 -o foo.avi
+lav2yuv +p foo.avi | yuvdenoise | yuvmedianfilter | mpeg2enc -B 35 -f 0 -q 5 -b 320 -a 1 -o foo.m1v
+mplex -V -r 360 foo.mp2 foo.m1v -o "$nome".mpg
+rm -f foo.mp2 foo.m1v foo.avi
+

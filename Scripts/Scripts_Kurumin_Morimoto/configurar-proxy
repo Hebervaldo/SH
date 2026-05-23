@@ -1,0 +1,223 @@
+#!/bin/sh
+# dica do Tiago Cruz
+# Script por Carlos E. Morimoto
+# Atualizado por Leonardo Crnkovic Santiago
+# Atualizado por Mipis Araujo (Spetsnaz)
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+$DIALOG --title "Instalar icones mágicos via proxy" \
+--backtitle "Instalar icones mágicos via proxy" \
+--radiolist "Este script configura seu sistema para instalar os ícones mágicos acessando via proxy.
+Isto é feito adicionando algumas linhas nos arquivos /etc/environment, /etc/apt/apt.conf, /etc/profile e /etc/wgetrc \n" 20 74 0 \
+"Configurar" "Configurar para instalar os icones mágicos via proxy" off \
+"Desativar" "Remover a configuração" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+
+if [ "$choice" = "Desativar" ];
+then
+
+kdialog --msgbox "Para desativar a configuração do proxy, você precisa remover as linhas referentes à configuração dele no final dos arquivos /etc/environment, /etc/profile ,/etc/apt/apt.conf e /etc/wgetrc. Isto fará com que o proxy seja desativado também em outros programas e no apt-get, revertendo todas as alterações feitas pelo script. "
+
+sudo kedit /etc/environment
+sudo kedit /etc/profile
+sudo kedit /etc/apt/apt.conf
+sudo kedit /etc/wgetrc
+
+exit 0
+
+fi
+
+
+if [ "$choice" = "Configurar" ];
+then
+
+
+$DIALOG --title "Instalar icones mágicos via proxy" \
+--backtitle "Instalar icones mágicos via proxy" \
+--ok-label "Continuar" --cancel-label "Sair" \
+--inputbox "Qual é o endereço IP do servidor proxy da sua rede? \n\n
+Ex: 192.168.0.1" 15 60 > /dev/null 2> /tmp/endereco_proxy1
+retval=$?
+
+endereco=`cat /tmp/endereco_proxy1`
+
+
+
+$DIALOG --title "Instalar icones mágicos via proxy" \
+--backtitle "Instalar icones mágicos via proxy" \
+--ok-label "Continuar" --cancel-label "Sair" \
+--inputbox "Qual é a porta TCP usada pelo seu proxy para o protocolo HTTP? Alguns proxys utilizam a porta 80,
+enquanto outros utilizam alguma porta específica, como por exemplo a 3128 usada pelo squid. \n\n
+Ex: 3128" 17 60 > /dev/null 2> /tmp/http_proxy1
+retval=$?
+
+portahttp1=`cat /tmp/http_proxy1`
+
+
+
+$DIALOG --title "Instalar icones mágicos via proxy" \
+--backtitle "Instalar icones mágicos via proxy" \
+--ok-label "Continuar" --cancel-label "Sair" \
+--inputbox "Qual é a porta TCP usada pelo seu proxy para o protocolo FTP? Alguns proxys utilizam a porta 21,
+enquanto outros utilizam alguma porta específica, como por exemplo a 3128 usada pelo squid.
+Verifique a configuração do servidor proxy em caso de dúvida. \n\n
+Ex: 3128" 19 60 > /dev/null 2> /tmp/ftp_proxy1
+retval=$?
+
+portaftp1=`cat /tmp/ftp_proxy1`
+
+
+
+
+
+
+$DIALOG --title "Instalar icones mágicos via proxy" \
+--backtitle "Instalar icones mágicos via proxy" \
+--ok-label "Sim" --cancel-label "Não" \
+--yesno "O proxy exige autenticação?\n\n" 15 60
+x1=$?
+if [ $x1 = 0 ] ;
+then
+
+
+$DIALOG --title "Instalar icones mágicos via proxy" \
+--backtitle "Instalar icones mágicos via proxy" \
+--ok-label "Continuar" --cancel-label "Sair" \
+--inputbox "Qual é o login?\n" 15 60 > /dev/null 2> /tmp/login1
+retval=$?
+login1=`cat /tmp/login1`
+
+$DIALOG --title "Instalar icones mágicos via proxy" \
+--backtitle "Instalar icones mágicos via proxy" \
+--ok-label "Continuar" --cancel-label "Sair" \
+--inputbox "Qual é a senha? (obs, a senha será vista na tela)\n" 15 60 > /dev/null 2> /tmp/senha1
+retval=$?
+senha1=`cat /tmp/senha1`
+
+
+echo " " >> /etc/environment
+echo '# adicionado pelo script de configuração de proxy:' >> /etc/environment
+echo " " >> /etc/environment
+echo 'http_proxy="http://'$login1':'$senha1'@'$endereco':'$portahttp1'"' >> /etc/environment
+echo 'ftp_proxy="http://'$login1':'$senha1'@'$endereco':'$portaftp1'"' >> /etc/environment
+echo " " >> /etc/environment
+echo 'Acquire {' >> /etc/environment
+echo 'HTTP::Proxy '$login1':'$senha1'@'$endereco':'$portahttp1';' >> /etc/environment
+echo 'FTP::Proxy '$login1':'$senha1'@'$endereco':'$portaftp1';' >> /etc/environment
+echo '};' >> /etc/environment
+echo 'alias wget="wget --proxy-user='$login1' --proxy-passwd='$senha1'"' >>/etc/environment
+echo " " >> /etc/environment
+
+
+# Modificado por Mipis Araujo (Spetsnaz)
+echo " " >> /etc/profile
+echo 'export http_proxy ftp_proxy' >> /etc/profile
+echo " " >> /etc/profile
+
+echo " " >> /etc/apt/apt.conf
+echo "Acquire{" >> /etc/apt/apt.conf
+echo 'HTTP::proxy' '"'http://$login1':'$senha1'@'$endereco:$portahttp1'"'';' >> /etc/apt/apt.conf
+echo 'FTP::proxy' '"'http://$login1':'$senha1'@'$endereco:$portaftp1'"'';' >> /etc/apt/apt.conf
+echo "}" >> /etc/apt/apt.conf
+
+
+# adicionado por Mipis Araujo (Spetsnaz)
+echo " " >> /etc/wgetrc
+echo '# adicionado pelo script de configuração de proxy:' >> /etc/wgetrc
+echo " " >> /etc/wgetrc
+echo 'http_proxy = http://'$login1':'$senha1'@'$endereco':'$portahttp1 >> /etc/wgetrc
+echo 'ftp_proxy = http://'$login1':'$senha1'@'$endereco':'$portaftp1 >> /etc/wgetrc
+echo 'use_proxy = on' >> /etc/wgetrc
+
+
+
+$DIALOG --backtitle "Instalar icones mágicos via proxy" \
+--title "Instalar icones mágicos via proxy" \
+--msgbox "Verifique agora se as linhas inseridas no seus arquivos de configuração estão corretas.\n
+Caso necessário, apague as linhas repetidas no final dos arquivos." 15 60
+
+kedit /etc/environment
+kedit /etc/apt/apt.conf
+kedit /etc/wgetrc
+exit 0
+
+fi
+
+
+
+
+echo " " >> /etc/environment
+echo '# adicionado pelo script de configuração de proxy:' >> /etc/environment
+echo " " >> /etc/environment
+echo 'http_proxy="http://'$endereco":"$portahttp1'"' >> /etc/environment
+echo 'ftp_proxy="http://'$endereco":"$portaftp1'"' >> /etc/environment
+echo " " >> /etc/environment
+echo 'Acquire {' >> /etc/environment
+echo 'HTTP::Proxy '$endereco":"$portahttp1';' >> /etc/environment
+echo 'FTP::Proxy '$endereco":"$portaftp1';' >> /etc/environment
+echo '};' >> /etc/environment
+echo 'alias wget="wget -Y on"' >> /etc/environment
+echo " " >> /etc/environment
+
+# dica do AndreCardoso
+echo " " >> /etc/profile
+echo 'export http_proxy ftp_proxy' >> /etc/profile
+echo " " >> /etc/profile
+
+echo "Acquire{" >> /etc/apt/apt.conf
+echo 'HTTP::proxy' '"'http://$endereco:$portahttp1'"'';' >> /etc/apt/apt.conf
+echo 'FTP::proxy' '"'http://$endereco:$portaftp1'"'';' >> /etc/apt/apt.conf
+echo "}" >> /etc/apt/apt.conf
+
+# adicionado por Mipis Araujo (Spetsnaz)
+echo " " >> /etc/wgetrc
+echo '# adicionado pelo script de configuração de proxy:' >> /etc/wgetrc
+echo " " >> /etc/wgetrc
+echo 'http_proxy = http://'$endereco':'$portahttp1 >> /etc/wgetrc
+echo 'ftp_proxy = http://'$endereco':'$portaftp1 >> /etc/wgetrc
+echo 'use_proxy = on' >> /etc/wgetrc
+
+$DIALOG --backtitle "Instalar icones mágicos via proxy" \
+--title "Instalar icones mágicos via proxy" \
+--msgbox "Verifique agora se as linhas inseridas no seu arquivo /etc/environment, /etc/apt/apt.conf e /etc/wgetrc estão corretas.\n
+Caso necessário, apague as linhas repetidas no final do arquivo." 15 60
+
+kedit /etc/environment
+kedit /etc/apt/apt.conf
+kedit /etc/wgetrc
+
+rm -f /tmp/endereco_proxy1
+rm -f /tmp/http_proxy1
+rm -f /tmp/ftp_proxy1
+rm -f /tmp/login1
+rm -f /tmp/senha1
+
+fi
+
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+exit 0 

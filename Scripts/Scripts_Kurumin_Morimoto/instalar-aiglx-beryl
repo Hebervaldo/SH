@@ -1,0 +1,394 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos, com suporte a internacionalização
+# Escrito por Carlos E. Morimoto
+# Modificado por Júlio C. B. Monqueiro
+# Traduzido para o &lang por &nome
+
+# Instalação do Beryl, feito por: Walter Filho (xmagnum@hotmail.com)
+
+
+# Sanity checks
+rm -f /tmp/instalar /tmp/remover; if [ -e /tmp/instalar ]; then sudoativo=`sudo whoami`
+if [ "$sudoativo" != "root" ]; then kdesu "rm -f /tmp/instalar"; else sudo rm -f /tmp/instalar; fi; fi
+
+# Internacionalização. Ao traduzir, descomente a linha referente a linguagem:
+case "$LANGUAGE" in
+#en*)
+#msg=""
+#;;
+#es)
+#msg=""
+#;;
+*)
+title="Utilitário de configuração do Aiglx & Beryl";
+msg="O Aiglx (Accelerated Indirect GLX) é um projeto densenvolvido pela X.Org Foundation e pela comunidade Fedora Core que consegue disponibilizar a aceleração das placas 3D para os programas do seu desktop apenas adicionando algumas pequenas extensões no Xorg tradicional. O Beryl é um gerenciador de Janela, assim como o Kwin, que adiciona diversos efeitos e funcionalidades a sua área de trabalho usando essa aceleração.\n\nOBS1: Você precisa ter os drivers 3D de sua placa funcionando. Placas NVIDIA precisam da versão 9629 ou superior do driver proprietário para que o Beryl funcione. Placas ATI e Intel devem funcionar com os drivers previamente instalados no Kurumin.\nOBS2: Os pacotes do Beryl foram compilados em i386 para o Kurumin por Walter Filho (xmagnum@hotmail.com)"
+msg2='Os pacotes do Beryl estão instalados! Agora você terá que testar e configurar o Aiglx e o Beryl. A interface gráfica será fechada e você irá para o modo texto. Logue-se como root e a segunda parte da instalação será iniciada.';
+msg3='Parece que o servidor X que você está usando não dispõe de renderização 3D direta. O Beryl precisa de acesso direto ao seu hardware 3D. Pode ser que você não tenha instalado/configurado devidamente os drivers 3D da sua placa de vídeo. Tem certeza que quer continuar?';
+msg4='Agora vamos fazer as modificações necessárias no Xorg para ativar o Aiglx e testar o Beryl! :D';
+gauge1="Fazendo backup do arquivo de configuração do X";
+gauge2="Alterando configuração do X";
+gauge3="Testando o Aiglx e o Beryl";
+msg5="Teste aqui os efeitos do Beryl!\nCubo: CTRL+ALT+Botão esquerdo do mouse\nWobbly: Mova esta janela!\n\nSe os efeitos estiverem funcionando, significa que o Aiglx e o Beryl foram corretamente instalados e configurados. Quando você apertar em OK (ou fechar esse diálogo), você irá ao modo texto e você deve responder sim caso os efeitos estejam funcionando corretamente."
+msg6="Você conseguiu ver a mensagem no modo gráfico e testou os efeitos?\n\nUm diálogo no modo gráfico deveria ter aparecido. Se isso não aconteceu, significa que há alguma coisa errada com o Aiglx ou com o Beryl (possivelmente o arquivo de configuração) e não é seguro continuar. Clique em \"não\" para abortar o utilitário e restaurar o backup feito do arquivo de configuração do X. Clique em \"sim\" caso você tenha visto a mensagem, assim continuaremos com o utilitário.";
+msg7="Backup restaurado! Você voltará ao modo gráfico agora ...";
+msg8="O Aiglx e o Beryl estão configurados e , provavelmente :P, funcionando. Agora você deve voltar ao modo gráfico e entrar no Beryl por ele. O KDM será iniciado agora. Quando você voltar para o KDM, feche a sessão, entre na tela de login, clique em Menu -> Tipo de Sessão -> BerylKDE. Pronto! O Beryl será carregado toda vez que você iniciar. Para mudar esta configuração, você deverá repetir o processo apenas selecionando KDE em vez de BerylKDE.\n\nFaça bom proveito do Beryl! :D";
+;;
+esac
+
+# Detectando se estamos no modo texto
+case "`tty`" in
+  /dev/tty[1-8])
+    MODE=text
+    ;;
+  /dev/pts/*|/dev/ttyp*)
+    MODE=x
+    ;;
+  *)
+    MODE=text
+    ;;
+esac
+
+# Ers
+ers="[[:space:]]\+";
+exs="[[:space:]]*";
+
+# Verifica se existe uma linha contendo ...
+match() {
+check=`cat "$1" | grep "$2"`;
+if [ "$check" == "" ]; then
+	return 1;
+fi
+return 0;
+}
+
+# Retorna o inverso da anterior
+imatch() {
+if match "$1" "$2"; then
+	return 1;
+fi
+return 0;
+}
+
+# Substitui uma expressão em um arquivo
+replace() {
+	file="$1";
+	cat "$file" | sed "s/$2/$3/g" > "$file"
+}
+
+# Adiciona configurações no xorg.conf
+xorg_conf() {
+
+	# Screen
+	if imatch /etc/X11/xorg.conf "^$exs""Option$ers\"AddARGBGLXVisuals\"$ers\"true\""; then
+		replace /etc/X11/xorg.conf "^\($exs\)\(Section$ers\"Screen\".*\)$" "\1\2\n\1 Option \"AddARGBGLXVisuals\" \"true\""
+	fi
+
+	# Device
+	if imatch /etc/X11/xorg.conf "^$exs""Option$ers\"XAANoOffscreenPixmaps\""; then
+		replace /etc/X11/xorg.conf "^\($exs\)\(Section$ers\"Device\".*\)$" "\1\2\n\1 Option \"XAANoOffscreenPixmaps\""
+	fi
+	if imatch /etc/X11/xorg.conf "^$exs""Option$ers\"AllowGLXWithComposite\"$ers\"true\""; then
+		replace /etc/X11/xorg.conf "^\($exs\)\(Section$ers\"Device\".*\)$" "\1\2\n\1 Option \"AllowGLXWithComposite\" \"true\""
+	fi
+	if imatch /etc/X11/xorg.conf "^$exs""Option$ers\"RenderAccel\"$ers\"true\""; then
+		replace /etc/X11/xorg.conf "^\($exs\)\(Section$ers\"Device\".*\)$" "\1\2\n\1 Option \"RenderAccel\" \"true\""
+	fi
+	if match /etc/X11/xorg.conf "^$exs""Option$ers\"sw_cursor\""; then
+		replace /etc/X11/xorg.conf "^\($exs\)\(""Option$ers\"sw_cursor\".*\)$" "\1#\2";
+	fi
+
+	# Extensions
+	if imatch /etc/X11/xorg.conf "^$exs""Option$ers\"Composite\"$ers\"Enable\""; then
+		if imatch /etc/X11/xorg.conf "^$exs""Section$ers\"Extensions\""; then
+			echo 'Section "Extensions"
+   Option "Composite" "Enable"
+EndSection' >> /etc/X11/xorg.conf;
+		else
+			replace /etc/X11/xorg.conf "^\($exs\)\(Section$ers\"Extensions\".*\)$" "\1\2\n\1 Option \"Composite\" \"Enable\""
+		fi
+	fi
+
+}
+
+# Se estivermos no modo texto, estamos na segunda parte da instalação :D
+echo "$MODE";
+if [ "$MODE" == "text" ]; then
+
+	# Restaurando backup do bash_profile do usuário root
+	rm -f /root/.bash_profile;
+	mv /root/.bash_profile.old /root/.bash_profile;
+
+	# Sufixo temporário
+	suffix=`date +"%d%m%Y%H%M%S"`;
+
+	# Definindo intervalo de espera
+	waitint="1.5";
+
+	# Primeido diálogo
+	dialog --backtitle "$title" --msgbox "$msg4" 0 0;
+
+	# Criando progressbar
+	{
+
+		# Fazendo backup do xorg.conf
+		cp -a --reply=yes /etc/X11/xorg.conf /etc/X11/xorg.conf.original.$suffix > /dev/null 2> /dev/null
+
+		# Avisando ...
+		sleep "$waitint";
+		echo "XXX";
+		echo "$gauge2";
+		echo "XXX";
+		echo "20";
+
+		xorg_conf;
+
+		# Avisando ...
+		sleep "$waitint";
+		echo "XXX";
+		echo "$gauge3";
+		echo "XXX";
+		echo "60";
+		sleep "$waitint";
+
+		# Iniciando o servidor X
+		Xorg -dpi 75 -nolisten tcp :7 > /dev/null 2> /dev/null &
+		pid="$!";
+
+		# Esperando ...
+		sleep 3;
+
+		# Iniciando o Beryl e o diálogo
+		DISPLAY=:7 loadberyl > /dev/null 2> /dev/null
+		DISPLAY=:7 kdialog --msgbox "$msg5" > /dev/null 2> /dev/null
+
+		# Matando o X
+		sleep 1;
+		kill $pid;
+
+	} | dialog --backtitle "$title" --gauge "$gauge1" 6 70
+
+	# Verificando o teste
+	dialog --backtitle "$title" --yesno "$msg6" 13 70
+
+	# Restaurando backup 
+	if [ "$?" == "1" ]; then
+		rm -rf /etc/X11/xorg.conf;
+		mv /etc/X11/xorg.conf.original.$suffix /etc/X11/xorg.conf;
+		dialog --backtitle "$title" --msgbox "$msg7" 0 0;
+		service kdm start;
+		exit 1;
+	fi
+
+
+# Alterações feitas nas configs do KDE (Morimoto)
+loguser=`cat /tmp/logeduser`
+[ -z "$loguser" ] && loguser="kurumin" 
+# Desabilita sombra de menus:
+sed -i -e "s/MenuDropShadow=true/MenuDropShadow=false/g" /home/$loguser/.qt/kstylerc
+# Deixa o beryl como WM padrão:
+echo '[Desktop]
+Session=berylkde
+' > /home/$loguser/.dmrc
+# Troca o comando dentro do ícone:
+sed -i -e 's/Exec=beryl-settings/Exec=xterm -e "LANG="en"; LC_ALL=""; beryl-settings"/g' /usr/share/applications/beryl-settings.desktop
+
+
+	# A instalação terminou
+	dialog --backtitle "$title" --msgbox "$msg8" 13 70;
+	service kdm start;
+	exit 0;
+
+fi
+
+echo "ok"
+
+# INSTALAR
+echo 'if [ "$DESKTOP_SESSION" != "xglkde" ]; then
+	if [ "`glxinfo | grep direct`" != "direct rendering: Yes" ]; then
+		kdialog --yesno "'$msg3'"
+		if [ "$?" == "1" ]; then
+			exit 0;
+		fi
+	fi
+fi
+
+if [ "`cat /etc/apt/sources.list | grep "^deb http://xmagnum.pedroaxl.com/repository/ ./"`" == "" ]; then
+	echo "deb http://xmagnum.pedroaxl.com/repository/ ./" >> /etc/apt/sources.list;
+fi
+
+# Desativa temporariamente a checagem de chaves do apt:
+chmod 666 /etc/apt/apt.conf
+sed -i -e "s/APT::Get::AllowUnauthenticated 0 ;/APT::Get::AllowUnauthenticated 1 ;/g" /etc/apt/apt.conf
+chmod 644 /etc/apt/apt.conf
+
+# Instala
+apt-get update;
+apt-get install beryl-kde;
+
+# Reativa a checagem do apt:
+chmod 666 /etc/apt/apt.conf
+sed -i -e "s/APT::Get::AllowUnauthenticated 1 ;/APT::Get::AllowUnauthenticated 0 ;/g" /etc/apt/apt.conf
+chmod 644 /etc/apt/apt.conf
+
+kdialog --msgbox "'$msg2'";
+[ -e "/root/.bash_profile.old" ] || mv /root/.bash_profile /root/.bash_profile.old &>/dev/null
+ln -s /usr/local/bin/instalar-aiglx-beryl /root/.bash_profile;
+/etc/init.d/kdm stop' > /tmp/instalar; chmod 700 /tmp/instalar
+
+
+# --- ABRIR ---
+abrir(){
+
+echo "";
+
+}
+
+
+# REMOVER
+echo '#!/bin/sh
+killall synaptic apt-get adept dpkg; apt-get -f install; dpkg --configure -a; clear
+
+# --- Comandos para remover: ---
+
+apt-get remove emerald beryl beryl-core;
+
+# ------------ fim --------------
+sleep 5' > /tmp/remover; chmod 700 /tmp/remover
+
+
+# Dimensões da janela:
+
+altura=30
+largura=70
+
+
+
+# ---------------------------------------------------------------
+
+# Parte estática
+
+instalar(){
+  sudoativo=`sudo whoami`
+  if [ "$sudoativo" != "root" ]; then
+    kdesu "xterm -e /tmp/instalar"
+    rm -f /tmp/instalar
+  else
+    sudo /tmp/instalar
+    rm -f /tmp/instalar
+  fi
+}
+
+remover(){
+  sudoativo=`sudo whoami`
+  if [ "$sudoativo" != "root" ]; then
+    kdesu "xterm -e /tmp/remover"
+    rm -f /tmp/remover
+  else
+    sudo /tmp/remover
+    rm -f /tmp/remover
+  fi
+}
+
+
+# Opções de linha de comando:
+
+if [ "$1" = "-i" ]; then
+  instalar
+if [ $x = 0 ] ; then
+abrir
+fi
+  exit 0
+fi
+
+if [ "$1" = "-r" ]; then
+  remover
+  exit 0
+fi
+
+if [ "$1" = "-o" ]; then
+  abrir
+  exit 0
+fi
+
+# Mais internacionalização
+case "$LANGUAGE" in
+en*)
+msg1="Click to install the application"
+msg2="Remove, if previosly installed"
+msg3="Open the program, after installed"
+msg4="Exit, do nothing"
+;;
+es)
+msg1="Hace un clic para instalar o atualizar el programa"
+msg2="Borrar el programa si ya instalado"
+msg3="Abrir el programa después de instalado"
+msg4="Salir sin hacer nada"
+;;
+*)
+msg1="Clique para instalar ou atualizar o programa"
+msg2="Remover o programa caso já instalado"
+msg3="Marque esta opção para rodar o programa já instalado"
+msg4="Sair sem fazer nada"
+;;
+esac
+
+
+case "$LANGUAGE" in
+en*)
+msg01="Install"
+msg02="Remove"
+msg03="Open"
+msg04="Exit"
+;;
+es)
+msg01="Instalar"
+msg02="Borrar"
+msg03="Abrir"
+msg04="Salir"
+;;
+*)
+msg01="Instalar"
+msg02="Remover"
+msg03="Abrir"
+msg04="Sair"
+;;
+esac
+
+# Execução normal do script:
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+$DIALOG --title "Ícones mágicos" \
+--radiolist "\n$msg\n" $altura $largura 0 \
+"$msg01" "$msg1" off \
+"$msg02" "$msg2" off \
+"$msg04" "$msg4" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ]; then exit 0; fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+if [ "$choice" = "$msg01" ]; then
+  instalar
+  abrir
+fi
+
+if [ "$choice" = "$msg02" ]; then
+  remover
+fi
+
+if [ "$choice" = "$msg03" ]; then
+  abrir
+fi
+ 
+if [ "$choice" = "$msg04" ]; then
+  exit 0
+fi
+
+
+exit 0
+

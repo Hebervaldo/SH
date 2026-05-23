@@ -1,0 +1,107 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos - Multifuncionais HP
+# Escrito por Eng. Carlos Vitoriano
+# versão alpha 0.2
+# 27/03/2006
+
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+
+$DIALOG --title "Multifuncionais HP" \
+--backtitle " Instalação dos Drives HPLIP ou HPOJ" \
+--radiolist "HPLIP (HP Linux Imaging and Printing - http://hpinkjet.sourceforge.net ) é um suporte simples mas completo para a conectividade das impressoras multifuncionais HP com os usuários Linux. As características deste suporte incluem um toolbox com status e funções de manutenção, digitalização (scanner), suporte ao CUPS (drives HPIJS), e além de baixar imagens de uma câmera digital / Photo card.\nO HPIJS inclue suporte a  300 modelos de impressoras HP incluindo Deskjet, Business Inkjet, Photosmart, Business Inkjet, PSC, Officejet, Mono/Color LaserJet, and LaserJet Multifunction Peripheral (MFP).
+\n------
+\nO HPOJ ( HP OfficeJet Linux driver - http://hpoj.sourceforge.net )\nComo segunda opção é um driver antigo que serve para scanners da HP conectadas por porta paralela e modelos USB antigos. Porém impressoras multifuncionais não suportadas pelo HPLIP são bem suportadas pelo HPOJ (scanner) + HPIJS (impressora), mas sem nenhum toolbox.\nDurante a instalação do HPOJ, será questionado detalhes do scanner\nO HPLIP e o HPOJ são mutuamente exclusivos, isto é, somente um deles pode controlar um dispositivo.\n\nCréditos:\nEng. Carlos Vitoriano" 34 100 0 \
+"HPLIP" "Instalar o HPLIP (Recomendado)" off \
+"HPOJ" "Instalar o HPOJ + HPIJS (Se sua multifuncional não for suportada pelo HPLIP)" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "HPLIP" ];
+then
+
+   xterm -e sudo apt-get install hplip
+   xterm -e sudo /etc/init.d/hplip restart
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "HPOJ" ];
+then
+
+   xterm -e sudo apt-get install hpoj
+   xterm -e sudo apt-get install hpijs
+
+fi
+
+variavel="valor"
+while [ $variavel = "valor" ]; do
+
+$DIALOG --title "Multifuncionais HP" \
+--backtitle " Instalação dos Drives HPLIP ou HPOJ" \
+--radiolist "Agora acessem o 'LinuxPrinting.org Printer Database' e faça o download do arquivo ppd referente à sua impressora.\n***Importante***\nA impressora deve estar 'LIGADA' e 'PLUGADA' no Micro" 20 100 0 \
+"PPD" "Acessar o site LinuxPrinting.org" off \
+"Configurar" "Configurar impressora com o drive do site LinuxPrinting.org" off \
+"Testar" "Verificar se o Xsane identifica o scanner" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  variavel="sim"
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+if [ "$choice" = "Sair" ];
+then
+
+   variavel="sim"
+
+fi
+
+if [ "$choice" = "PPD" ];
+then
+
+   firefox http://linuxprinting.org/printer_list.cgi?make=HP
+
+fi
+
+if [ "$choice" = "Configurar" ];
+then
+
+   sudo printconf
+   kaddprinterwizard & configurar-impressora-instrucoes
+   
+
+fi
+
+if [ "$choice" = "Testar" ];
+then
+
+   xsane   
+
+fi
+
+done 
+

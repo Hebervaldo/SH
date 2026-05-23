@@ -1,0 +1,125 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo killall synaptic apt-get dpkg
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar Compilador Fortran " \
+--radiolist "Este script instala os compiladores necessários para programas desenvolvidos em Fortran. São instalados o 
+g77, lapack, lapack-dev e atlas2\n\n
+" 20 70 0 \
+"Instalar" "Instalar e abrir o programa" off \
+"Remover" "Remover o programa depois de instalado" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Instalar" ];
+then
+
+sudo apt-get -f install
+sudo dpkg --configure -a
+
+sudo apt-get install libc6-dev
+sudo apt-get install g77
+sudo apt-get install lapack
+sudo apt-get install lapack-dev
+
+clear
+echo " "
+echo "O Atlas 2 oferece várias opções de otimizações para processadores específicos. "
+echo "Digite uma das opções abaixo ou pressione Enter para instalar a versão vanilla, "
+echo "sem otimizações"
+echo " "
+echo "atlas2-sse (otimização para processadores Pentium 3 e Celeron)"
+echo "atlas2-sse2 (otimização para processadores Pentium 4)"
+echo "atlas2-3dnow (otimização para processadores K6, Athlon e Duron)"
+echo " "
+echo "Qual você prefere? (atlas2-sse, atlas2-sse2 ou atlas2-3dnow)"
+read escolha
+
+if [ "$escolha" = "atlas2-sse" ];
+then
+
+  sudo apt-get install atlas2-sse
+  sudo apt-get install atlas2-sse-dev
+
+elif [ "$escolha" = "atlas2-sse2" ]; then
+
+  sudo apt-get install atlas2-sse2
+  sudo apt-get install atlas2-sse2-dev
+
+elif [ "$escolha" = "atlas2-3dnow" ]; then
+
+  sudo apt-get install atlas2-3dnow
+  sudo apt-get install atlas2-3dnow-dev
+
+else 
+
+  sudo apt-get install atlas2-base
+  sudo apt-get install atlas2-base-dev
+
+fi
+
+sleep 8
+
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+  sudo apt-get remove g77
+  sudo apt-get remove lapack
+  sudo apt-get remove lapack-dev
+  sudo apt-get remove atlas2-sse
+  sudo apt-get remove atlas2-sse-dev
+  sudo apt-get remove atlas2-sse2
+  sudo apt-get remove atlas2-sse2-dev
+  sudo apt-get remove atlas2-3dnow
+  sudo apt-get remove atlas2-3dnow-dev
+  sudo apt-get remove atlas2-base
+  sudo apt-get remove atlas2-base-dev
+
+
+sleep 5
+
+
+fi
+
+# -----------------------------------
+
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+
+exit 0
+
+
+

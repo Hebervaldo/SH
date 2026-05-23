@@ -1,0 +1,77 @@
+background yes
+font Zekton:size=7
+xftfont Zekton:size=7
+use_xft yes
+xftalpha 0.1
+update_interval 1.0
+total_run_times 0
+own_window yes
+own_window_type desktop
+own_window_transparent yes
+own_window_hints undecorated,below,sticky,skip_taskbar,skip_pager
+double_buffer yes
+draw_shades no
+draw_outline no
+draw_borders no
+draw_graph_borders yes
+minimum_size 350 5
+maximum_width 350
+default_color d7d7d7
+color1 white
+color2 white
+color3 black
+color4 8080ff
+color5 80ff80
+color6 ff8080
+color7 80ffff
+color8 ff80ff
+color9 ffff80
+default_shade_color black
+default_outline_color black
+alignment top_right
+gap_x 10
+gap_y 15
+no_buffers yes
+cpu_avg_samples 2
+override_utf8_locale yes
+uppercase no # set to yes if you want all text to be in uppercase
+use_spacer no
+
+TEXT
+
+${color 0000ff}SYSTEM ${hr 1 }${color}
+
+CPU - core Médio:  ${freq cpu0}MHz $alignc Temperatura: ${acpitemp cpu0} $alignr${cpu cpu0}% $color1${cpubar cpu0 5,85 4}$color
+$color2${cpugraph cpu0 000000 ffffff}$color
+CPU - core 1:  ${freq cpu1}MHz $alignc Temperatura: ${acpitemp cpu1} $alignr${cpu cpu1}% $color4${cpubar cpu1 5,85 4}$color
+$color2${cpugraph cpu1 000000 8080ff}$color
+CPU - core 2:  ${freq cpu2}MHz $alignc Temperatura: ${acpitemp cpu2} $alignr${cpu cpu2}% $color4${cpubar cpu2 5,85 4}$color
+$color2${cpugraph cpu2 8080ff 000000}$color
+CPU - core 3:  ${freq cpu3}MHz $alignc Temperatura: ${acpitemp cpu3} $alignr${cpu cpu3}% $color5${cpubar cpu3 5,85 4}$color
+$color2${cpugraph cpu3 000000 80ff80}$color
+CPU - core 4:  ${freq cpu4}MHz $alignc Temperatura: ${acpitemp cpu4} $alignr${cpu cpu4}% $color5${cpubar cpu4 5,85 4}$color
+$color2${cpugraph cpu4 80ff80 000000}$color
+CPU - core 5:  ${freq cpu5}MHz $alignc Temperatura: ${acpitemp cpu5} $alignr${cpu cpu5}% $color6${cpubar cpu5 5,85 4}$color
+$color2${cpugraph cpu5 000000 ff8080}$color
+CPU - core 6:  ${freq cpu6}MHz $alignc Temperatura: ${acpitemp cpu6} $alignr${cpu cpu6}% $color6${cpubar cpu6 5,85 4}$color
+$color2${cpugraph cpu6 ff8080 000000}$color
+CPU - core 7:  ${freq cpu7}MHz $alignc Temperatura: ${acpitemp cpu7} $alignr${cpu cpu7}% $color7${cpubar cpu7 5,85 4}$color
+$color2${cpugraph cpu7 000000 80ffff}$color
+CPU - core 8:  ${freq cpu8}MHz $alignc Temperatura: ${acpitemp cpu8} $alignr${cpu cpu8}% $color7${cpubar cpu8 5,85 4}$color
+$color2${cpugraph cpu8 80ffff 000000}$color
+CPU - core 9:  ${freq cpu9}MHz $alignc Temperatura: ${acpitemp cpu9} $alignr${cpu cpu9}% $color8${cpubar cpu9 5,85 4}$color
+$color2${cpugraph cpu9 000000 ff80ff}$color
+CPU - core 10:  ${freq cpu10}MHz $alignc Temperatura: ${acpitemp cpu10} $alignr${cpu cpu10}% $color8${cpubar cpu10 5,85 4}$color
+$color2${cpugraph cpu10 ff80ff 000000}$color
+CPU - core 11:  ${freq cpu11}MHz $alignc Temperatura: ${acpitemp cpu11} $alignr${cpu cpu11}% $color9${cpubar cpu11 5,85 4}$color
+$color2${cpugraph cpu11 000000 ffff80}$color
+CPU - core 12:  ${freq cpu12}MHz $alignc Temperatura: ${acpitemp cpu12} $alignr${cpu cpu12}% $color9${cpubar cpu12 5,85 4}$color
+$color2${cpugraph cpu12 ffff80 000000}$color
+CPU - core 13:  ${freq cpu13}MHz $alignc Temperatura: ${acpitemp cpu13} $alignr${cpu cpu13}% $color3${cpubar cpu13 5,85 4}$color
+$color2${cpugraph cpu13 000000 808080}$color
+CPU - core 14:  ${freq cpu14}MHz $alignc Temperatura: ${acpitemp cpu14} $alignr${cpu cpu14}% $color3${cpubar cpu14 5,85 4}$color
+$color2${cpugraph cpu14 808080 000000}$color
+CPU - core 15:  ${freq cpu15}MHz $alignc Temperatura: ${acpitemp cpu15} $alignr${cpu cpu15}% $color1${cpubar cpu15 5,85 4}$color
+$color2${cpugraph cpu15 808080 ffffff}$color
+CPU - core 16:  ${freq cpu16}MHz $alignc Temperatura: ${acpitemp cpu16} $alignr${cpu cpu16}% $color1${cpubar cpu16 5,85 4}$color
+$color2${cpugraph cpu16 ffffff 808080}$color

@@ -1,0 +1,176 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+# dica do Stephen
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+
+
+$DIALOG --title "Ativar Pendrive USB" \
+--backtitle " Ativar Pendrive USB" \
+--radiolist "Este script permite acessar um memory key plugada numa das portas USB do micro. Ao ativar o suporte você poderá ler, 
+gravar e deletar arquivos armazenados. O script também funciona com leitores de cartões de memória flash e outros dispositivos que utilizam o 
+protocolo USB Storage. Eu por exemplo uso para acessar os arquivos gravados no cartão de memória do meu Palm.\n" 22 70 0 \
+"Acessar" "Clique para ativar e acessar o memory key" off \
+"Remover" "Desativar o memory key para removê-la com segurança" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Acessar" ];
+then
+
+sudo mount -t usbdevfs usbdevfs /proc/bus/usb
+
+# sudo service hotplug restart
+
+sudo modprobe usbcore 
+sudo modprobe usb-ohci  
+sudo modprobe usb-uhci 
+sudo modprobe usb-storage
+sudo modprobe sg
+clear
+ 
+sudo mkdir /mnt/pendrive
+sudo mount -t vfat -o sync -o umask=0000 -o noatime /dev/sda1 /mnt/pendrive 
+
+# Esta linha monta caso o pendrive esteja formatado em outro sistema de arquivos:
+sudo mount -o sync /dev/sda1 /mnt/pendrive
+
+
+verificador=`mount | grep /dev/sda1 | grep vfat`
+
+if [ -z "$verificador" ];
+then
+
+# Alguns pendrives e leitores de cartões podem ser detectados pelo hotplug 
+# como sdb, sdc ou sdd. Caso o sda não exista, o script testa os outros:
+
+sudo mount -t vfat -o sync -o umask=0000 -o noatime /dev/sdb1 /mnt/pendrive 
+sudo mount -o sync /dev/sdb1 /mnt/pendrive
+
+sudo mount -t vfat -o sync -o umask=0000 -o noatime /dev/sdc1 /mnt/pendrive 
+sudo mount -o sync /dev/sdc1 /mnt/pendrive
+
+sudo mount -t vfat -o sync -o umask=0000 -o noatime /dev/sdd1 /mnt/pendrive 
+sudo mount -o sync /dev/sdd1 /mnt/pendrive
+
+fi
+
+
+
+
+clear 
+
+konqueror /mnt/pendrive
+clear
+
+rm -f /home/$USER/Desktop/Acessar\ Pendrive.desktop
+
+echo '[Desktop Entry]' >> /home/$USER/Desktop/Acessar\ Pendrive.desktop
+echo 'Comment=' >> /home/$USER/Desktop/Acessar\ Pendrive.desktop
+echo 'Comment[pt_BR]=' >> /home/$USER/Desktop/Acessar\ Pendrive.desktop
+echo 'Exec=xterm -e /usr/local/bin/ativar-pendrive' >> /home/$USER/Desktop/Acessar\ Pendrive.desktop
+echo 'GenericName=' >> /home/$USER/Desktop/Acessar\ Pendrive.desktop
+echo 'GenericName[pt_BR]=' >> /home/$USER/Desktop/Acessar\ Pendrive.desktop
+echo 'Hidden=false' >> /home/$USER/Desktop/Acessar\ Pendrive.desktop
+echo 'Icon=usbpendrive_unmount' >> /home/$USER/Desktop/Acessar\ Pendrive.desktop
+echo 'MimeType=' >> /home/$USER/Desktop/Acessar\ Pendrive.desktop
+echo 'Name=Acessar Pendrive' >> /home/$USER/Desktop/Acessar\ Pendrive.desktop
+echo 'Name[pt_BR]=Acessar Pendrive' >> /home/$USER/Desktop/Acessar\ Pendrive.desktop
+echo 'NoDisplay=false' >> /home/$USER/Desktop/Acessar\ Pendrive.desktop
+echo 'Path=' >> /home/$USER/Desktop/Acessar\ Pendrive.desktop
+echo 'ServiceTypes=' >> /home/$USER/Desktop/Acessar\ Pendrive.desktop
+echo 'StartupNotify=true' >> /home/$USER/Desktop/Acessar\ Pendrive.desktop
+echo 'SwallowExec=' >> /home/$USER/Desktop/Acessar\ Pendrive.desktop
+echo 'SwallowTitle=' >> /home/$USER/Desktop/Acessar\ Pendrive.desktop
+echo 'Terminal=false' >> /home/$USER/Desktop/Acessar\ Pendrive.desktop
+echo 'TerminalOptions=' >> /home/$USER/Desktop/Acessar\ Pendrive.desktop
+echo 'Type=Application' >> /home/$USER/Desktop/Acessar\ Pendrive.desktop
+echo 'X-DCOP-ServiceType=' >> /home/$USER/Desktop/Acessar\ Pendrive.desktop
+echo 'X-KDE-SubstituteUID=false' >> /home/$USER/Desktop/Acessar\ Pendrive.desktop
+echo 'X-KDE-Username=' >> /home/$USER/Desktop/Acessar\ Pendrive.desktop
+echo ' ' >> /home/$USER/Desktop/Acessar\ Pendrive.desktop
+
+BT="Ativar Pendrive"
+T1="Ativar Pendrive"
+M1="Você gostaria de desativar o Pendrive para poder removê-lo com segurança? Responda que não caso você pretenda mantê-lo ativo para 
+copiar mais arquivos e desativá-lo depois"
+$DIALOG --title "$T1" --yesno "$M1" 16 60
+x=$?
+if [ $x = 0 ] ; then
+
+
+sudo umount /mnt/pendrive
+clear 
+
+#sudo modprobe -r usb-ohci  
+#sudo modprobe -r usb-storage
+#sudo modprobe -r sg
+
+echo '               .-"..-.  _ '
+echo '             ..       `( \'
+echo '           @/            .)   ,--,__,-"'
+echo '           /        /      \ /     /   _/'
+echo '         __|           ,   |/         /'
+echo '       .~  `\   / \ ,  |   /'
+echo '     .~      `\    `  /  _/   _/'
+echo '   .~          `\  ~~`__/    /'
+echo '   ~             `--./'
+echo '                /   /    /'
+echo '               /  /.    /'
+
+
+echo " "
+echo "Seu Pendrive pode ser removido com segurança."
+echo " "
+ 
+sleep 5
+
+fi
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+sudo umount /mnt/usb_key
+
+#sudo modprobe -r usb-ohci  
+#sudo modprobe -r usb-storage
+#sudo modprobe -r sg
+
+echo " "
+echo "Seu memory key pode ser removido com segurança."
+echo " "
+ 
+sleep 5
+
+exit 0
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+
+exit 0
+

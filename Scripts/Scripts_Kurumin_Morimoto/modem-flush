@@ -1,0 +1,51 @@
+#!/bin/sh
+#
+# Modem-Flush, descarrega todos módulos de softmodems antes de carregar um novo.
+# Carlos E. Morimoto
+
+[ "`id -u`" != "0" ] && exec sudo "$0" "$@"
+
+if [ "$1" = "-d" ];
+then
+  rm -f /dev/modem
+  rm -f /etc/rc5.d/S98kurumin-modem
+  rm -f /etc/init.d/kurumin-modem
+  rm -f /etc/udev/rules.d/pctel.rules
+fi 
+
+modprobe -r 8250_pci 2> /dev/null
+modprobe -r slamr 2> /dev/null
+modprobe -r slusb 2> /dev/null
+modprobe -r ungrab-winmodem 2> /dev/null
+modprobe -r Intel537 2> /dev/null
+modprobe -r Intel537tiger 2> /dev/null
+modprobe -r Intel536 2> /dev/null
+modprobe -r lt_serial 2> /dev/null
+modprobe -r lt_modem 2> /dev/null
+modprobe -r hsfali 2> /dev/null
+modprobe -r hsfbasic 2> /dev/null
+modprobe -r hsfengine 2> /dev/null
+modprobe -r hsfich 2> /dev/null
+modprobe -r hsfosspec 2> /dev/null
+modprobe -r hsfserial 2> /dev/null
+modprobe -r hsfvia 2> /dev/null
+modprobe -r hsfyukon 2> /dev/null
+modprobe -r pctel 2> /dev/null
+modprobe -r pctel_hw 2> /dev/null
+modprobe -r linmodem 2> /dev/null
+modprobe -r martian_dev 2> /dev/null
+
+killall slmodemd 2> /dev/null
+/etc/init.d/sl-modem-daemon stop 2> /dev/null
+chkconfig sl-modem-daemon off 2> /dev/null
+modprobe -r slamr 2> /dev/null
+modprobe -r snd-intel8x0m 2> /dev/null
+modprobe -r snd-atiixp-modem 2> /dev/null
+modprobe -r snd-via82xx-modem 2> /dev/null
+
+
+clear 
+
+
+
+

@@ -1,0 +1,35 @@
+#!/bin/sh
+
+if [ -z "$1" -o "$1" = "--help" ]; then
+echo '
+* Instruções de uso:
+
+Especifique a imagem a redimensionar, o tamanho horizontal e 
+(opcionalmente) a extensao para a qual ela será convertida e 
+a qualidade, como em:
+
+converter foto.png 600 jpg 90
+
+Deixando de especificar a extensão/qualidade, a imagem mantém 
+sua extensão original. Especificar a qualidade só é valido ao 
+converter para JPG.
+
+'
+exit 0
+fi
+
+echo "Redimensionando $1 para $2 pixels"
+echo "Backup da imagem original salvo em: $1.original"
+
+cp $1 $1.original
+
+if [ -n "$3" ]; then
+  new=`echo $1 | rev | cut -c 5- | rev`
+  if [ -z "$4" ]; then quali="90"; else quali="$4"; fi
+  convert $1 -resize $2 -quality $quali $new.$3
+else
+  convert $1 -resize $2 $1-out
+  echo "convert $1 -resize $2 $1-out"
+fi
+
+echo "Ok!"

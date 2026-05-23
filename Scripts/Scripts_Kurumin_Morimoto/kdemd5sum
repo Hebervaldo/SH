@@ -1,0 +1,10 @@
+#!/bin/bash
+# 
+# konqueror servicemenus
+# script para verificar o md5sum de qualquer arquivo
+# GNU/Linux Kurumin
+#
+MD5TMP=`md5sum "$1"`
+MD5=`echo $MD5TMP | awk '{print $1}'`
+dcop klipper klipper setClipboardContents "$MD5"
+kdialog --title "MD5sum" --caption "MD5sum" --msgbox "MD5sum de $1: \n $MD5" 0 0 

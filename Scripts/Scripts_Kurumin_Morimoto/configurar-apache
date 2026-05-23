@@ -1,0 +1,419 @@
+#!/bin/sh
+# Instalar e configurar Apache - por Carlos E. Morimoto
+
+kmdr-executor /etc/Painel/apache.kmdr
+exit 0
+
+
+# O resto é o script antigo
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+# Loop:
+continuar=0
+parar=1000
+while [ "$continuar" -lt "$parar" ]
+do
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+$DIALOG --icon "/usr/share/icons/ftp.xpm"\
+                  --title "Apache" \
+                  --left \
+                  --screen-center\
+                  --backtitle "Administrar o servidor Apache" \
+                  --radiolist "Este script ajuda-o a gerenciar o servidor Apache.\n
+Marque uma opção abaixo e clique em OK. " 28 84 0 \
+                "Instalar"   "Instalar o servidor Apache + PhP4" off \
+                "Atualizar"   "Instalar atulizações de segurança do Apache" off \
+                "MySQL"   "Instalar servidor MySQL com integração com o Apache" off \
+                "PhPbb2"   "Instalar o fórum PhPbb2 no servidor (necessário MySQL)" off \
+                "PhPMyadmin"   "Instalar o PhPMyadmin, configurador do MySQL" off \
+                "No-IP"   "Instalar cliente do no-ip (DNS dinâmico), servidor em IP dinâmico" off \
+                "Iniciar"   "Iniciar o servidor apache." off \
+                "Parar"   "Parar o servidor apache." off \
+                "Configurar"   "Editar o arquivo httpd.conf" off \
+                "Webalizer"   "Atualizar e exibir as estatísticas do Webalizer" off \
+          "Manual"   "Consultar tutorial de configuração" off \
+         "Sair"   "Fecha esta janela de configuração" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+ exit 0
+   
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+
+if [ "$choice" = "Instalar" ];
+then
+ sudo /usr/local/bin/instalar-apache
+ sleep 3
+   
+fi
+
+if [ "$choice" = "Atualizar" ];
+then
+ sudo apt-get update 
+ sudo apt-get -f install
+
+ sudo apt-get install php4
+ sudo apt-get install php4-mysql
+ sudo apt-get install apache
+ sudo apt-get install apache-ssl
+ sudo /etc/init.d/apache restart 
+ sudo /etc/init.d/apache-ssl restart 
+ sleep 8
+   
+fi
+
+
+
+if [ "$choice" = "MySQL" ];
+then
+ sudo /usr/local/bin/instalar-mysql
+ sleep 3
+   
+fi
+
+
+if [ "$choice" = "PhPMyadmin" ];
+then
+ sudo /usr/local/bin/instalar-phpmyadmin
+ sleep 3
+   
+fi
+
+
+
+if [ "$choice" = "No-IP" ];
+then
+
+$DIALOG --title "No-IP" \
+--backtitle "DNS Dinâmico" \
+--left \
+--msgbox "O No-IP é um serviço de DNS dinâmico gratuito, quer permite rodar servidores mesmo usando uma conexão com IP dinâmico.\n\n
+Ao se registrar no serviço você recebe escolhe um domínio estilo http://seu_nome.no-ip.info e recebe um login e senha. Em seguida 
+vou instalar o cliente que fazer a atualização do seu endereço IP automaticamente. Este cliente é um programa residente que entra 
+em contato com o servidor periodicamente, atualizando o registro do seu endereço IP. Sempre que alguem tenta acessar o endereço 
+http://seu_nome.no-ip.info o servidor redireciona a requisição para o seu endereço IP corrente. Você passa a ter um domínio fixo, 
+mesmo que seu IP mude frequentemente.\n\n" 0 0
+
+
+$DIALOG --title "No-IP" \
+--backtitle "DNS Dinâmico" \
+--left \
+--msgbox "O primeiro passo é acessar a página deles para registrar seu domínio virtual (gratuito). Você precisa fornecer um 
+endereço de e-mail válido para onde enviam a senha de acesso. Como todo serviço gratuito, parte da renda vem da venda dos 
+e-mails cadastrados para listas de span, por isso prefira usar algum endereço de webmail que você não use muito. \n\n
+Depois de receber a senha, volte à pagina do http://no-ip.com, faça o login e registre o domínio virtual.\n\n
+Quando terminar, feche a janela do navegador para continuar a instalação.\n\n" 0 0
+
+konqueror http://www.no-ip.com/newUser.php
+
+cd /packages
+wget -c http://www.no-ip.com/client/linux/noip-duc-linux.tar.gz
+tar -zxvf noip-duc-linux.tar.gz
+cd noip-2.1.1/
+cd binaries/
+sudo cp -a noip2-Linux /usr/local/bin/
+cd ../../
+rm -rf noip-2.1.1/
+
+
+$DIALOG --title "No-IP" \
+--backtitle "DNS Dinâmico" \
+--left \
+--msgbox "A instalação do cliente foi concluída. Vou abrir agora (na janela de terminal) o utilitário de configuração, 
+onde você deve colocar as informações de registro: login, senha e o domínio virtual que foi registrado.\n\n" 0 0 
+
+sudo noip2-Linux -C -c /home/root/noip.conf 
+
+sudo echo '#!/bin/bash' >> /tmp/kurumin-no-ip
+sudo echo ' ' >> /tmp/kurumin-no-ip
+sudo echo 'noip2-Linux -c /root/noip.conf &' >> /tmp/kurumin-no-ip
+sudo echo ' ' >> /tmp/kurumin-no-ip
+sudo mv /tmp/kurumin-no-ip /etc/init.d/kurumin-no-ip
+
+sudo chmod +x /etc/init.d/kurumin-no-ip
+sudo ln -sf /etc/init.d/kurumin-no-ip /etc/rc5.d/S99kurumin-no-ip
+
+sudo noip2-Linux -c /home/root/noip.conf &
+ 
+sleep 3 
+ 
+$DIALOG --title "No-IP" \
+--backtitle "DNS Dinâmico" \
+--left \
+--msgbox "Se tudo correu bem até agora seu domínio virtual já está funcionando. Espere alguns minutos para que 
+atualizem o registro do IP e peça para alguém testar o endereço. Caso você esteja usando algum tipo de conexão 
+que é iniciada durante o boot, como ADSL, Cabo ou uma conexão conexao compartilhada via Nat, o IP será automaticamente 
+atualizado durante o boot, caso você se conecte manualmente, via modem por exemplo, então você deve executar o comando:\n\n
+noip2-Linux -c /tmp/noip.conf \n\n
+Para atualizar manualmente o registro do IP cada vez que se conectar.\n\n" 0 0 
+
+
+sudo chmod -R 777 /usr/share/applnk/Internet/
+
+cat <<EOF >/usr/share/applnk/Internet/no-ip.desktop
+[Desktop Entry]
+Encoding=UTF-8
+Name=Atualizar o registro de IP do domínio virtual do No-IP 
+Exec=xterm -e noip2-Linux -c /tmp/noip.conf
+X-KDE-Library=libkwordpart
+GenericName=
+MimeType=
+Type=Application
+Icon=server
+
+EOF
+
+sudo chmod -R 755 /usr/share/applnk/Internet/
+
+
+cat <<EOF >~/.kde/share/applnk/Internet/no-ip.desktop
+[Desktop Entry]
+Encoding=UTF-8
+Name=Atualizar o registro de IP do domínio virtual do No-IP 
+Exec=xterm -e noip2-Linux -c /tmp/noip.conf
+X-KDE-Library=libkwordpart
+GenericName=
+MimeType=
+Type=Application
+Icon=server
+
+EOF
+
+fi
+
+
+
+
+if [ "$choice" = "PhPbb2" ];
+then
+
+cd /var/www
+
+sudo xterm -e wget -c http://www.phpbb.com/files/releases/phpBB-2.0.15.tar.gz
+sudo xterm -e wget -c http://heanet.dl.sourceforge.net/sourceforge/phpbb/phpBB-2.0.15.tar.gz
+
+sudo tar -zxvf phpBB-2.0.15.tar.gz
+sudo rm -f phpBB-2.0.15.tar.gz
+
+sudo rm -rf forum/
+sudo mv phpBB2/ forum/
+cd forum/install/
+
+cd /var/www/forum/language
+sudo xterm -e wget -c http://ufpr.dl.sourceforge.net/sourceforge/phpbb/lang_portuguese_brazil.tar.gz
+sudo xterm -e wget -c http://switch.dl.sourceforge.net/sourceforge/phpbb/lang_portuguese_brazil.tar.gz
+sudo tar -zxvf lang_portuguese_brazil.tar.gz
+sudo rm -f lang_portuguese_brazil.tar.gz
+
+cd /var/www/forum/templates
+sudo xterm -e wget -c http://ufpr.dl.sourceforge.net/sourceforge/phpbb/subSilver_portuguese_brazil.tar.gz
+sudo xterm -e wget -c http://mesh.dl.sourceforge.net/sourceforge/phpbb/subSilver_portuguese_brazil.tar.gz
+
+sudo tar -zxvf subSilver_portuguese_brazil.tar.gz
+
+sudo rm -f subSilver_portuguese.tar.gz
+
+echo " "
+echo "Em que porta TCP seu servidor Apache está configurado?"
+echo "(o default é a porta 80)"
+echo "ex: 80"
+echo " "
+read porta
+
+
+cat <<EOF >/tmp/phpbb2
+
+
+- Instruções para a instalação do PhPBB2
+
+Por Carlos E. Morimoto
+
+
+Na janela a seguir será aberta a tela de instalação do PhPBB2.
+
+Você deve preencher os campos com as informações do seu servidor:
+
+:. Database Type: Escolha o MySQL 4.x ou MySQL 3.x, de acordo com o que você 
+escolhido na tela de configuração do Apache. Lembre-se que para usar o PhPbb2
+você deve ter previamente instalado o Apache e o MySQL.
+
+:. Database Server Hostname / DSN: localhost (não altere o default)
+
+:. Your Database Name: test (este é um banco de dados padrão criado durante a 
+instalação do MySQL, você pode usa-la ou criar um banco de dados próprio).
+
+Para criar um novo banco de dados para o fórum use os seguintes comandos:
+
+ mysql -u root -p <enter>
+ Enter password:
+ 
+ (aqi você cai no prompt do servidor MySQL)
+
+ Welcome to the MySQL monitor.  Commands end with ; or \g.
+ Your MySQL connection id is 43 to server version: 4.0.15-log
+
+ Type 'help;' or '\h' for help. Type '\c' to clear the buffer.
+
+
+ mysql> create database phpbb2;
+
+ Query OK, 1 row affected (0.04 sec)
+ 
+ (o comando create database phpbb2; cria um novo bando de dados
+ chamado "phpbb2")
+
+
+:. Database Username: root (ou outro usuário que você tenha criado depois da 
+instalação do MySQL)
+
+:. Database Password: Aqui você coloca a sua senha de root no mysql, definida 
+durante a instalação. 
+
+O comando para trocar a senha do servidor MySQL é:
+
+ sudo mysqladmin -u root password senha
+
+ como em:
+
+ sudo mysqladmin -u root password prferds23E3
+
+
+:. Prefix for tables in database: phpbb_ (mantenha o default)
+
+:. Admin Email Address: (um e-mail válido para o envio de mensagens de erro e 
+alertas)
+
+:. Domain Name: (nome do domínio do site, caso tenha um)
+
+:. Server Port: 80 (porta onde o servidor Apache está rodando)
+
+:. Script path: /forum/ (pasta no servidor onde está instalado o fórum, mantenha
+o default)
+
+:. Administrator Username: (o login que você usará para administrar o forum)
+
+
+Ao terminar, clique no Start Install e feche a Janela do Konqueror. 
+
+Caso apareçam mensagens de erro significa que o servidor Apache ou o MySQL não 
+estão instalados corretamente, neste caso tente instala-los novamente e, caso 
+ainda assim continue com problemas, poste uma mensagem no forum do Kurumin. 
+
+O fórum fica acessível na pasta /forum do servidor, como em:
+
+http://www.seu_site.com.br/forum/index.php
+
+
+
+EOF
+
+
+
+kedit /tmp/phpbb2 &
+sleep 5
+
+konqueror http://127.0.0.1:$porta/forum/index.php
+
+cd /var/www/forum/
+sudo rm -rf install contrib 
+
+
+konqueror http://127.0.0.1:$porta/forum/index.php
+
+
+
+fi
+
+
+
+if [ "$choice" = "Iniciar" ];
+then
+ sudo chmod +x /etc/init.d/apache
+ sudo /etc/init.d/apache start
+ sudo chmod +x /etc/init.d/apache-ssl
+ sudo /etc/init.d/apache-ssl start
+
+ sleep 3
+   
+fi
+
+if [ "$choice" = "Parar" ];
+then
+ sudo /etc/init.d/apache stop
+ sudo chmod -x /etc/init.d/apache
+ sudo /etc/init.d/apache-ssl stop
+ sudo chmod -x /etc/init.d/apache-ssl
+ sleep 3
+       
+fi
+
+
+if [ "$choice" = "Webalizer" ];
+then
+
+ sudo rm -f /var/log/apache/access.log.1
+ sudo cp /var/log/apache/access.log /var/log/apache/access.log.1 
+ sudo webalizer
+ 
+ konqueror /var/www/webalizer/index.html
+ sleep 3
+       
+fi
+
+if [ "$choice" = "Configurar" ];
+then
+           #Verifica a existência do arquivo de configuração do apache
+            if [ ! -r "/etc/apache/httpd.conf" ] ; then
+            $DIALOG --title " ERRO" \
+                            --backtitle "Arquivo não encontrado!" \
+                            --msgbox "Está faltando o arquivo de configuração do servidor Apache.
+O arquivo é o /etc/apache/httpd.conf.\n
+\n
+Verifique se o servidor está instalado corretamente.\n
+" 0 0
+            exit
+                   
+           else
+           $DIALOG --title " Atenção!" \
+                            --backtitle "Você deve reiniciar servidor" \
+                            --msgbox "Após fazer as alterações no arquivo de configuração \n
+você deve reiniciar o servidor apache para que as \n
+alterações surtam efeito." 0 0
+           sudo kedit /etc/apache/httpd.conf
+           fi
+
+fi
+
+if [ "$choice" = "Manual" ];
+then
+
+konqueror http://www.guiadohardware.net/tutoriais/70/
+
+fi
+
+
+if [ "$choice" = "Sair" ];
+then
+       
+ exit 0
+
+fi
+
+
+
+done
+
+
+exit 0 

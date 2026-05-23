@@ -1,0 +1,70 @@
+#!/bin/sh
+# Usado pelo script detectar-cartao3
+# Permite montar uma partição em um pendrive. Detecta se o sudo está 
+# ativo ou não. Usa o kdesu quando o sudo está desativado. 
+# Exemplo de uso: "montar pendrive sda1"
+# Por Carlos E. Morimoto
+
+sudoativo=`sudo whoami`
+
+#####
+
+if [ "$2" = "desmontar" ]; then
+  if [ "$sudoativo" != "root" ]; then
+    kdesu "umount /mnt/$1"
+    kdialog --msgbox "O dispositivo de armazenamento pode ser removido com segurança"
+    exit 3
+  else
+    sudo umount /mnt/$1
+    sudo killall k-sync
+    kdialog --msgbox "O dispositivo de armazenamento pode ser removido com segurança"
+    exit 3
+  fi
+fi
+
+#####
+
+if [ "$2" = "checar" ]; then
+
+  kdialog --yesnocancel "Este script usa o fsck.vfat para corrigir erros no sistema de arquivos de uma forma similar, porém mais confiável, que o scandisk do Windows. 
+Será verificada a partição /dev/$1. Gostaria que o teste inclua o exame de superfície, para marcar possíveis setores defeituosos?"
+  if [ "$?" = "0" ]; then 
+    args='-at'; fi
+  if [ "$?" = "1" ]; then 
+    args='-a'; fi
+  if [ "$?" = "2" ]; then 
+    exit 0; fi
+
+  if [ "$sudoativo" != "root" ]; then
+    kdesu "umount /mnt/$1; xterm -e fsck.vfat $args /dev/$1"
+    exit 4
+  else
+    sudo umount /mnt/$1 
+    sudo xterm -e "fsck.vfat $args /dev/$1; echo 'Verificação concluída.'; read pausa"
+    exit 4
+  fi
+fi
+
+#####
+
+if [ "$sudoativo" != "root" ]; then
+  arg='mount'
+  [ "$2" = "fat" ] && arg=' mount -t vfat -o umask=000'
+  [ "$2" = "ntfs" ] && arg='ntfs-3g -o umask=0,silent,locale=pt_BR.iso88591'
+  kdesu "$arg /dev/$1 /mnt/$1"; konqueror /mnt/$1; sync; kdesu "umount /mnt/$1"
+else
+  arg='mount'
+  [ "$2" = "fat" ] && arg='mount -t vfat -o umask=000'
+  [ "$2" = "ntfs" ] && arg='ntfs-3g -o umask=0,silent,locale=pt_BR.iso88591'
+  sudo modprobe fuse
+  sudo $arg /dev/$1 /mnt/$1 
+  konqueror /mnt/$1
+  sync; sync 
+  kdialog --yesno "Sincronizar os dados e desmontar o dispositivo?"
+    if [ "$?" = "0" ]; then
+      sudo umount /mnt/$1
+    fi
+fi
+
+
+

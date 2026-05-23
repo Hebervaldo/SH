@@ -1,0 +1,99 @@
+#!/bin/sh
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+kdialog --yesno "A partir da época do Pentium II, as placas mãe passaram a vir com sensores de temperatura para o processador e, mais tarde, com sensores para o chipset e também monitores de rotação dos coolers.
+Como os processadores dissipam cada vez mais calor, os sensores acabam sendo um recurso importante. Se o processador trabalha a uma temperatura alta mesmo nos dias frios, significa que provavelmente vai começar a travar nos dias mais quentes. Com o tempo os coolers acumulam sujeira, que com o tempo faz com que girem mais de vagar, perdendo eficiência. Com os sensores você pode tomar conhecimento deste tipo de problema antes que seu micro comece a travar.
+No Linux, o suporte aos sensores da placa mãe é provido por dois projetos, o I2C e o LM-sensors. Até o Kernel 2.4 era necessário baixar os pacotes e compilá-los manualmente, mas, a partir do 2.6, eles foram incluídos oficialmente no Kernel.
+Deseja continuar com a detecção dos sensores da sua placa?" 
+if [ "$?" = "1" ]; then
+  exit 2
+fi 
+
+instalados=`dpkg -l | grep ksensors | grep lm-sensors`
+if [ -z "$instalados" ]; then 
+  kdialog --msgbox "O lmsensors e o ksensors não estão instalados, vou usar o apt-get para instalá-los para você. Certifique-se de estar conectado na internet e ter executado o comando apt-get update antes de continuar."  
+  xterm -e "sudo apt-get install lm-sensors ksensors"
+fi
+
+
+sudo modprobe i2c-dev
+sudo modprobe i2c-ali1563        
+sudo modprobe i2c-amd756-s4882
+sudo modprobe i2c-prosavage      
+sudo modprobe i2c-sis630         
+sudo modprobe i2c-via
+sudo modprobe i2c-ali15x3        
+sudo modprobe i2c-amd8111        
+sudo modprobe i2c-i801           
+sudo modprobe i2c-nforce2        
+sudo modprobe i2c-savage4        
+sudo modprobe i2c-sis96x         
+sudo modprobe i2c-viapro
+sudo modprobe i2c-ali1535        
+sudo modprobe i2c-amd756         
+sudo modprobe i2c-i810           
+sudo modprobe i2c-parport        
+sudo modprobe i2c-piix4          
+sudo modprobe i2c-sis5595
+clear
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+Xdialog --msgbox "O script "sensors-detect" ajuda na configuração inicial, detectando os sensores presentes na placa mãe e dizendo quais módulos devem ser carregados para habilitar o suporte.\n
+Ele faz várias perguntas, e exibe vários textos explicativos. Você pode simplesmente ir aceitando os valores defaults, que fazem ele executar todos os testes.\n
+Caso os sensores da sua placa mãe sejam suportados, ele exibirá no final um relatório com os passos necessários para ativá-los, oferecendo a opção de fazer as alterações necessárias automaticamente:\n\n
+
+Do you want to add these lines to /etc/modules automatically? (yes/NO)\n\n\
+
+Você deve responder 'yes' aqui para que a configuração seja salva. Veja que o padrão é 'NO', de forma que você não ler a pergunta e simplesmente pressionar Enter, a configuração é abortada.
+
+Caso ele exiba uma mensagem dizendo que não encontrou sensores suportados na sua placa mãe, significa que ela ainda não é suportada.\n" 26 80
+
+sudo xterm -e sensors-detect 
+
+sudo service modutils restart
+
+sudo sensors -s
+clear
+sensors
+
+kdialog --msgbox "Vou agora abrir o ksensors, que permite monitorar os sensores de tensão, temperatura, rotação dos coolers através do KDE. Lembre-se que ele só funciona corretamente depois de carregar os módulos informados pelo sensors-detect. Você pode carregar os módulos manualmente, abrindo um terminal, logando-se como root e carregando cada um usando o comando modprobe, como em:
+modprobe i2c-nforce2"
+
+ksensors &
+sleep 5
+
+
+kdialog --yesno "Deseja que o ksensors seja carregado automaticamente na abertura do KDE? 
+Isto fará com que seja criado um link para ele dentro da pasta .kde/Autostart, dentro do seu diretório home" 
+if [ "$?" = "0" ]; then
+
+rm -f /home/$USER/.kde/Autostart/ksensors.desktop
+
+echo '[Desktop Entry]
+Comment=
+Comment[pt_BR]=
+Exec=sleep 3; kfmclient sortDesktop; ksensors &
+GenericName=
+GenericName[pt_BR]=
+Icon=html
+MimeType=
+Name=Sort Icons
+Name[pt_BR]=Sort Icons
+Path=
+StartupNotify=false
+Terminal=false
+TerminalOptions=
+Type=Application
+X-DCOP-ServiceType=none
+X-KDE-SubstituteUID=false
+X-KDE-Username=
+' > /home/$USER/.kde/Autostart/ksensors.desktop
+fi
+
+sudo sensors -s
+
+
+ 

@@ -1,0 +1,33 @@
+
+rm -rf /usr/share/applnk/Utilities/Debian-Math
+rm -rf /usr/share/applnk/Utilities/Debian-Shells
+rm -rf /usr/share/applnk/Utilities/Debian-XShells
+rm -f /usr/share/applnk/Utilities/docker.desktop
+rm -f /usr/share/applnk/Utilities/Editres.desktop
+rm -f /usr/share/applnk/Utilities/Oclock.desktop
+rm -f '/usr/share/applnk/Utilities/Xclock_(analog).desktop'
+rm -f '/usr/share/applnk/Utilities/Xclock_(digital).desktop'
+rm -f /usr/share/applnk/Utilities/Xclipboard.desktop
+rm -f /usr/share/applnk/Utilities/X_Window_Snapshot.desktop
+rm -f /usr/share/applnk/Utilities/Xrefresh.desktop
+rm -f /usr/share/applnk/Utilities/Xmag.desktop
+rm -f /usr/share/applnk/Utilities/Xkill.desktop
+rm -f /usr/share/applnk/Utilities/Xfontsel.desktop
+rm -f /usr/share/applnk/Utilities/Xev.desktop
+rm -f /usr/share/applnk/Utilities/Xcutsel.desktop
+
+
+rm -f /usr/share/applnk/Multimedia/wmXMMS.desktop
+
+rm -f '/usr/share/applnk/Internet/Sim_(for_KDE).desktop'
+rm -f /usr/share/applnk/Internet/Telnet-SSL.desktop
+rm -f /usr/share/applnk/Internet/x11_isdn_load.desktop
+rm -f /usr/share/applnk/Internet/x11_isdn_monitor.desktop
+rm -f /usr/share/applnk/Internet/pppstatus.desktop
+rm -f /usr/share/applnk/Internet/Xbiff.desktop
+
+rm -f /usr/share/applnk/Graphics/Bitmap.desktop
+
+rm -f /usr/share/applnk/Development/TkWish8.4.desktop
+rm -f /usr/share/applnk/Development/Tclsh8.4.desktop
+

@@ -1,0 +1,161 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+# Modificado por Júlio C. B. Monqueiro
+
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo killall synaptic apt-get dpkg
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar Cube " \
+--radiolist "O Cube é um game 3D baseado na engine do Quake. Você pode jaga-lo tanto em rede ou via Internet quanto em modo single player, 
+num dos vários mapas incluídos no game. Você pode encontrar mais mapas e opções na página oficial: http://wouter.fov120.com/cube/
+" 24 70 0 \
+"Instalar" "Instalar e abrir o programa" off \
+"Remover" "Remover o programa depois de instalado" off \
+"Abrir" "Abrir o programa depois de instalado" off \
+"Artigo" "Leia meu artigo sobre jogos no Linux" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Instalar" ];
+then
+
+
+sudo chmod 777 /packages
+cd /packages
+
+clear 
+wget -c http://ufpr.dl.sourceforge.net/sourceforge/cube/cube_2005_08_29_unix.tar.gz
+wget -c http://kent.dl.sourceforge.net/sourceforge/cube/cube_2005_08_29_unix.tar.gz
+clear
+wget -c http://heanet.dl.sourceforge.net/sourceforge/cube/cube_2005_08_29_unix.tar.gz
+clear
+wget -c http://switch.dl.sourceforge.net/sourceforge/cube/cube_2005_08_29_unix.tar.gz
+clear
+
+
+
+sudo mkdir /usr/local/
+sudo cp cube_2005_08_29_unix.tar.gz /usr/local/
+sleep 1
+cd /usr/local/
+sleep 1
+sudo tar -zxvf cube_2005_08_29_unix.tar.gz
+sleep 1
+sudo rm -f /usr/local/cube_2005_08_29_unix.tar.gz
+cd cube/ 
+
+
+echo 'cd /usr/local/cube/; ./cube_unix' > /tmp/cube
+sudo mv /tmp/cube /usr/bin/cube
+sudo chmod +x /usr/bin/cube
+
+kdialog --msgbox "O Cube foi instalado. Para jogar, digite 'cube' num terminal, ou clique no ícone no desktop."
+
+echo '[Desktop Entry]
+Comment=
+Comment[pt_BR]=
+Encoding=UTF-8
+Exec=xterm -e cube
+GenericName=Cube
+GenericName[pt_BR]=Cube
+Icon=3d
+MimeType=
+Name=Cube
+Name[pt_BR]=Cube
+Path=
+StartupNotify=true
+Terminal=false
+TerminalOptions=
+Type=Application
+X-DCOP-ServiceType=
+X-KDE-SubstituteUID=false
+X-KDE-Username=
+' >> /home/$USER/Desktop/cube.desktop
+
+kdialog --yesno "Deseja abrir o Cube?"
+x=$?
+if [ $x = 0 ] ; then
+cube
+fi
+
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+kdialog --yesno "Deseja realmente remover o Cube?"
+x=$?
+if [ $x = 0 ] ; then
+rm -f /home/$USER/Desktop/cube.desktop
+rm -f ~/Desktop/cube.desktop
+
+sudo rm -rf /usr/local/cube
+fi
+
+fi
+
+# -----------------------------------
+
+
+if [ "$choice" = "Abrir" ];
+then
+
+cube
+
+fi
+
+
+# -----------------------------------
+
+
+if [ "$choice" = "Artigo" ];
+then
+
+konqueror http://www.guiadohardware.info/artigos/257/ &
+sleep 2
+konqueror http://www.guiadohardware.info/artigos/254/
+
+fi
+
+
+# -----------------------------------
+
+
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+exit 0
+
+
+
+
+

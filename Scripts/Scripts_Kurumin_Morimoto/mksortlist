@@ -1,0 +1,21 @@
+#!/bin/sh
+
+mkdir /etc/mksortlist
+rm -f /etc/mksortlist/*
+
+find / \( -type d -o -path /etc/mksortlist/\* -o -path /tmp\* -o -path /proc/\* -o -path /mnt/\* \) -printf '%p %A@\n' | sort -rn +1 -t' ' | awk -F' ' '{print $1 " " ++i}' > /etc/mksortlist/mkisofs.sort
+
+echo "/bin/mkdir 10090" >> /etc/mksortlist/mkisofs.sort
+echo "/bin/chown 10080" >> /etc/mksortlist/mkisofs.sort
+echo "/bin/cp 10070" >> /etc/mksortlist/mkisofs.sort
+echo "/bin/ln 10060" >> /etc/mksortlist/mkisofs.sort
+echo "/bin/rm 10050" >> /etc/mksortlist/mkisofs.sort
+echo "/dev/* 20000" >> /etc/mksortlist/mkisofs.sort
+echo "/etc/* 30000" >> /etc/mksortlist/mkisofs.sort
+
+mv /etc/mksortlist/mkisofs.sort /etc/mksortlist/mkisofs.sort.tmp
+
+sed 's/^/\/mnt\/hda6\/knxsource\/KNOPPIX/' /etc/mksortlist/mkisofs.sort.tmp > /etc/mksortlist/mkisofs.sort
+rm -f /etc/mksortlist/mkisofs.sort.tmp
+
+

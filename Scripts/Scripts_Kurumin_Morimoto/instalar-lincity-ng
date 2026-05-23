@@ -1,0 +1,92 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+# Modificado por Júlio C. B. Monqueiro
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo killall synaptic apt-get dpkg
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar Lincity " \
+--radiolist "Lincity é um clone das versões antigas do SimCity®, e lembra muito o jurácico SimFarm®. Você tem que criar uma cidade e fazê-la prosperar. Ao longo do jogo, vão aparecendo novas tecnologias e novas necessidades. A versão Lincity-ng tem gráficos melhorados, muito superiores aos do Lincity original. Abra-o depois de instalado usando o comando 'lincity-ng' (Riccardo Delai).\n
+" 25 81 0 \
+"Instalar Lincity-Ng" "Instala a versão com gráficos melhorados do Lincity" off \
+"Remover" "Remover o programa depois de instalado" off \
+"Abrir" "Abrir o programa depois de instalado" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+
+# -----------------------------------
+
+
+if [ "$choice" = "Instalar Lincity-Ng" ];
+then
+
+sudo apt-get -f install
+sudo dpkg --configure -a
+
+sudo apt-get install lincity-ng
+
+sleep 8
+
+kdialog --yesno "Deseja abrir o LinCity-Ng?"
+x=$?
+if [ $x = 0 ] ; then
+lincity-ng
+fi
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+sudo apt-get remove lincity
+sudo apt-get remove lincity-ng 
+
+sleep 5
+
+
+fi
+
+# -----------------------------------
+
+
+if [ "$choice" = "Abrir" ];
+then
+
+lincity-ng
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+
+exit 0
+
+
+

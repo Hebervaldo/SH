@@ -1,0 +1,59 @@
+#!/bin/sh
+
+
+# Loop:
+continuar=0
+parar=1000
+while [ "$continuar" -lt "$parar" ]
+do
+
+
+DIALOG=Xdialog
+
+$DIALOG --icon "/usr/share/icons/ftp.xpm"\
+                  --title "Acessar CD-ROM" \
+                  --left \
+                  --screen-center\
+                  --backtitle "Acessar o CD-ROM" \
+                  --radiolist "Este script ajuda a acessar e ejetar o CD-ROM.\n
+Marque uma opção abaixo e clique em OK. " 18 50 0 \
+                "Ejetar"   "Desmontar e ejetar o CD-ROM" off \
+                "Acessar"   "Recolher e acessaro CD-ROM" off \
+	        "Sair"   "Fecha esta janela" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+
+if [ "$choice" = "Acessar" ];
+then
+	eject -t
+	sudo mount /mnt/cdrom
+	sudo mount /mnt/auto/cdrom
+        
+fi
+
+
+
+if [ "$choice" = "Ejetar" ];
+then
+	sudo umount /mnt/cdrom
+	sudo umount /mnt/auto/cdrom
+	eject
+   
+fi
+
+if [ "$choice" = "Sair" ];
+then
+       
+	exit 0
+
+fi
+
+
+
+done
+
+
+exit 0 

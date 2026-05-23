@@ -1,0 +1,61 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+ 
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+# Exemplo de tomada de decisao em kdialog
+
+kdialog --yesno "Gostaria de prosseguir?"
+retval=$?
+
+if [ "$retval" = "0" ]
+then
+  kdialog --msgbox "Sim"
+fi
+
+if [ "$retval" = "1" ]
+then
+  kdialog --msgbox "Não"
+fi
+
+
+
+# Exemplo de caixa de entrada
+
+sudo rm -f /tmp/resposta1
+  kdialog --inputbox "Caixa de entrada de texto" "texto" > /tmp/resposta1
+resposta=`cat /tmp/resposta1`
+sudo rm -f /tmp/resposta1
+
+if [ "$resposta" = "Ferrari" ];
+then
+
+  kdialog --msgbox "Também quero"
+
+fi
+
+
+# Exemplo de caixa de escolha de arquivo
+
+sudo rm -f /tmp/resposta4
+kdialog --getopenfilename "/home" > /tmp/resposta4
+arquivo=`cat /tmp/resposta4`
+sudo rm -f /tmp/resposta4
+
+
+
+# Exemplo de caixa de selecao 
+
+sudo rm -f /tmp/resposta5
+kdialog --combobox "Escolha uma cor" "black" "white" "blue" "red" > /tmp/resposta5
+resposta=`cat /tmp/resposta5`
+sudo rm -f /tmp/resposta5
+
+
+
+
+
+
+

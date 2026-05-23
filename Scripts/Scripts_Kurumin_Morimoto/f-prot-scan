@@ -1,0 +1,31 @@
+clear
+echo "O f-prot é um antivírus for Linux, destinado a buscar vírus em partições"
+echo "ou pastas do Windows. Ele pode ser muito útil para quem utiliza o Windows"
+echo "em dual boot com o Linux. Com ele você pode usar o Kurumin para procurar"
+echo "e eliminar vírus na partição Windows"
+echo " "
+echo "Para escanear a partição hda1 (c: no Windows) por exemplo, você deve "
+echo "primeiro monta-la com permissão de escrita usando o ícone no desktop"
+echo "e depois fornecer a pasta /mnt/hda1 (onde ela é montada por default)"
+echo "na pergunta abaixo. Você pode também escanear uma única pasta, como em:"
+echo "/mnt/hda1/arquivos por exemplo"
+echo " "
+echo "Em qual pasta ou partição você quer procurar por vírus do Windows?"
+echo "ex: /mnt/hda1"
+
+read pasta
+
+echo " "
+echo "executando comando: f-prot -disinf -rename $pasta"
+sleep 2
+
+echo " "
+echo " "
+sudo f-prot -disinf -rename $pasta
+
+echo " "
+echo "Para conhecer outras opções e recursos do f-prot, digite:"
+echo 'man f-prot'
+#read pausa
+
+

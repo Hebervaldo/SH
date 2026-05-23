@@ -1,0 +1,82 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+# Modificado por Júlio C. B. Monqueiro
+
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo killall synaptic apt-get dpkg adept
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar Egoboo " \
+--radiolist "Egoboo é um joguinho de RPG/aventura 3D que utiliza bibliotecas OpenGL e SDL, no melhor estilo Zelda, onde é possível iniciar o jogo com um aventureiro, mago ou curandeiro. Possui excelente gráficos e boa jogabilidade.\n
+" 34 70 0 \
+"Instalar" "Instalar e abrir o programa" off \
+"Abrir" "Abrir o programa depois de instalado" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Instalar" ];
+then
+
+sudo apt-get install egoboo
+
+sleep 5
+
+
+kdialog --msgbox "Você pode abrir o Egoboo em K > Jogos > Egoboo"
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+sudo apt-get remove egoboo
+
+sleep 5
+
+
+fi
+
+# -----------------------------------
+
+
+if [ "$choice" = "Abrir" ];
+then
+
+kdialog --msgbox "Você pode abrir o Egoboo em K > Jogos > Egoboo"
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+
+exit 0
+

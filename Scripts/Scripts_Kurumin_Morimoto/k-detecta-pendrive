@@ -1,0 +1,13 @@
+#!/bin/sh
+# Este script detecta pendrives conectados na maquina
+# gera uma saída como:
+# sda1
+# sda2
+# sdb1
+
+cd /sys/block/ 
+for i in `ls | grep sd`; do 
+  cd $i 
+  ls | grep $i
+  cd /sys/block/
+done

@@ -1,0 +1,6 @@
+#!/bin/sh
+
+rm -f /tmp/contador-contando
+touch /tmp/contador-contando
+sleep $1
+rm -f /tmp/contador-contando

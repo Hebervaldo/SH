@@ -1,0 +1,28 @@
+#!/bin/sh
+# Script simples para checar o md5sum de DVDs.
+# Este script é apenas um exemplo. Adapte-o de acordo às suas necessiades.
+
+kdeinit &>/dev/null
+
+DEV1="hdd"
+
+# Escolhe o iso a ser gravado
+ISO=`kdialog --caption "Grava2DVD" --icon "configure" --getopenfilename "/home/$USER" "*.iso |Arquivos ISO"`
+mdiso=`md5sum $ISO`
+
+# Dados necessários para calcular o MD5SUM do ISO:
+BLOCK=`isoinfo -d -i $ISO | grep 'Logical block size is' | cut -f 5-5 -d " "`
+COUNTS=`isoinfo -d -i $ISO | grep 'Volume size is' | cut -f 4-4 -d " "`
+
+while [ "1" = "1" ]; do
+  eject -t /dev/$DEV1
+  dd if=/dev/$DEV1 bs=$BLOCK count=$COUNTS | md5sum > /tmp/md5sum1
+  md1=`cat /tmp/md5sum1`
+  eject /dev/$DEV1
+  clear
+  echo "MD5SUM ISO = $mdiso"
+  echo "MD5SUM $DEV1 = $md1"
+  echo "Pressione ENTER para continuar, ou CTRL+C para abortar."
+  read pausa
+done
+

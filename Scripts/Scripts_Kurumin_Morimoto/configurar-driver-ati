@@ -1,0 +1,116 @@
+#!/bin/sh
+# Instala o driver 3D para placas ATI a partir dos pacotes Debian.
+# Por Carlos E. Morimoto
+
+souroot=`whoami`
+if [ "$souroot" != "root" ]; then
+  kdialog --msgbox "Desculpe. Este script deve ser executado como root"
+  exit 2
+fi
+
+sudo killall synaptic apt-get dpkg
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+clear
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar Drivers 3D para placas ATI " \
+--radiolist "Este script instala os drivers 3D proprietários da ATI, substituindo o driver open-source usado por padrão no Kurumin.
+ Se você usa apenas aplicativos em 2D, filmes, música, e games 3D leves, não vai perceber muita diferença, pois os drivers abertos oferecem um desempenho mais que satisfatório para tarefas gerais. Mas, se você roda games 3D pesados, ou usa aplicativos de modelagem em 3D, como o Blender ou o PovRay, vai ver que a diferença é significativa. O desempenho dos drivers proprietários da ATI chega a ser de 2 a 3 vezes maior que o do driver open-source, mas eles possuem sua dose de problemas e só podem ser instalados em placas ATI Radeon 8500 ou superiores.\n
+O suporte a Linux por parte da ATI é muito ruim, por isso não posso garantir que o driver irá realmente funcionar na sua máquina. O script simplesmente instala os binários fornecidos pela ATI, com todos os seus problemas e limitações." 26 90 0 \
+"Instalar" "Instalar a versão mais recente do driver" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ]; then
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+if [ "$choice" = "Sair" ]; then
+  exit 0
+fi
+
+if [ "$choice" = "Instalar" ]; then
+
+ehati=`lspci | grep Radeon`
+if [ -z "$ehati" ]; then 
+  kdialog --yesno "Aparentemente seu micro não possui uma placa de vídeo ATI. Esta instalação provavelmente não vai funcionar e você precisará reverter as alterações manualmente depois. Tem certeza que deseja continuar? "
+fi 
+
+apt-get install fglrx-driver fglrx-control
+apt-get install fglrx-kernel-src
+
+module-assistant prepare
+module-assistant update
+module-assistant a-i fglrx
+
+echo "Ativando driver: Modificando o arquivo /etc/X11/xorg.conf"; sleep 1
+sed -i -e "s/Driver[ ]\+\"radeon\"/Driver \"fglrx\"\\n Option \"VideoOverlay\" \"on\"\\n Option \"OpenGLOverlay\" \"off\"/g" /etc/X11/xorg.conf
+sed -i -e "s/Driver[ ]\+\"ati\"/Driver \"fglrx\"\\n Option \"VideoOverlay\" \"on\"\\n Option \"OpenGLOverlay\" \"off\"/g" /etc/X11/xorg.conf
+sed -i -e "s/Driver[ ]\+\"vesa\"/Driver \"fglrx\"\\n Option \"VideoOverlay\" \"on\"\\n Option \"OpenGLOverlay\" \"off\"/g" /etc/X11/xorg.conf
+
+echo 'tmpfs /dev/shm tmpfs defaults 0 0' >> /etc/fstab
+echo '' >> /etc/fstab
+echo 'echo "tmpfs /dev/shm tmpfs defaults 0 0" >> /etc/fstab'
+mount /dev/shm
+echo 'mount /dev/shm'
+
+modprobe -r radeon
+modprobe -r drm
+modprobe fglrx
+
+echo '
+modprobe -r radeon
+modprobe -r drm
+modprobe fglrx
+' >> /etc/init.d/bootmisc.sh
+
+# Driver da ATI não suporta a extenção composite, por isso precisamos desativa-la
+sed -i -e "s/Option \"Composite\" \"Enable\"/Option \"Composite\" \"Disable\"/g" /etc/X11/xorg.conf
+# Função do Xmagnum para localizar e substituir expressão, usada para adicionar a seção caso não exista:
+ers="[[:space:]]\+";
+exs="[[:space:]]*";
+# Verifica se existe uma linha contendo ...
+match() {
+check=`cat "$1" | grep "$2"`;
+if [ "$check" == "" ]; then
+	return 1;
+fi
+return 0;
+}
+# Retorna o inverso da anterior
+imatch() {
+if match "$1" "$2"; then
+	return 1;
+fi
+return 0;
+}
+# Substitui uma expressão em um arquivo
+replace() {
+	file="$1";
+	cat "$file" | sed "s/$2/$3/g" > "$file"
+}
+if imatch /etc/X11/xorg.conf "^$exs""Option$ers\"Composite\"$ers\"Disable\""; then
+  if imatch /etc/X11/xorg.conf "^$exs""Section$ers\"Extensions\""; then
+    echo 'Section "Extensions"
+  Option "Composite" "Disable"
+EndSection' >> /etc/X11/xorg.conf;
+  else
+    replace /etc/X11/xorg.conf "^\($exs\)\(Section$ers\"Extensions\".*\)$" "\1\2\n\1 Option \"Composite\" \"Disable\""
+  fi
+fi
+
+
+kdialog --msgbox "O driver 3D para placas ATI foi instalado. Para testar, reinicie o micro e experimente rodar algum game ou aplicativo 3D. Se por acaso o driver não funcionar em conjunto com sua placa e o X não iniciar mais, logue-se como root no terminal de texto e rode o comando 'configurar-video' para que o vídeo seja reconfigurado.
+Você pode também desativar o driver substituindo a linha 'Driver "fglrx"' dentro do arquivo /etc/X11/xorg.conf por 'Driver "ati"'."
+
+fi
+
+exit 0
+
+
+

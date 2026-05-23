@@ -1,0 +1,10 @@
+#!/bin/sh
+
+kdialog --title "Executar como root" --inputbox "Qual programa você gostaria de executar como root?
+Ex: konqueror /home" > /tmp/checklist.tmp.$$
+retval=$?
+
+comando=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+kdesu $comando

@@ -1,0 +1,97 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+# Modificado por Júlio C. B. Monqueiro
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo killall synaptic apt-get dpkg
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar Evolution " \
+--radiolist "O Evolution é um dos clientes de e-mail for Linux com mais recursos. Ele é muito usado no 
+mundo corporativo por oferecer uma interface e recursos semelhantes ao Outlook. A Ximian (www.ximian.com), 
+desenvolvedora do Evolution também oferece soluções para integração com servidores Exchange.\n
+" 23 70 0 \
+"Instalar" "Instalar e abrir o programa" off \
+"Remover" "Remover o programa depois de instalado" off \
+"Abrir" "Abrir o programa depois de instalado" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Instalar" ];
+then
+
+sudo apt-get -f install
+sudo apt-get -f install
+sudo dpkg --configure -a
+
+sudo apt-get install evolution
+sudo apt-get install gnome-pilot
+sudo apt-get install ximian-connector
+sleep 6
+
+
+sleep 4
+
+
+kdialog --yesno "Deseja abrir o Evolution?"
+x=$?
+if [ $x = 0 ] ; then
+evolution
+fi
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+sudo apt-get remove evolution
+
+sleep 5
+
+
+fi
+
+# -----------------------------------
+
+
+if [ "$choice" = "Abrir" ];
+then
+
+evolution
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+
+exit 0
+
+

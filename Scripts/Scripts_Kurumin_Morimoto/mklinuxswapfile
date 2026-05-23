@@ -1,0 +1,98 @@
+#!/bin/bash
+# Cria um arquivo de swap em uma partição Linux
+# Por Carlos E. Morimoto
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+T1="Arquivo Swap"
+M1="Este script permite criar um arquivo de swap dentro de uma partição Linux disponível no HD, formatada em reiserfs, ext2 ou ext3.\n
+Este arquivo de swap é uma solução temporária que pode ser usada caso você esteja rodando o Kurumin do CD e não tenha uma partição 
+swap disponível no HD, ou caso tenha uma partição swap muito pequena e esteja precisando de mais memória."
+$DIALOG --backtitle "$BT" --ok-label "Continuar" --cancel-label "Sair" --title "$T1" --yesno "$M1" 15 75
+x=$?
+if [ $x = 0 ] ; then
+
+
+# SIM  
+
+
+rm -rf /tmp/partiswap
+$DIALOG --title "Home Separado" \
+--backtitle "Qual partição Linux será usada para o arquivo swap? A criação do arquivo é feita no espaço livre, sem alterar os dados." \
+--ok-label "Continuar" --cancel-label "Sair" \
+--inputbox "Ex: /dev/hda2" 11 70 > /dev/null 2> /tmp/partiswap
+retval=$?
+partiswap=`cat /tmp/partiswap`
+
+
+ rm -rf /tmp/checklist3.tmp
+ $DIALOG --title "Arquivo de Swap" \
+ --backtitle "Arquivo de swap" \
+ --radiolist "Em qual sistema de arquivos a partição está formatada?" 16 70 0 \
+ "reiserfs" "reiserfs" off \
+ "ext3" "ext3" off \
+ "ext2" "ext2" off 2> /tmp/checklist3.tmp
+ retval=$?
+ fspartiswap=`cat /tmp/checklist3.tmp`
+ rm -f /tmp/checklist3.tmp
+ echo "$fspartiswap"
+
+
+rm -f /tmp/tamanhoswap
+$DIALOG --title "Arquivo de Swap" \
+--backtitle "Arquivo de Swap" \
+--ok-label "Continuar" --cancel-label "Sair" \
+--rangebox "Qual será o tamanho do arquivo de swap criado em MB? Lembre-se de verificar se a 
+partição possui espaço livre suficiente" 13 70 64 1024 > /dev/null 2> /tmp/tamanhoswap
+retval=$?
+
+tamanhoswap=`cat /tmp/tamanhoswap`
+
+
+sed 's/\/dev/\/mnt/' /tmp/partiswap > /tmp/partiswap2
+diretoriomount=`cat /tmp/partiswap2`
+
+clear
+echo "Será usada a partição $partiswap"
+echo "Ponto de montagem: $diretoriomount"
+echo "Sistema de arquivos: $fspartiswap"
+echo "Tamanho do arquivo: $tamanhoswap MB"
+echo " "
+echo " "
+sleep 3
+
+
+echo "Montando a partição:"
+echo "mount -t $fspartiswap $partiswap $diretoriomount"
+mount -t $fspartiswap $partiswap $diretoriomount
+echo " "
+echo " "
+sleep 3 
+
+echo "Criando o arquivo de swap:"
+echo "dd if=/dev/zero of=$diretoriomount/swap bs=1048576 count=$tamanhoswap"
+dd if=/dev/zero of=$diretoriomount/swap bs=1048576 count=$tamanhoswap
+echo " "
+echo " "
+sleep 3
+
+echo "Montando o arquivo de swap:"
+echo "mkswap $diretoriomount/swap"
+echo "swapon $diretoriomount/swap"
+mkswap $diretoriomount/swap
+swapon $diretoriomount/swap
+echo " "
+sleep 3
+
+
+
+fi
+
+
+
+
+

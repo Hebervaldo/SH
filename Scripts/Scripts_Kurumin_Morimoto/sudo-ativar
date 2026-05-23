@@ -1,0 +1,48 @@
+#!/bin/sh
+
+rm -f /tmp/whoami
+whoami >> /tmp/whoami
+eusou=`cat /tmp/whoami`
+rm -f /tmp/whoami
+
+clear
+
+kdialog --msgbox "Este script vai ativar o uso do sudo para o usuário $eusou. 
+
+O sudo permite executar comandos como root sem fornecer a senha. Este recurso é utilizado pelos ícones mágicos e outros scripts para facilitar o uso do sistema, mas por outro lado também diminui a segurança.   
+Você pode desativar o sudo a qualquer momento usando o ícone que será criado no Desktop, ou através do Painel de Controle. 
+Ativar o sudo consiste em adicionar uma linha no arquivo /etc/sudoers. Usarei o kdesu para executar esta operação, você precisará fornecer a senha de root."
+
+echo "Executando comando: kdesu echo $eusou      ALL=NOPASSWD: ALL >> /etc/sudoers"
+sleep 2 
+
+kdesu "echo $eusou      ALL=NOPASSWD: ALL >> /etc/sudoers; kedit /etc/sudoers; chmod 440 /etc/sudoers"
+
+
+rm -f "/home/$USER/Desktop/Modo seguro, desativar o sudo.desktop"
+
+cat <<EOF >"/home/$USER/Desktop/Modo seguro, desativar o sudo.desktop"
+[Desktop Entry]
+Comment=
+Comment[pt_BR]=
+Encoding=UTF-8
+Exec=sudo-desativar
+GenericName=Modo seguro, desativar o sudo
+GenericName[pt_BR]=Modo seguro, desativar o sudo
+Icon=encrypted
+MimeType=
+Name=Modo seguro, desativar o sudo
+Name[pt_BR]=Modo seguro, desativar o sudo
+Path=
+StartupNotify=true
+Terminal=false
+TerminalOptions=
+Type=Application
+X-DCOP-ServiceType=
+X-KDE-SubstituteUID=false
+X-KDE-Username=
+
+EOF
+
+
+

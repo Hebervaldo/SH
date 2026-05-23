@@ -1,0 +1,92 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Júlio C. B. Monqueiro com base no trabalho de Carlos E. Morimoto
+ 
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar o XFCE no Kurumin " \
+--radiolist "Xfce é um ambiente de trabalho gráfico, executado sobre o sistema de janelas X em sistemas Unix e similares. Assim como GNOME, o Xfce utiliza a biblioteca GTK para fazer a interface com o usuário, o que os tornam ligeiramente parecidos. Entretanto, uma preocupação do Xfce é ser mais rápido e consumir menos recursos da máquina do que o GNOME, que é considerado excessivamente grande e consumidor de recursos desnecessariamente (texto extraído do Wikipedia).\n 
+" 24 80 0 \
+"Instalar" "Instalar o XFCE 4" off \
+"Remover" "Remove o XFCE 4" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Instalar" ];
+then
+
+sudo apt-get -f install
+sudo dpkg --configure -a
+
+sudo apt-get install xfce4
+
+sudo apt-get -f install 
+
+
+kdialog --msgbox "Para usar o XFCE, clique no botão K > Fechar sessão e na tela de login escolha a opção *XFCE*. 
+A partir daí o XFCE virará o desktop padrão do sistema, para voltar a usar o KDE dê um logout no XFCE e, de volta voltar à tela de login e escolha o KDE." --title "Aviso"
+
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+kdialog --yesno "Deseja realmente remover o XFCE4?"
+x=$?
+if [ $x = 0 ] ; then
+sudo apt-get remove xfce4
+
+fi
+sleep 5
+
+
+fi
+
+# -----------------------------------
+
+
+if [ "$choice" = "Abrir" ];
+then
+
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+
+exit 0
+
+
+

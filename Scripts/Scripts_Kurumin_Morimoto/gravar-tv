@@ -1,0 +1,111 @@
+#!/bin/sh
+# Gravar-TV
+# Script para gravar TV usando uma placa de captura. 
+# Escrito por Carlos E. Morimoto <morimoto@guiadohardware.net> para o Kurumin
+
+kdialog --title "Gravar-TV" --msgbox "Este script permite gravar programas de TV, usando uma placa de captura. Ao gravar, você precisa fechar o TVtime ou qualquer outro programa de sintonia de TV que esteja aberto.
+Os vídeos são gravados com resolução de 640x480, compactados em divx4, com uma qualidade próxima à do DVD. Certifique-se de ter espaço suficiente no HD. Cada hora de gravação gera um arquivo de aproximadamente 1.3 GB" 
+
+# $var1 = canal
+# $var2 = duração da gravação (hh:mm:ss), ex: 00:02:00
+# $var3 = arquivo que será gerado
+# $var4 = padrão de video: 0 = PAL; 1 = NTSC; 2 = SECAM; 3 = PAL-Nc; 4 = PAL-M; 5 = PAL-N; 6 = NTSC-JP; 7 = PAL-60
+# $var5 = padrão de sintonia: us-bcast (TV aberta) ou us-cable (TV a cabo)
+
+var1=`kdialog --title "Gravar-TV" --inputbox "Canal a gravar (ex: 12). 
+Se você tem TV a cabo, grave o canal 3" "12"`
+
+var2=`kdialog --title "Gravar-TV" --inputbox "Duração da gravação (00:01:00 = 1 minuto)" "00:01:00"`
+
+# A opção --getsavename do kdialog abre uma janela do gerenciador de 
+# arquivos, para que o usuário aponte a pasta e o nome do arquivo.
+# A opção :label1 faz com que a janela mostre apenas arquivos de vídeo
+
+# Esta função abre uma janela do gerenciador de arquivos:
+var3=`kdialog --getsavefilename :label1 "*.avi *.mpg *.wmf |Arquivos de vídeo"`
+
+var4="4"
+
+# As quebras de linha dentro do texto da opção faz com que o texto fique formatado da mesma forma dentro da janela. 
+var5=`kdialog --combobox "Padrão de sintonia:                                     
+us-bcast = TV aberta 
+us-cable = TV a cabo
+ " "us-bcast" "us-cable"`
+
+#var5="us-bcast"
+
+
+qualidade=`kdialog --combobox "Escolha a qualidade da gravação:
+
+Excelente = 640x480, bitrate 3000 = 1.3 GB por hora.
+Boa = 640x480, bitrate 1500 = 700 MB por hora de gravação.
+Regular = 640x480, bitrate 800 = 380 MB por hora.
+Ruim = 320x240, bitrate 400 = 200 MB por hora.
+Muito ruim = 320x240, bitrate 200 = 100 MB por hora. 
+
+" "Excelente" "Boa" "Regular" "Ruim" "Muito Ruim"`
+
+if [ "$qualidade" = "Excelente" ];
+then
+  var7='width=640:height=480'
+  var8="3000"
+  var9="32000"
+fi
+
+if [ "$qualidade" = "Boa" ];
+then
+  var7='width=640:height=480'
+  var8="1500"
+  var9="32000"
+fi
+
+if [ "$qualidade" = "Regular" ];
+then
+  var7='width=640:height=480'
+  var8="800"
+  var9="32000"
+fi
+
+if [ "$qualidade" = "Ruim" ];
+then
+  var7='width=320:height=240'
+  var8="400"
+  var9="16000"
+fi
+
+if [ "$qualidade" = "Muito Ruim" ];
+then
+  var7='width=320:height=240'
+  var8="200"
+  var9="8000"
+fi
+
+
+# Gravar em MPEG2 (baixa compressão):
+# mencoder tv:// -tv driver=v4l2:input=0:normid=1:channel=$var1:chanlist=us-bcast:width=640:height=480:device=/dev/video0:adevice=/dev/dsp:forceaudio:forcechan=2:buffersize=64 -fps 30 -quiet -of mpeg -ovc lavc -lavcopts vcodec=mpeg2video:vbitrate=4500:keyint=15 -oac mp3lame -lameopts br=128:cbr:mode=0 -ffourcc mpg2 -endpos $var2 -o $var3  
+
+# Gravar em MPEG4 (default)
+
+# A opção --passivepopup mostra um aviso que some depois do tempo especificado
+# neste caso depois de 6 segundos, ou quando o aviso é clicado.
+
+kdialog --title "Gravando" --passivepopup "Gravando o canal $var1 
+por: $var2 horas 
+no arquivo: $var3
+ 
+Feche a janela de terminal para abortar" 6 &
+
+# Aqui vai o comando de gravação, montado usando todas as informações coletadas
+# acima:
+
+mencoder tv:// -tv driver=v4l2:input=0:normid=$var4:channel=$var1:chanlist=$var5:$var7:device=/dev/video0:adevice=/dev/dsp:audiorate=$var9:forceaudio:forcechan=2:buffersize=64 -quiet -oac mp3lame -lameopts preset=medium -ovc lavc -lavcopts vcodec=mpeg4:vbitrate=$var8:keyint=132 -vop pp=lb -endpos $var2 -o $var3 
+
+sleep 5
+
+# Depois do comando de gravação, ou seja, depois que a gravação termina,
+# é mostrada mais uma janela de texto:
+
+kdialog --title "Gravar-TV" --passivepopup "Ok!
+A gravação terminou." 5 &
+
+

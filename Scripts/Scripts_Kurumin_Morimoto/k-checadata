@@ -1,0 +1,59 @@
+#!/bin/sh
+
+# Data de lançamento da versão:
+
+Yrelease="2007"
+Mrelease="02"
+
+Meses="18"
+
+[ "$Mrelease" = "01" ] && MESrelease="Janeiro"
+[ "$Mrelease" = "02" ] && MESrelease="Fevereiro"
+[ "$Mrelease" = "03" ] && MESrelease="Março"
+[ "$Mrelease" = "04" ] && MESrelease="Abril"
+[ "$Mrelease" = "05" ] && MESrelease="Maio"
+[ "$Mrelease" = "06" ] && MESrelease="Junho"
+[ "$Mrelease" = "07" ] && MESrelease="Julho"
+[ "$Mrelease" = "08" ] && MESrelease="Agosto"
+[ "$Mrelease" = "09" ] && MESrelease="Setembro"
+[ "$Mrelease" = "10" ] && MESrelease="Outubro"
+[ "$Mrelease" = "11" ] && MESrelease="Novembro"
+[ "$Mrelease" = "12" ] && MESrelease="Dezembro"
+Yatual=`date +%Y`
+Matual=`date +%m`
+ANO=`echo "$Yatual - $Yrelease" | bc`
+MES=`echo "$Matual - $Mrelease" | bc`
+[ $ANO -gt "1" ] && VER="velha"
+[ $ANO -lt "0" ] && VER="ok"
+
+
+# Mensagens:
+msgfinal="Esta versão do Kurumin foi lançada em $MESrelease de $Yrelease. 
+Se o relógio da sua máquina está correto, esta versão tem mais de 6 meses de idade. 
+As novas versões do Kurumin trazem sempre correções e atualizações importantes. Se você pretende instalar o Kurumin no HD, é recomendável que você baixe a versão mais recente no:
+http://www.guiadohardware.net"
+msgbeta="Esta versão de desenvolvimento do Kurumin, que foi lançada em $MESrelease de $Yrelease. 
+Se o relógio da sua máquina está correto, esta versão tem mais de 3 meses de idade. 
+Por ser uma versão de desenvolvimento, esta versão com certeza possui problemas que já foram corrigidos na versão estável mais atual. 
+Se você pretende instalar o Kurumin no HD ou usá-lo regularmente, é recomendável que você baixe a versão mais recente no:
+http://www.guiadohardware.net"
+
+if [ $ANO -eq "1" ]; then
+  MES=`echo "($Matual+12) - $Mrelease" | bc`
+  [ "$MES" -gt "$Meses" ] && VER="velha" || VER="ok"
+fi
+
+if [ $ANO -eq "0" ]; then
+  MES=`echo "$Matual - $Mrelease" | bc`
+  [ "$MES" -gt "$Meses" ] && VER="velha" || VER="ok"
+fi
+
+# Define se vai ser mostada a mensagem beta ou a msg final:
+
+#if [ "$VER" = "velha" ]; then 
+
+ #kdialog --title Aviso --msgbox "$msgbeta"
+ #kdialog --title Aviso --msgbox "$msgfinal"
+
+#fi
+

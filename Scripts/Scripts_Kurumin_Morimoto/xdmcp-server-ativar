@@ -1,0 +1,29 @@
+#!/bin/sh
+# Por Carlos E. Morimoto 
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+BT="XDMCP Server Ativar"
+T1="XDMCP Server Ativar"
+M1="Este programa faz com que o Kurumin passe a se comportar como um servidor xdmcp, disponibilizando tela de login para clientes da rede. Para desativar a alteração posteriormente rode (como root) o *xdmcp-server-desativar*."
+$DIA --backtitle "$BT" --title "$T1" --msgbox "$M1" 20 60
+
+
+mv /etc/kde3/kdm/Xaccess /etc/kde3/kdm/Xaccess.old
+cp -a /etc/Modelos/Xaccess /etc/kde3/kdm/
+
+mv /etc/kde3/kdm/kdmrc /etc/kde3/kdm/kdmrc.old
+cp -a /etc/Modelos/kdmrc /etc/kde3/kdm/kdmrc
+
+BT="XDMCP Server Ativar"
+T1="XDMCP Server Ativar"
+M1="Todas as alterações foram concluídas com sucesso. Reinicie o micro para que as mudanças entrem em vigor."
+$DIA --backtitle "$BT" --title "$T1" --msgbox "$M1" 15 45
+
+/etc/init.d/kdm reload
+
+exit

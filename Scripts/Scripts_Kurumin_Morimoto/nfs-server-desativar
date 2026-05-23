@@ -1,0 +1,10 @@
+#!/bin/sh
+
+sudo /etc/init.d/portmap stop 
+sudo /etc/init.d/nfs-common stop 
+sudo /etc/init.d/nfs-kernel-server stop 
+sudo rm -f /etc/rc5.d/S20portmap 
+sudo rm -f /etc/rc5.d/S20nfs-common 
+sudo rm -f /etc/rc5.d/S20nfs-kernel-server 
+sleep 3
+

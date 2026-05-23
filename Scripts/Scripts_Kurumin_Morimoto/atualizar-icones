@@ -1,0 +1,52 @@
+#!/bin/bash
+
+sudo-verificar
+
+
+sudo chmod 777 /packages
+cd /packages
+md5sumold=`cat icones-magicos.md5sum`
+sudo rm -f icones-magicos.md5sum
+wget http://www.guiadohardware.net/linux/kurumin/download/icones-magicos.md5sum
+md5sumnew=`cat icones-magicos.md5sum`
+
+if [ "$md5sumold" != "$md5sumnew" ]; then
+  sudo rm -f icones-magicos.md5sum
+  sudo rm -f icones-magicos.deb
+  wget -c http://www.guiadohardware.net/linux/kurumin/download/icones-magicos.deb
+  wget -c http://www.guiadohardware.net/linux/kurumin/download/icones-magicos.deb
+  wget -c http://www.guiadohardware.net/linux/kurumin/download/icones-magicos.deb
+  sudo dpkg -i --force-all icones-magicos.deb
+  wget http://www.guiadohardware.net/linux/kurumin/download/icones-magicos.md5sum
+fi
+
+
+sleep 2
+
+kdialog --msgbox "A lista de scripts foi atualizada com sucesso. Os ícones mágicos são um recurso incluído no Kurumin para facilitar a instalação de novos programas via apt-get. Você poderá instalar os programas disponíveis com um único clique. 
+Lembre-se que você pode instalar outros programas, que ainda não possuam ícones mágicos usando o comando 'apt-get install programa'. Basta saber o nome do programa desejado. Lembre-se que antes de instalar qualquer programa você deve clicar também no ícone 'Atualizar lista de pacotes'"
+
+
+kdialog --yesno "Gostaria de atualizar também os painéis gráficos que compõe o Painel de Controle do Kurumin? 
+Este pacote é bem maior que a atualização dos scripts, com cerca de 5 MB. Os painéis são atualizados de forma bem menos freqüente que os scripts, por isso não é necessário atualizar com tanta freqüência.
+Note que novas versões dos scripts e painéis podem utilizar programas incluídos apenas nas versões recentes do Kurumin, não disponíveis na sua instalação atual."
+
+if [ "$?" = "0" ]; then
+
+  cd /packages
+  md5sumold=`cat kurumin-painel.md5sum`
+  sudo rm -f kurumin-painel.md5sum
+  wget http://www.guiadohardware.net/linux/kurumin/download/kurumin-painel.md5sum
+  md5sumnew=`cat kurumin-painel.md5sum`
+
+  if [ "$md5sumold" != "$md5sumnew" ]; then
+    cd /packages
+    sudo rm -f kurumin-painel.md5sum
+    sudo rm -rf kurumin-painel.deb
+    wget -c http://www.guiadohardware.net/linux/kurumin/download/kurumin-painel.deb
+    wget -c http://www.guiadohardware.net/linux/kurumin/download/kurumin-painel.deb
+    wget -c http://www.guiadohardware.net/linux/kurumin/download/kurumin-painel.deb
+    sudo dpkg -i --force-all kurumin-painel.deb
+    wget http://www.guiadohardware.net/linux/kurumin/download/kurumin-painel.md5sum
+  fi
+fi

@@ -1,0 +1,49 @@
+#!/bin/sh
+# Acessar Servidor SSH
+# Por Carlos E. Morimoto
+# baseado na idéia postada pelo Mauricio no Forum
+
+sudo rm -f /tmp/ssh1
+sudo rm -f /tmp/ssh2
+sudo rm -f /tmp/ssh3
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+
+$DIALOG --title "Acessar Servidor SSH" \
+--backtitle "Acessar Servidor SSH" \
+--ok-label "Continuar" --cancel-label "Sair" \
+--inputbox "Qual é o endereço IP do servidor SSH a ser acessado?\n\n
+Ex: 192.168.0.2" 16 60 > /dev/null 2> /tmp/ssh1
+retval=$?
+enderecoip=`cat /tmp/ssh1`
+
+
+$DIALOG --title "Acessar Servidor SSH" \
+--backtitle "Acessar Servidor SSH" \
+--ok-label "Continuar" --cancel-label "Sair" \
+--inputbox "Qual é a porta TCP configurada no servidor?\n
+A porta default do SSH é a 22, se você não alterou a configuração\n 
+do servidor, deve apenas aceitar esse valor default." 16 60 22 > /dev/null 2> /tmp/ssh2
+retval=$?
+portaip=`cat /tmp/ssh2`
+
+
+
+$DIALOG --title "Acessar Servidor SSH" \
+--backtitle "Acessar Servidor SSH" \
+--ok-label "Continuar" --cancel-label "Sair" \
+--inputbox "Qual o login (do servidor) que você usará\n
+para se conectar no servidor?
+Ex: root" 16 60 root > /dev/null 2> /tmp/ssh3
+retval=$?
+login=`cat /tmp/ssh3`
+
+ssh -X -p $portaip $login@$enderecoip
+
+
+sudo rm -f /tmp/ssh1
+sudo rm -f /tmp/ssh2
+sudo rm -f /tmp/ssh3
+
+exit 0 

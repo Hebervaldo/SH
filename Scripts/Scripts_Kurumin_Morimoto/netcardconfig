@@ -1,0 +1,269 @@
+#!/bin/bash
+# netcardconfig - A very light-weight text-based network configuration tool.
+# (C) Klaus Knopper Nov 2002
+# Traduzido para o Português e adaptado para o Kurumin por Carlos E. Morimoto
+
+PATH="/bin:/sbin:/usr/bin:/usr/sbin"
+export PATH
+
+XDIALOG_HIGH_DIALOG_COMPAT=1
+export XDIALOG_HIGH_DIALOG_COMPAT
+
+# Desativa o wpa_supplicant
+#supplicant=`ps aux | grep wpa_supplicant | sed -e '/grep/D'`
+#if [ -n "$supplicant" ]; then 
+#  kdialog --yesno "O wpa_supplicant está ativo, tentando conectar sua placa wireless. Isso pode impedir que você consiga acessar a rede usando sua placa cabeada. Gostaria de desativa-lo? Esta configuração não é persistente, para reativa-lo, basta reiniciar o micro."
+#  if [ "$?" = "0" ]; then 
+#    killall wpa_supplicant
+#  fi
+#fi 
+
+
+[ "`id -u`" != "0" ] && exec sudo "$0" "$@"
+
+TMP="/tmp/netconfig.tmp$$"
+
+bailout(){
+rm -f "$TMP"
+exit $1
+}
+
+DIALOG="dialog"
+[ -n "$DISPLAY" ] && [ -x /usr/bin/Xdialog ] && DIALOG="Xdialog"
+[ -f /etc/sysconfig/i18n ] && . /etc/sysconfig/i18n
+
+MESSAGE0="Desculpe, não consegui encontrar nenhuma placa de rede suportada."
+MESSAGE1="Escolha a placa de rede a configurar:"
+MESSAGE2="Configurar a rede via DHCP?"
+MESSAGE3="Configurando via DHCP"
+MESSAGE4="Erro."
+MESSAGE5="Pressione Enter para sair."
+MESSAGE6="Qual é o endereço IP desta interface?"
+MESSAGE7="Mascara de sub-rede (em dúvida aceite o default) "
+MESSAGE8="Endereço de Broadcast (em dúvida aceite o default) "
+MESSAGE9="Default Gateway (geralmente o micro que está compartilhando a conexão)"
+MESSAGE10="Endereço do servidor DNS do provedor:"
+MESSAGE11="Configurando DNS no arquivo /etc/resolv.conf para"
+MESSAGE12="Adicionando DNS no arquivo /etc/resolv.conf:"
+
+# Descobre quais são as placas de rede disponiveis
+NETDEVICES="$(cat /proc/net/dev | awk -F: '/eth.:|tr.:|ath.:|ra.:|ipw.:|wlan.:/{print $1}')"
+
+# Se nao houver nenhuma placa, aborta
+if [ -z "$NETDEVICES" ]; then
+$DIALOG --msgbox "$MESSAGE0" 15 45
+bailout
+fi
+
+# Verifica se a placa a configurar não foi recebida como parametro:
+if [ -n "$1" ]; then 
+  DV="$1"
+else 
+
+# Pergunta qual placas configurar
+count="$(echo "$NETDEVICES" | wc -w)"
+
+if [ "$count" -gt 1 ]; then
+DEVICELIST=""
+
+# Esta função descobre se a placa é wireless ou cabeada:
+descobrewire(){
+ehwireless=`cat /proc/net/wireless | grep $DEVICE`
+if [ -n "$ehwireless" ]; then
+  PTIPO="Placa.wireless_"
+else
+  PTIPO="Placa.de.rede_"
+fi
+}
+# Esta descobre qual é o driver usado:
+qualdriver(){
+PDRIVER=`ethtool -i $DEVICE | grep driver: | cut -f 2 -d " "`
+}
+
+# Agora usamos as duas coisas para montar a lista de placas:
+for DEVICE in $NETDEVICES; do descobrewire; qualdriver; DEVICELIST="$DEVICELIST ${DEVICE} $PTIPO($PDRIVER)"; done
+rm -f "$TMP"
+$DIALOG --menu "$MESSAGE1" 13 50 12 $DEVICELIST 2>"$TMP" || bailout
+read DV <"$TMP" ; rm -f "$TMP"
+else
+# Remove additional spaces
+DV="$(echo $NETDEVICES)"
+fi
+
+fi 
+
+
+
+
+rm -f /etc/udev/rules.d/001-network.rules /etc/udev/rules.d/z99-network.rules
+echo 'SUBSYSTEM=="net", DRIVERS=="rt2500", NAME="ra0"' >> /etc/udev/rules.d/001-network.rules
+echo 'SUBSYSTEM=="net", DRIVERS=="rt2570", NAME="ra0"' >> /etc/udev/rules.d/001-network.rules
+echo 'SUBSYSTEM=="net", DRIVERS=="rt61", NAME="ra0"' >> /etc/udev/rules.d/001-network.rules
+echo '' >> /etc/udev/rules.d/001-network.rules
+
+# Script do BigBruno para salvar as posicoes atuais das placas como regras do udev:
+for X in $(cat /proc/net/dev | awk -F: '/eth.:|tr.:|ath.:|ipw.:|ra.:|wlan.:/{print $1}' | sed 's/^[ \t]*//;s/[ \t]*$//'); do 
+  echo SUBSYSTEM==\"net\", SYSFS{address}==\"$(ifconfig -a | grep --max-count=1 $X | sed -e 's/ HW /¥/g;' | sed 's/^[ \t]*//;s/[ \t]*$//' | cut -d"¥" -f2 | tr A-Z a-z)\", NAME=\"$X\" >> /etc/udev/rules.d/001-network.rules 
+done
+
+rm -f /etc/udev/rules.d/z99-network.rules
+cp -a /etc/udev/rules.d/001-network.rules /etc/udev/rules.d/z99-network.rules
+
+###
+
+
+if $DIALOG --yesno "$MESSAGE2" 8 45
+then
+
+
+T1="Configurar a rede via dhcp"
+M1="Você tem duas opções de programa para configurar a rede via DHCP. O Pump é a opção padrão, usado desde as primeiras versões do Kurumin. 
+Se por acaso ele não funcionar na sua máquina, ou caso a configuração não seja salva corretamente, você pode experimentar o Dhcpd"
+
+$DIALOG --backtitle "$BT" --ok-label "Pump" --cancel-label "Dhcpd" --title "$T1" --yesno "$M1" 14 60
+x=$?
+if [ $x = 0 ] ; then
+
+
+echo -n "$MESSAGE3 $DV"
+pump -i $DV
+
+rc="$?"
+if [ "$rc" != "0" ]
+then
+echo "$MESSAGE4"
+echo -n "$MESSAGE5 "
+read a
+else
+echo " OK."
+
+# Debian: Add dhcp broadcast entry
+if [ -w /etc/network/interfaces ]; then
+rm -f "$TMP"
+awk '/iface/{if(/'"$DV"'/){found=1}else{found=0}}
+     {if(!found){print}}
+     END{print "\niface '"$DV"' inet dhcp\n\n"}' \
+     /etc/network/interfaces >"$TMP"
+# Add an "auto" entry
+if egrep -e "^auto[  ]+.*$DV" /etc/network/interfaces; then
+cat "$TMP" >/etc/network/interfaces
+else
+awk '{if(/^auto/){print $0 " '"$DV"'"}else{print}}' "$TMP" > /etc/network/interfaces
+fi
+rm -f "$TMP"
+fi
+sleep 4
+fi
+exit $rc
+
+
+else
+
+/usr/local/bin/configurar-rede-dhcpcd  
+exit 2
+
+fi
+
+
+fi
+
+
+# Desativa o dhcpcd, caso ativo
+pump -k
+killall dhcpcd
+killall dhcpcd-bin
+sudo rm -f /etc/rcS.d/S70kurumin-dhcpcd
+sudo rm -f /etc/init.d/kurumin-dhcpcd
+clear
+
+
+if [ -f /etc/network/interfaces ]; then
+awk '/iface/{if(/'"$DV"'/){found=1}else{found=0}} 
+     /address/{if(found){address=$NF}}
+     /netmask/{if(found){netmask=$NF}}
+     /broadcast/{if(found){broadcast=$NF}}
+     /gateway/{if(found){gateway=$NF}}
+   END{print address" "netmask" "broadcast" "gateway}' /etc/network/interfaces >"$TMP"
+read IP NM BC DG <"$TMP"
+rm -f "$TMP"
+fi
+
+$DIALOG --inputbox "$MESSAGE6 $DV" 10 45 "${IP:-192.168.0.1}" 2>"$TMP" || bailout 1
+read IP <"$TMP" ; rm -f "$TMP"
+$DIALOG --inputbox "$MESSAGE7 $DV" 10 45 "${NM:-255.255.255.0}" 2>"$TMP" || bailout 1
+read NM <"$TMP" ; rm -f "$TMP"
+$DIALOG --inputbox "$MESSAGE8 $DV" 10 45 "${BC:-${IP%.*}.255}" 2>"$TMP" || bailout 1
+read BC <"$TMP" ; rm -f "$TMP"
+$DIALOG --inputbox "$MESSAGE9" 10 45 "${DG:-${IP%.*}.254}" 2>"$TMP"
+read DG <"$TMP" ; rm -f "$TMP"
+if [ -f "/etc/resolv.conf" ]
+then
+NS="$(awk '/^nameserver/{printf "%s ",$2}' /etc/resolv.conf)"
+fi
+$DIALOG --inputbox "$MESSAGE10" 10 45 "${NS:-${IP%.*}.254}" 2>"$TMP"
+read NS <"$TMP" ; rm -f "$TMP"
+
+CMD="ifconfig $DV $IP netmask $NM broadcast $BC up"
+echo "$CMD"
+pump -k -i $DV >/dev/null 2>&1 && sleep 4
+$CMD
+
+
+if [ -n "$DG" ]
+then
+
+route del default &>/dev/null
+route del default &>/dev/null
+route del default &>/dev/null
+
+CMD="route add default gw $DG dev $DV"
+echo "$CMD"
+$CMD
+
+# Add entry to /etc/sysconfig/network
+if [ -w /etc/sysconfig/network ]
+then
+grep -v ^GATEWAY /etc/sysconfig/network >"$TMP"
+cat >"$TMP" <<EOF
+GATEWAY=$DG
+GATEWAYDEV=$DV
+EOF
+cat "$TMP" > /etc/sysconfig/network
+rm -f "$TMP"
+fi
+fi
+
+# Debian
+if [ -w /etc/network/interfaces ]; then
+awk '/iface/{if(/'"$DV"'/){found=1}else{found=0}}
+     {if(!found){print}}
+     END{print "\niface '"$DV"' inet static\n\taddress '"$IP"'\n\tnetmask '"$NM"'\n\tnetwork '"${IP%.*}.0"'\n\tbroadcast '"$BC"'";if("'"$DG"'"!=""){print "\tgateway '"$DG"'"};print "\n"}' \
+     /etc/network/interfaces >"$TMP"
+# Add an "auto" entry
+if egrep -e "^auto[  ]+.*$DV" /etc/network/interfaces; then
+cat "$TMP" >/etc/network/interfaces
+else
+awk '{if(/^auto/){print $0 " '"$DV"'"}else{print}}' "$TMP" > /etc/network/interfaces
+fi
+fi
+
+if [ -n "$NS" ]
+then
+more=""
+for i in $NS
+do
+if [ -z "$more" ]
+then
+more=yes
+echo "$MESSAGE11 $i"
+echo "nameserver $i" >/etc/resolv.conf
+else
+echo "$MESSAGE12 $i"
+echo "nameserver $i" >>/etc/resolv.conf
+fi
+done
+fi
+
+
+echo "Done."
+sleep 2

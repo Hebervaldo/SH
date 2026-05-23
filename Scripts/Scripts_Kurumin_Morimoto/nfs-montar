@@ -1,0 +1,160 @@
+#!/bin/sh 
+# Monta um compartilhamento NFS, por Carlos E. Morimoto
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+# Este script corresponde ao ícone "NFS - Montar Compartilhamento" no iniciar. 
+# Ele facilita o acesso a compartilhamentos NFS que normalmente são uma tarefa
+# um tanto quanto indigesta para os iniciantes. 
+
+# Começa perguntando ao usuário qual compartilhamento será montado: 
+
+$DIALOG --title "Acessar compartilhamento NFS" \
+--backtitle "Acessar compartilhamento NFS" \
+--ok-label "Continuar" --cancel-label "Sair" \
+--inputbox "O NFS é um protocolo que permite compartilhar arquivos facilmente entre máquinas Linux. Para compartilhar uma pasta no Kurumin clique no Iniciar > Sistema > NFS - Ativar Servidor.\n\n
+Este script é um cliente que permite acessar compartilhamentos em outras máquinas. Para isso você precisa apenas informar o endereço IP do servidor, seguido da pasta que ele está compartilhando.\n\n
+Ex: 192.168.0.3:/home/arquivos" 21 70 '192.168.0.3:/home/arquivos' > /dev/null 2> /tmp/nfs1
+retval=$?
+compartilhamento=`cat /tmp/nfs1`
+
+# O texto digitado é armazenado na variável "compartilhamento" que usaremos 
+# adiante.
+
+# Além de saber qual compartilhamento será montado, é preciso saber onde 
+# ele será montado:
+
+$DIALOG --title "Acessar compartilhamento NFS" \
+--backtitle "Acessar compartilhamento NFS" \
+--ok-label "Continuar" --cancel-label "Sair" \
+--inputbox "Preciso saber agora em qual pasta local você deseja que o compartilhamento fique acessível. Um recurso interessante do NFS é que os arquivos ficam acessíveis como se fossem arquivos locais, você pode até mesmo gravar um CD diretamente a partir da pasta com o compartilhamento.\n\n
+Você pode usar qualquer pasta dentro do seu diretório de usuário. Se a pasta não existir vou tentar criá-la para você.\n\n
+Ex: /mnt/nfs" 21 70 '/mnt/nfs' > /dev/null 2> /tmp/nfs2
+retval=$?
+localmount=`cat /tmp/nfs2`
+
+# Mais uma variável, agora armazenando o texto com o diretório local onde 
+# o compartilhamento será montado, localmount 
+
+# Para o caso de alguma mente perturbada tentar montar o compartilhamento 
+# numa pasta que não existe, vamos criá-la primeiro, antes de montar. O 
+# comando mkdir não é destrutível, se a pasta já existir ele não fará nada: 
+
+sudo mkdir $localmount
+
+# Vamos iniciar alguns serviços necessários para o NFS funcionar. Não sabemos 
+# se eles vão estar ou não abertos na máquina do usuário, por isso é melhor 
+# ter certeza.
+# Ao mesmo tempo em que os comandos são executados, eles são escritos na tela, 
+# o que tem uma função didática. O sleep 2 faz com que o script pare por dois 
+# segundos ao executar cada um dos comandos, dando tempo para que ele leia 
+# alguma mensagem de erro.
+
+echo " "
+echo "Executando comando:"
+echo "sudo /etc/init.d/portmap/start"
+sudo /etc/init.d/portmap start
+sleep 1
+
+echo " "
+echo "Executando comando:"
+echo "sudo /etc/init.d/nfs-common start"
+sudo /etc/init.d/nfs-common start
+sleep 1
+
+BT="Acessar compartilhamento NFS"
+T1="Acessar compartilhamento NFS"
+M1="Você gostaria de adicionar uma entrada no /etc/fstab e um ícone no desktop, para que este compartilhamento possa ser acessado mais tarde com mais facilidade? Ao responder yes você poderá acessar os arquivos posteriormente apenas clicando no ícone que será criado no desktop."
+$DIALOG --title "$T1" --yesno "$M1" 18 60
+
+x=$?
+if [ $x = 0 ] ; then
+
+sudo chmod 666 /etc/fstab
+echo '# Acessa compartilhamento de rede nfs, adicionado pelo nfs-montar:' >> /etc/fstab
+echo "$compartilhamento $localmount nfs noauto,users,exec 0 0" >> /etc/fstab
+echo " " >> /etc/fstab
+sudo chmod 644 /etc/fstab
+
+kdialog --msgbox "Vou abrir agora o arquivo /etc/fstab para que você possa revisar e, caso necessário, alterar a entrada incluída. 
+Delete as linhas repetidas no final do arquivo caso necessário." -title "Aviso"
+
+kedit /etc/skel-fix/editar-fstab &
+sleep 2
+sudo kedit /etc/fstab
+
+sleep 10
+
+# Por fim é criado um ícone no desktop permitindo montar o mesmo compartilhamento 
+# facilmente depois. Os ícones do KDE são apenas arquivos de texto comuns.
+
+# Esta parte me fez quebrar um pouco a cabeça. Se o usuário for criar vários 
+# ícones, cada um precisará ter um nome de arquivo diferente. Eu poderia pedir 
+# para que ele digitasse um número por exemplo e usa-lo como nome para o arquivo, 
+# mas nada impedidiria que ele simplesmente digitasse o mesmo número repetidamente,
+# o que não resolveria o nosso problema :-P
+
+# Existe um disponitivo chamado /dev/urandom que gera números aleatórios, então 
+# usei-o para gerar uma string de 8 caracteres que vou usar como nome de arquivo. 
+# Armazeno os 8 caracteres num arquivo usando o dd e depois carrego-os numa variável 
+# que é usada como nome de arquivo. O que aparece escrito no desktop não é o nome 
+# do arquivo mas sim o campo "Name" dentro do texto. 
+# Atualmente isso é feito através do script "passgen" do Nawtage, que gera os 8 
+# caracteres a partir do /dev/urandom.
+
+nome=`passgen`
+
+# Estas duas linhas comentadas fazem algo semelhante, usando o
+# o /dev/urandom: 
+
+#rm -f of=/tmp/kramdom
+#dd if=/dev/urandom of=/tmp/kramdom bs=8 count=1
+
+clear
+
+echo "[Desktop Entry]" >> ~/Desktop/$nome
+echo "Type=FSDevice" >> ~/Desktop/$nome
+echo "Dev=$compartilhamento" >> ~/Desktop/$nome
+echo "MountPoint=$localmount" >> ~/Desktop/$nome
+echo "FSType=nfs" >> ~/Desktop/$nome
+echo "ReadOnly=0" >> ~/Desktop/$nome
+echo "Icon=hdd_mount" >> ~/Desktop/$nome
+echo "UnmountIcon=hdd_unmount" >> ~/Desktop/$nome
+echo "Name=$compartilhamento" >> ~/Desktop/$nome
+
+fi
+
+
+# As duas variáveis que foram lidas acima são usadas para montar o comando que monta o compartilhamento
+
+echo " " 
+echo " " 
+echo "Executando comando:"
+echo "sudo mount -t nfs $compartilhamento $localmount"
+sudo mount -t nfs $compartilhamento $localmount
+sleep 2
+
+sudo rm -f /tmp/nfs1
+sudo rm -f /tmp/nfs2
+
+# Concluindo, abrimos uma janela do Konqueror já mostrando os arquivos do compartilhamento, provendo
+# gratificação imediata. Estamos na era do fast-food de software... :-P 
+
+konqueror $localmount
+
+# Ao fechar a janela do Konqueror o compartilhamento é desmontado:
+
+sudo umount $localmount
+
+# Remove os arquivos temporários queforam usados:
+
+sudo rm -f /tmp/nfs1
+sudo rm -f /tmp/nfs2
+
+exit 0
+
+

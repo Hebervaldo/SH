@@ -1,0 +1,275 @@
+#!/bin/sh
+# Complemento ao hwsetup do knoppix
+# Escrito por Carlos E. Morimoto <morimoto@guiadohardware.net> para uso no Kurumin
+# Contribuições, com funções para ativar hardware comum no Brasil são bem vindas
+# Pode ser modificado e distribuído dentro das condições da licença GPL
+# 
+# Ao incluir este script na sua distribuição, envie suas melhorias de volta, assim
+# todos nós ganhamos. Não crie um fork. 
+#
+##########################################################################################
+#
+# Se você tem alguma placa ou outro componente que não é detectado automaticamente durante 
+# o boot no Kurumin 4.x, mas funciona depois de carregar manualmente algum módulo ou 
+# executar algum procedimento qualquer, acesse o grupo de desenvolvimento do Kurumin:
+#
+# http://www.guiadohardware.net/comunidade/v-f/9
+#
+# Poste:
+# 
+# 1- O modelo da placa.
+# 2- A saída do comando "lspci" (o mais importante).
+# 3- Os comandos necessários para ativa-la manualmente.
+# 
+# Caso a placa funcione utilizando algum módulo proprietário, não incluído no Kurumin 
+# por padrão, poste também o link para baixa-lo, junto com instruções de como instalá-lo.
+#
+# Fazendo isso, posso incluir a sua placa no script, de forma que ela passe a ser detectada 
+# automaticamente no boot. Ganha você e ganham outros usuários do Kurumin que utilizam a 
+# mesma placa.
+
+
+# Necessário para o carregamento do firmware das ipw e outras placas.
+echo 100 > /sys/class/firmware/timeout
+
+# RT61
+rt61=`lspci | grep "RT2561"`
+if [ -n "$rt61" ]; then
+  /sbin/modprobe rt61
+fi
+
+# Leitores de cartao 
+rl5c=`lspci | grep "RL5c476"`
+if [ -n "$rl5c" ]; then
+  /sbin/modprobe mmc_core &>/dev/null
+  /sbin/modprobe mmc_block &>/dev/null
+  /sbin/modprobe sdhci &>/dev/null
+fi
+texas=`lspci | grep "PCIxx21 "`
+if [ -n "$texas" ]; then
+  endset=`lspci | grep "Mass storage" | cut -f 1-1 -d " "`
+  if [ -n "$endset" ]; then
+    # workaround necessário até que isso seja feito automaticamente pelo kernel, dica do Yamane:
+    /sbin/setpci -s $endset 4c.b=02
+    /sbin/setpci -s $endset 88.b=01 
+  fi
+  /sbin/modprobe sdhci &>/dev/null
+  /sbin/modprobe mmc_block &>/dev/null
+fi
+
+# Wireless ipw2200 e 2100
+ipw2200=`lspci | grep "Wireless 2200BG"`
+if [ -n "$ipw2200" ]; then
+  modprobe -r ipw2200 &>/dev/null
+  modprobe -r ipw &>/dev/null
+  sleep 1
+  cd /lib/firmware &>/dev/null
+  rm -f ipw*.fw &>/dev/null
+  tar -zxvf ipw2200*.tgz &>/dev/null
+  sleep 2
+  modprobe ipw2200 &>/dev/null
+  cd /
+fi
+ipw2100=`lspci | grep "Wireless LAN 2100"`
+if [ -n "$ipw2100" ]; then
+  modprobe -r ipw2100 &>/dev/null
+  cd /lib/firmware &>/dev/null
+  rm -f ipw*.fw &>/dev/null
+  tar -zxvf ipw2100*.tgz &>/dev/null
+  sleep 2
+  modprobe ipw2100 &>/dev/null
+  cd /
+fi
+
+# Em muitos micros, a controladora Firewire é vista erradamente como uma placa de rede:
+/sbin/modprobe -r eth1394
+
+# Detecta mouses touchpad com funções especiais (substituído pela função do Kano)
+mousesynaptics=`cat /proc/bus/input/devices | grep Synaptics`
+if [ -n "$mousesynaptics" ]; then
+  /sbin/modprobe evdev  
+fi
+
+# PixelView PlayTV Pro (exemplo)
+#playtv=`lspci | grep "Bt878 Video Capture"`
+#if [ -n "$playtv" ];
+#then
+#  /sbin/modprobe -r bttv
+#  /sbin/modprobe -r tuner
+#  /sbin/modprobe bttv card=37 tuner=2
+#fi
+
+# 3Com Gigabit "Marvel" da Abit KV8-MAX3 e outras (bruno.buss)
+marvel=`lspci | grep "3Com Corporation 3c940"`
+if [ -n "$marvel" ]; then
+  /sbin/modprobe sk98lin
+fi
+
+# CM8738
+cmi=`lspci | grep "CM8738"`
+if [ -n "$cmi" ]; then
+  /sbin/modprobe snd-cmipci 
+fi
+
+# Asus K8U-X e outras (remover ao atualizar o Kernel para 2.6.19 em diante)
+alibost=`lspci | grep "M5455 PCI AC-Link Controller"`
+if [ -n "$alibost" ]; then
+  /sbin/modprobe -r snd_intel8x0
+  /sbin/modprobe snd_intel8x0 buggy_semaphore=1. 
+fi
+
+# ATI IXP, o módulo de som precisa ser recarregado para a placa funcionar corretamente
+sndixp=`lspci | grep "ATI Technologies.*Audio Controller"`
+if [ -n "$sndixp" ]; then
+  modprobe -r snd_atiixp
+  usleep 100
+  modprobe snd_atiixp 
+fi
+
+# Som no vmware
+ensonic=`lspci | grep "Ensoniq ES1371"`
+if [ -n "$ensonic" ]; then
+  /sbin/modprobe snd-ens1371 
+fi
+
+# Acx 100 e 111
+acx100=`lspci | grep "Texas Instruments ACX 100"`
+acx111=`lspci | grep "Texas Instruments ACX 111"`
+if [ -n "$acx111" -o -n "$acx100" ]; then
+  /sbin/modprobe wlan
+  /sbin/modprobe acx_pci
+fi
+
+# Corrige o problema de detecção de partições ntfs pelo mkfstab
+# (função suja, outra hora arrumo)
+if [ -e /etc/rodando_do_cd ]; then
+  cd /
+  for i in hda1 hda2 hda3 hda5 hda6 sda1 sda2; do
+    b=`echo $i | cut -c 1-3`
+    winntfs=`fdisk -l /dev/$b | grep $i | grep NTFS`
+    if [ -n "$winntfs" ]; then
+      sed -i -e "s/\/dev\/$i\ \/mnt\/$i\ auto\ noauto,users,exec\ 0\ 0/\/dev\/$i\ \/mnt\/$i\ auto\ noauto,users,exec,umask=000\ 0\ 0/g" /etc/fstab
+    fi
+  done
+fi 
+
+# 3D nas ATI Radeon
+atiigp=`cat /etc/X11/xorg.conf 2>/dev/null | grep 'Driver      "radeon"'`
+atiigp2=`cat /etc/X11/xorg.conf 2>/dev/null | grep 'Driver      "ati"'`
+if [ -n "$atiigp" -o -n "$atiigp2" ]; then
+  modprobe agpgart
+  modprobe ati-agp
+  modprobe drm
+  modprobe radeon
+fi
+
+# 3D nas Via Unichrome
+viavideo=`cat /etc/X11/xorg.conf | grep 'Driver      "via"'`
+if [ -n "$viavideo" ]; then
+  /sbin/modprobe agpgart
+  /sbin/modprobe via-agp
+fi
+
+# Video onboard de placas com chip Intel
+intelonboard=`lspci | grep "VGA compatible controller: Intel Corp."`
+if [ -n "$intelonboard" ]; then
+  /sbin/modprobe intel-agp 
+fi
+intelonboard2=`lspci | grep "Intel Corp. 82810E"`
+if [ -n "$intelonboard2" ]; then
+  /sbin/modprobe intel-agp 
+fi
+
+# Segundo o zast, em algumas maquinas a RTL8139 não é detectada automaticamente
+rtl8138=`lspci | grep "RTL-8139/8139C/8139C+"`
+if [ -n "$rtl8139" ]; then
+  /sbin/modprobe 8139too
+fi
+
+# Placas davicom, onde o tulip e o dfme conflitam. Reportado pelo LordDan
+davicom=`lspci | grep "Davicom Semiconductor, Inc. 21x4x DEC-Tulip"`
+if [ -n "$davicom" ]; then
+  modprobe -r tulip
+  modprobe -r dmfe
+  sleep 1
+  modprobe dmfe
+fi
+
+
+# Força a detecção das placas SiS900 (reportado pelo Stzack)
+sis900=`lspci | grep "SiS900 PCI Fast Ethernet"`
+if [ -n "$sis900" ]; then
+  /sbin/modprobe sis900
+fi
+
+# SB Live 
+sblive=`lspci | grep "EMU10k1"`
+if [ -n "$sblive" ]; then
+  /sbin/modprobe snd-emu10k1
+fi
+
+# NX6125 e outros AMD64 com chipset ati. Workaround para o problema com o Fan.
+atirs480=`lspci | grep "RS480"`
+if [ -n "$atirs480" ]; then
+  sed -i -e 's/displayEnergySaving=true/displayEnergySaving=false/g' /home/*/.kde/share/config/kcmdisplayrc
+  acpi -t &>/dev/null
+  watch -n 120 acpi -t &>/dev/null &
+  modprobe acpi
+  modprobe powernow-k8
+  /etc/init.d/powernowd start
+fi
+
+# Este modelo do HD IBM Travestar possui um bug de firmware que faz a máquina travar quando o HD
+# entra em modo de economia de energia. Por isso o gerenciamento precisa ser desativado:
+hdtravel=`hdparm -i /dev/hda | grep IC25N080ATMR04`
+if [ -n "$hdtravel" ]; then
+  hdparm -B 255 /dev/hda
+  hdparm -M 254 /dev/hda
+  hdparm -S 0 /dev/hda
+fi
+
+# O hwsetup carrega incorretamente alguns drivers de modem. Aqui todos os módulos são descarregados. 
+# Mais pra frente, o kurumin-modem carrega o módulo correto, ativado pelo usuario.
+/usr/local/bin/modem-flush
+
+
+# Descobre o driver de vídeo:
+driver=`cat /etc/X11/xorg.conf | grep  "Driver      \"*\"" | cut -f 2 -d '"'`
+
+# Fix para notes com telas wide que precisam ser configuradas através do 915resolution. 
+resolucao=`cat /etc/X11/xorg.conf | grep 'Modes "1280x800"'`
+if [ "$driver" = "i810" -a -n "$resolucao" ]; then
+  915resolution 5c 1280 800 
+fi 
+resolucao=`cat /etc/X11/xorg.conf | grep 'Modes "1280x768"'`
+if [ "$driver" = "i810" -a -n "$resolucao" ]; then
+  915resolution 5c 1280 768 
+fi 
+resolucao=`cat /etc/X11/xorg.conf | grep 'Modes "1368x768"'`
+if [ "$driver" = "i810" -a -n "$resolucao" ]; then
+  915resolution 5c 1368 768 
+fi 
+resolucao=`cat /etc/X11/xorg.conf | grep 'Modes "1440x900"'`
+if [ "$driver" = "i810" -a -n "$resolucao" ]; then
+  915resolution 5c 1440 900
+fi 
+
+
+# Recarrega os modulos de rede, para ter certeza que as regras do udev foram aplicadas
+for X in $(cat /proc/net/dev | awk -F: '/eth.:|ipw.:|ra.:|wlan.:/{print $1}' | sed 's/^[ \t]*//;s/[ \t]*$//'); do 
+  mydriver=`ethtool -i $X | grep driver | cut -f 2 -d " "`
+  echo "recarregando $mydriver"
+  /sbin/modprobe -r $mydriver &>/dev/null
+  usleep 100
+  /sbin/modprobe $mydriver &>/dev/null
+done
+
+# Limpa a lista de interfaces do ifup, prevenindo o problema das interfaces que mudam de posição:
+rm -f /etc/network/run/ifstate
+touch /etc/network/run/ifstate
+
+usleep 100
+
+
+
+

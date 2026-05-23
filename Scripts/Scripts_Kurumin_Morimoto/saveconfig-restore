@@ -1,0 +1,23 @@
+#!/bin/sh
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --title "BitTorrent" \
+--backtitle "Selecione o diretório onde as configurações foram salvas:" \
+--ok-label "Continuar" --cancel-label "Sair" \
+--dselect "/home/kurumin" 28 78 00 > /dev/null 2> /tmp/saveconfig-restore
+retval=$?
+
+diretorio=`cat /tmp/saveconfig-restore`
+
+rm -rf $diretorio
+mkdir $diretorio
+cd $diretorio
+sudo tar -jpPtf configs.tbz
+sudo tar -jpPxf configs.tbz
+
+kdialog --msgbox "Pressione - CTRL + ALT + Backspace - para reiniciar o 
+KDE e recuperar suas configurações"

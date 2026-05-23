@@ -1,0 +1,10 @@
+
+sudo hdparm -d1 /dev/hdc
+sudo hdparm -d1 /dev/hdd
+
+#sudo rmmod lp
+#sudo modprobe joydev 
+#sudo modprobe gamecon gc=0,7 
+#sudo xjoypad -device /dev/js0 &
+cd /usr/local/epsxe/ 
+./epsxe

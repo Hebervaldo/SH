@@ -1,0 +1,11 @@
+# Local que o arquivo CairoDock.desktop deverá ser salvo: /usr/share/gnome/autostart/CairoDock.desktop
+[Desktop Entry]
+Encoding=UTF-8
+Name=Cairo Dock
+Comment[br]=Iniciar o Cairo Dock ao entrar no Gnome
+# Exemplo: Exec=<COLOQUE AQUI O PROGRAMA QUE VOCÊ DESEJA EXECUTAR>
+Exec=cairo-dock
+Terminal=false
+Type=Application
+Categories=
+Name[en_US]=Cairo Dock

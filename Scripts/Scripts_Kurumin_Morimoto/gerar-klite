@@ -1,0 +1,149 @@
+#!/bin/sh
+
+exit 0
+
+mcedit /etc/resolv.conf
+apt-get update
+
+apt-get remove broffice.org-*
+apt-get remove sun-j2se5.0-jre-binary
+apt-get remove libgtk2.0-0 libgtk2.0-common
+apt-get remove libgnome2-common libgnomevfs2-common libgnomeui-common
+apt-get remove libbonobo2-common libbonoboui2-common
+apt-get remove gaim-data gconf2 gphoto2 gpart gftp-common gimp-data
+apt-get remove gnome-mime-data
+apt-get remove libgconf2-4
+
+apt-get remove libgl1-mesa-dri  
+
+apt-get remove libgnomecups1.0-1
+apt-get remove libgnomecanvas2-common
+apt-get remove gsfonts
+apt-get remove foomatic-db foomatic-filters
+apt-get remove gsfonts
+apt-get remove gsfonts-other
+apt-get remove libcupsys2
+apt-get remove linux-kernel-headers linuxprinting.org-ppds
+apt-get remove xpdf-common xpdf-utils
+apt-get remove hplip hplip-data
+
+apt-get remove xmms*
+apt-get remove digikam
+apt-get remove tvtime
+apt-get remove libaspell15
+apt-get remove kdegames-card-data
+apt-get remove libkdegames1
+apt-get remove knotes
+apt-get remove skype
+apt-get remove pilot-link kpilot
+apt-get remove mplayer-skin-blue mpg321 mysql-common myspell-en-us
+
+apt-get remove libc6-dev
+apt-get remove kernel-package gcc gcc-4.1 gcc-4.0
+apt-get remove gcc-4.0-base
+apt-get remove gcc-4.1-base
+
+apt-get remove kdissert kweather kaudiocreator konserve
+apt-get remove synergy tcl8.4
+
+apt-get remove mesa-utils lbreakout2 lbreakout2-data ltris
+
+apt-get remove libsdl*
+apt-get remove cupsys-common
+apt-get remove 3ddesktop audacity nmap mencoder
+apt-get remove ca-certificates make mawk parted      
+
+apt-get remove libpango1.0-0
+
+apt-get remove libruby1.8
+apt-get remove libkdepim1a
+
+apt-get remove samba-common smbclient smb4k kdenetwork-filesharing
+apt-get remove imagemagick kim
+apt-get remove colorgcc crafty manpages-pt
+apt-get remove dictionaries-common
+apt-get remove bison partimage
+
+apt-get remove fluxbox ktorrent vcdtools binutils
+apt-get remove kate
+apt-get remove telnet-ssl rsync m4 automake patch
+apt-get remove krdc krfb
+apt-get remove rdesktop python-sip4 python-qt3
+apt-get remove libglide3
+
+apt-get remove libcapi20-dev
+
+apt-get remove testdisk stress xfsprogs
+
+apt-get remove fdutils kfloppy mtools
+apt-get remove ddrhelp ddrescue isapnptools
+
+apt-get remove linux-headers-*
+
+apt-get remove xsane-common netpbm giftrans dcraw
+apt-get remove libvisual*
+
+apt-get remove camstream irda-common irda-tools lirc-modules-*
+apt-get remove links netcat nfs-common nfs-kernel-server portmap ntpdate libwww-perl
+
+apt-get remove superkaramba superkaramba-tema-kurumin
+rm -rf /etc/karamba
+
+apt-get remove autofs cabextract unace unzoo
+apt-get remove docker vnc-common xtightvncviewer loop-aes
+
+apt-get remove libdb3
+
+apt-get remove k3b-i18n cdda2wav
+apt-get remove k3b cdparanoia playmidi cdrdao cdrecord dvd+rw-tools
+apt-get remove mkisofs
+
+apt-get remove mc
+
+apt-get remove cpp cpp-4.1
+apt-get remove xfonts-terminus
+apt-get remove ttf-freefont
+
+apt-get remove kmix knemo
+apt-get remove kmobiletools kdebluetooth bluez-utils libopenobex1
+apt-get remove katapult yakuake
+
+rm -f /packages/vmware-player*.deb 
+
+rm -f /usr/share/wallpapers/*
+rm -f /usr/share/sounds/*
+rm -rf /usr/share/sounds/*
+rm -rf /usr/share/icons/crystalsvg/64x64/*
+rm -rf /usr/share/icons/crystalsvg/scalable/*
+rm -rf /usr/share/isdn
+rm -rf /usr/share/fonts/X11/msttcorefonts
+
+rm -rf /usr/share/apps/katepart
+
+rm -f /boot/coffee.bmp /boot/debianlilo.bmp /boot/sid.bmp /boot/sarge.bmp
+rm -f /etc/Painel/icones-magicos-instalados.kmdr
+
+rm -rf /usr/include/
+
+# Remover fontes com mais de 200 kb na pasta /usr/share/fonts/X11/misc
+# remover fontes da letra "n" em diante na pasta /usr/share/fonts/X11/75dpi
+# Remover backups dentro da pasta /var
+
+k-purge-all  
+localepurge
+
+for i in `deborphan`; do apt-get -y remove $i; done
+
+apt-get install aumix ksensors kpdf
+apt-get install libslang1-utf8
+apt-get install sylpheed dillo
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,10 @@
+
+sed -e '/fonts\/Type1/D' /etc/X11/XF86Config-4 > /etc/X11/XF86Config-4-novo1
+sed -e '/decoratives/D' /etc/X11/XF86Config-4-novo1 > /etc/X11/XF86Config-4-novo2
+sed -e '/western/D' /etc/X11/XF86Config-4-novo2 > /etc/X11/XF86Config-4-novo3
+
+rm -f /etc/X11/XF86Config-4
+rm -rf /etc/X11/XF86Config-4-novo1
+rm -rf /etc/X11/XF86Config-4-novo2
+mv /etc/X11/XF86Config-4-novo3 /etc/X11/XF86Config-4
+

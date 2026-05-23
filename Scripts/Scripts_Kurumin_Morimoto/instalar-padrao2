@@ -1,0 +1,141 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+ 
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo killall synaptic apt-get dpkg
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar  " \
+--radiolist "Descrição
+" 24 70 0 \
+"Instalar" "Instalar e abrir o programa" off \
+"Remover" "Remover o programa depois de instalado" off \
+"Abrir" "Abrir o programa depois de instalado" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Instalar" ];
+then
+
+sudo apt-get -f install
+sudo dpkg --configure -a
+
+sudo apt-get install 
+
+sleep 8
+
+
+
+### Cria o ícone no menu:
+
+echo "Criando ícone no Menu..."
+
+nomeapp=""
+execapp=""
+catapp=""
+iconeapp=""
+
+
+cat <<EOF >/tmp/"$nomeapp.desktop"
+[Desktop Entry]
+Encoding=UTF-8
+Name=$nomeapp
+Exec=$execapp
+X-KDE-Library=libkwordpart
+GenericName=
+MimeType=
+Type=Application
+Icon=$iconeapp
+
+EOF
+
+sudo cp -a /tmp/"$nomeapp.desktop" /usr/share/applnk/$catapp/"$nomeapp.desktop"
+mkdir -p ~/.kde/share/applnk/$catapp/
+cp -a /tmp/"$nomeapp.desktop"  ~/.kde/share/applnk/$catapp/"$nomeapp.desktop"
+rm -f /tmp/"$nomeapp.desktop"
+
+
+
+##
+
+
+
+
+
+# Isto é um exemplo de caixa de texto
+# BT="Ícones mágicos"
+# T1="Ícones mágicos"
+# M1="Aviso"
+# $DIALOG --backtitle "$BT" --title "$T1" --msgbox "$M1" 20 75
+
+
+# Isto é um exemplo de if
+# BT="Ícones mágicos"
+# T1="Ícones mágicos"
+# M1="Venha comer nós"
+# $DIALOG --title "$T1" --yesno "$M1" 18 60
+# x=$?
+# if [ $x = 0 ] ; then
+# echo " "
+# fi
+
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+sudo apt-get remove
+
+sleep 5
+
+
+fi
+
+# -----------------------------------
+
+
+if [ "$choice" = "Abrir" ];
+then
+
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+
+exit 0
+
+
+

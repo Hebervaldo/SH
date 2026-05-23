@@ -1,0 +1,109 @@
+#!/bin/sh
+# Por Carlos E. Morimoto
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+# Loop:
+continuar=0
+parar=1000
+while [ "$continuar" -lt "$parar" ]
+do
+
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --icon "/usr/share/icons/ftp.xpm"\
+                  --title "Kurumin-Firewall" \
+                  --left \
+                  --screen-center\
+                  --backtitle "Configurar o Kurumin-Firewall" \
+                  --radiolist "Este script ajuda a configurar ou reconfigurar o Kurumin-Firewall. 
+Manter o firewall ativo e bem configurado é a melhor forma de manter seu micro sempre seguro." 22 85 0 \
+                "Configurar"   "Configurar o Kurumin-Firewall ou reconfigura-lo a partir do zero" off \
+                "Ativar"   "Ativar o firewall caso anteriormente desativado" off \
+                "Desativar"   "Desativar o Firewall" off \
+                "Reconfigurar"   "Reconfigurar o Firewall editando o arquivo de configuração" off \
+         "Sair"   "Fecha esta janela de configuração" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+ exit 0
+   
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+
+if [ "$choice" = "Configurar" ];
+then
+
+xterm -T Root -bg black -fg green -cr red -ls -e sudo -s /usr/local/bin/firewall-ativar
+   
+fi
+
+if [ "$choice" = "Ativar" ];
+then
+
+sudo chmod +x /etc/init.d/kurumin-firewall
+update-rc.d kurumin-firewall defaults
+clear
+sudo /etc/init.d/kurumin-firewall start
+sleep 3 
+
+   
+fi
+
+
+if [ "$choice" = "Desativar" ];
+then
+
+xterm -T Root -bg black -fg green -cr red -ls -e sudo -s /usr/local/bin/firewall-desativar
+sleep 1  
+
+fi
+
+if [ "$choice" = "Reconfigurar" ];
+then
+	
+
+T1="Kurumin Firewall"
+M1="Vou abrir o script com as regras do firewall para que você possa revisar e alterar suas configurações.\n\n
+O firewall é composto por um conjunto de regras que são processadas sequencialmente, abrindo portas, abrindo 
+para faixas de endereços, direcionando portas, etc. todas as conexões de entrada que não forem explicitamente 
+permitidas no corpo do script são bloqueadas pela última regra. Ou seja, a configuração mais segura para o firewall 
+é simplesmente não usar nenhum regra adicional, o que vai fechar tudo. A configuração permite apenas abrir buracos 
+no firewall, para deixar passar as coisas que você deseja usar. 
+Quando terminar basta salvar o arquivo e fechar a janela. A configuração do firewall será recarregada automaticamente 
+e o firewall será ativado automaticamente durante o boot. Para desativar o firewall use a opção Desativar no Menu.\n"
+$DIALOG --backtitle "$BT" --title "$T1" --msgbox "$M1" 27 75
+
+sudo kedit /etc/init.d/kurumin-firewall
+
+sudo iptables -F
+clear
+sudo /etc/init.d/kurumin-firewall start
+sudo update-rc.d kurumin-firewall defaults
+sleep 2
+
+   
+fi
+
+
+if [ "$choice" = "Sair" ];
+then
+       
+ exit 0
+
+fi
+
+done
+
+exit 0 
+

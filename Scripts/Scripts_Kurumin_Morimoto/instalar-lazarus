@@ -1,0 +1,424 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos, com suporte a internacionalização
+# Escrito por Júlio C. B. Monqueiro com base no trabalho de Carlos E. Morimoto
+# Traduzido para o &lang por &nome
+
+
+# Sanity checks
+rm -f /tmp/instalar /tmp/remover; if [ -e /tmp/instalar ]; then sudoativo=`sudo whoami`
+if [ "$sudoativo" != "root" ]; then kdesu "rm -f /tmp/instalar"; else sudo rm -f /tmp/instalar; fi; fi
+
+
+# Internacionalização. Ao traduzir, descomente a linha referente a linguagem:
+case "$LANGUAGE" in
+#en*)
+#msg=""
+#;;
+#es)
+#msg=""
+#;;
+*)
+msg="O Lazarus pretende ser o que o Kylix não conseguiu, o Delphi (TOTALMENTE LIVRE) para Linux, porém baseado no compilador Free-Pascal, que é compatível com o código fonte original do Delphi, bastando apenas encontrar as bibliotecas (Units) correspondentes a cada uma das usadas no programas originais. E mesmo se não houverem as Units prontas, elas também podem ser recompiladas através do código fonte original :P\n\nEmbora ainda faltem muitos componentes, eles podem ser recompilados no Lazarus e adicionados como pacotes da mesma forma que se faz no Delphi. O interessante é que o próprio Lazarus pode ser recompilado através dele mesmo.(Por Celso Junior)\n\nO download possui cerca de 130 MB.\n"
+;;
+esac
+
+# INSTALAR
+echo '#!/bin/sh
+killall synaptic apt-get dpkg adept; apt-get -f install; dpkg --configure -a; clear
+
+# --- Comandos para instalar: ---
+
+# ADICIONA CONFIGURAÇÕES NECESSÁRIAS, POR CELSO JUNIOR
+
+cat <<EOF >/etc/fpc.cfg
+#
+# Example fpc.cfg for Free Pascal Compiler
+#
+
+# ----------------------
+# Defines (preprocessor)
+# ----------------------
+
+#
+# nested #IFNDEF, #IFDEF, #ENDIF, #ELSE, #DEFINE, #UNDEF are allowed
+#
+# -d is the same as #DEFINE
+# -u is the same as #UNDEF
+#
+
+#
+# Some examples (for switches see below, and the -? helppages)
+#
+# Try compiling with the -dRELEASE or -dDEBUG on the commandline
+#
+
+# For a release compile with optimizes and strip debuginfo
+#IFDEF RELEASE
+ -OG2p3
+ -Xs
+ #WRITE Compiling Release Version
+#ENDIF
+
+# For a debug version compile with debuginfo and all codegeneration checks on
+#IFDEF DEBUG
+ -g
+ -Crtoi
+ #WRITE Compiling Debug Version
+#ENDIF
+
+# set binutils prefix
+#IFDEF FPC_CROSSCOMPILING
+ -XP-
+#ENDIF
+
+# ----------------
+# Parsing switches
+# ----------------
+
+# Pascal language mode
+#      -Mfpc      free pascal dialect (default)
+#      -Mobjfpc   switch some Delphi 2 extensions on
+#      -Mdelphi   tries to be Delphi compatible
+#      -Mtp       tries to be TP/BP 7.0 compatible
+#      -Mgpc      tries to be gpc compatible
+#      -Mmacpas   tries to be compatible to the macintosh pascal dialects
+#
+# Turn on Object Pascal extensions by default
+#-Mobjfpc
+
+# Assembler reader mode
+#      -Rdefault  use default assembler
+#      -Ratt      read AT&T style assembler
+#      -Rintel    read Intel style assembler
+#
+# All assembler blocks are AT&T styled by default
+#-Ratt
+
+# Semantic checking
+#      -S2        same as -Mobjfpc
+#      -Sc        supports operators like C (*=,+=,/= and -=)
+#      -Sa        include assertion code.
+#      -Sd        same as -Mdelphi
+#      -Se<x>     compiler stops after the <x> errors (default is 1)
+#      -Sg        allow LABEL and GOTO
+#      -Sh        Use ansistrings
+#      -Si        support C++ styled INLINE
+#      -SI<x>     set interface style to <x>
+#         -SIcomCOM compatible interface (default)
+#         -SIcorbaCORBA compatible interface
+#      -Sm        support macros like C (global)
+#      -So        same as -Mtp
+#      -Sp        same as -Mgpc
+#      -Ss        constructor name must be init (destructor must be done)
+#      -St        allow static keyword in objects
+#
+# Allow goto, inline, C-operators, C-vars
+-Sgic
+
+# ---------------
+# Code generation
+# ---------------
+
+# Uncomment the next line if you always want static/dynamic units by default
+# (can be overruled with -CD, -CS at the commandline)
+#-CS
+#-CD
+
+# Set the default heapsize to 8Mb
+#-Ch8000000
+
+# Set default codegeneration checks (iocheck, overflow, range, stack)
+#-Ci
+#-Co
+#-Cr
+#-Ct
+
+# Optimizer switches for i386 compiler
+# -Og        generate smaller code
+# -OG        generate faster code (default)
+# -Or        keep certain variables in registers (still BUGGY!!!)
+# -Ou        enable uncertain optimizations (see docs)
+# -O1        level 1 optimizations (quick optimizations)
+# -O2        level 2 optimizations (-O1 + slower optimizations)
+# -O3        level 3 optimizations (same as -O2u)
+# -Op        target processor
+#     -Op1  set target processor to 386/486
+#     -Op2  set target processor to Pentium/PentiumMMX (tm)
+#     -Op3  set target processor to PPro/PII/c6x86/K6 (tm)
+
+# Optimize always for Size and PII
+#-OG2p3
+
+
+# -----------------------
+# Set Filenames and Paths
+# -----------------------
+
+# Slashes are also allowed under dos
+
+# path to the messagefile, not necessary anymore but can be used to override
+# the default language
+#-Fr/usr/lib/fpc/$fpcversion/msg/errore.msg
+#-Fr/usr/lib/fpc/$fpcversion/msg/errorn.msg
+
+# searchpath for includefiles
+#-Fi/pp/inc;/pp/rtl/inc
+
+# searchpath for units and other system dependent things
+-Fu/usr/lib/fpc/$fpcversion/units/$fpctarget
+-Fu/usr/lib/fpc/$fpcversion/units/$fpctarget/*
+-Fu/usr/lib/fpc/$fpcversion/units/$fpctarget/rtl
+#-Fu~/fpc/packages/base/*/units/;~/fpc/fcll/units/;~/fpc/rtl/units/
+
+# searchpath for libraries
+-Fl/usr/lib/gcc-lib/i486-linux-gnu/3.3.6
+#-Fl/pp/lib
+#-Fl/lib;/usr/lib
+
+
+# -------------
+# Linking
+# -------------
+
+# generate always debugging information for GDB (slows down the compiling
+# process)
+#      -gc        generate checks for pointers
+#      -gd        use dbx
+#      -gg        use gsym
+#      -gh        use heap trace unit (for memory leak debugging)
+#      -gl        use line info unit to show more info for backtraces
+#      -gv        generates programs tracable with valgrind
+#      -gw        generate dwarf debugging info
+#
+# Enable debuginfo and use the line info unit by default
+#-gl
+
+# always pass an option to the linker
+#-k-s
+
+# Always strip debuginfo from the executable
+-Xs
+
+
+# -------------
+# Miscellaneous
+# -------------
+
+# Write always a nice FPC logo ;)
+-l
+
+# Verbosity
+#      e : Show errors (default)       d : Show debug info
+#      w : Show warnings               u : Show unit info
+#      n : Show notes                  t : Show tried/used files
+#      h : Show hints                  m : Show defined macros
+#      i : Show general info           p : Show compiled procedures
+#      l : Show linenumbers            c : Show conditionals
+#      a : Show everything             0 : Show nothing (except errors)
+#      b : Show all procedure          r : Rhide/GCC compatibility mode
+#          declarations if an error    x : Executable info (Win32 only)
+#          occurs
+#
+# Display Info, Warnings, Notes and Hints
+-viwn
+# If you dont want so much verbosity use
+#-vw
+
+#
+# That is all folks
+#
+
+EOF
+
+chmod 755 /etc/fpc.cfg
+
+cd /packages
+
+rm -Rf /packages/deb
+
+xterm -e wget -c http://ufpr.dl.sourceforge.net/sourceforge/lazarus/fp_all_deb.tar
+xterm -e wget -c http://easynews.dl.sourceforge.net/sourceforge/lazarus/fp_all_deb.tar
+
+xterm -e wget -c http://easynews.dl.sourceforge.net/sourceforge/lazarus/lazarus_0.9.20-0_i386.deb
+xterm e- wget -c http://ufpr.dl.sourceforge.net/sourceforge/lazarus/lazarus_0.9.20-0_i386.deb
+
+tar -xvf fp_all_deb.tar
+ 
+
+cd /packages/deb
+
+dpkg -i --force-all *.deb
+
+cd /packages/
+
+dpkg -i --force-all lazarus_0.9.20-0_i386.deb
+
+apt-get -f install
+
+
+sleep 5
+
+# ------------ fim --------------
+sleep 5' > /tmp/instalar; chmod 700 /tmp/instalar
+
+
+# --- ABRIR ---
+abrir(){
+
+/usr/share/lazarus/startlazarus
+
+}
+
+
+# REMOVER
+echo '#!/bin/sh
+killall synaptic apt-get dpkg adept; apt-get -f install; dpkg --configure -a; clear
+
+# --- Comandos para remover: ---
+ 
+apt-get remove lazarus
+
+# ------------ fim --------------
+sleep 5' > /tmp/remover; chmod 700 /tmp/remover
+
+
+# Dimensões da janela:
+
+altura=33
+largura=75
+
+
+
+# ---------------------------------------------------------------
+
+# Parte estática
+
+instalar(){
+  sudoativo=`sudo whoami`
+  if [ "$sudoativo" != "root" ]; then
+    kdesu "xterm -e /tmp/instalar"
+    rm -f /tmp/instalar
+  else
+    sudo /tmp/instalar
+    rm -f /tmp/instalar
+  fi
+}
+
+remover(){
+  sudoativo=`sudo whoami`
+  if [ "$sudoativo" != "root" ]; then
+    kdesu "xterm -e /tmp/remover"
+    rm -f /tmp/remover
+  else
+    sudo /tmp/remover
+    rm -f /tmp/remover
+  fi
+}
+
+
+# Opções de linha de comando:
+
+if [ "$1" = "-i" ]; then
+  instalar
+kdialog --yesno "Deseja abrir o Lazarus?"
+x=$?
+if [ $x = 0 ] ; then
+abrir
+fi
+  exit 0
+fi
+
+if [ "$1" = "-r" ]; then
+  remover
+  exit 0
+fi
+
+if [ "$1" = "-o" ]; then
+  abrir
+  exit 0
+fi
+
+# Mais internacionalização
+case "$LANGUAGE" in
+en*)
+msg1="Click to install the application"
+msg2="Remove, if previosly installed"
+msg3="Open the program, after installed"
+msg4="Exit, do nothing"
+;;
+es)
+msg1="Hace un clic para instalar o atualizar el programa"
+msg2="Borrar el programa si ya instalado"
+msg3="Abrir el programa después de instalado"
+msg4="Salir sin hacer nada"
+;;
+*)
+msg1="Clique para instalar ou atualizar o programa"
+msg2="Remover o programa caso já instalado"
+msg3="Marque esta opção para rodar o programa já instalado"
+msg4="Sair sem fazer nada"
+;;
+esac
+
+
+case "$LANGUAGE" in
+en*)
+msg01="Install"
+msg02="Remove"
+msg03="Open"
+msg04="Exit"
+;;
+es)
+msg01="Instalar"
+msg02="Borrar"
+msg03="Abrir"
+msg04="Salir"
+;;
+*)
+msg01="Instalar"
+msg02="Remover"
+msg03="Abrir"
+msg04="Sair"
+;;
+esac
+
+# Execução normal do script:
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+$DIALOG --title "Ícones mágicos" \
+--radiolist "\n$msg\n" $altura $largura 0 \
+"$msg01" "$msg1" off \
+"$msg02" "$msg2" off \
+"$msg03" "$msg3" off \
+"$msg04" "$msg4" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ]; then exit 0; fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+if [ "$choice" = "$msg01" ]; then
+  instalar
+  abrir
+fi
+
+if [ "$choice" = "$msg02" ]; then
+  remover
+fi
+
+if [ "$choice" = "$msg03" ]; then
+  abrir
+fi
+ 
+if [ "$choice" = "$msg04" ]; then
+  exit 0
+fi
+
+
+exit 0
+
+

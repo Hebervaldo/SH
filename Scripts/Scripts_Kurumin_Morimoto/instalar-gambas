@@ -1,0 +1,106 @@
+#!/bin/sh
+# Script de instala�o dos �ones m�icos
+# Escrito por Jlio C. B. Monqueiro
+
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+$DIALOG --title "�ones m�icos" \
+--backtitle " Instalar Gambas " \
+--radiolist "Gambas �um ambiente gr�ico de desenvolvimento baseado em um interpretador Basic com extens�s orientadas ao objeto como Visual Basic (mas n� �um clone!) sobre a plataforma Linux" 24 70 0 \
+"Instalar" "Instalar e abrir o programa" off \
+"Remover" "Remover o programa depois de instalado" off \
+"Abrir" "Abrir o programa depois de instalado" off \
+"Artigo" "Artigo em Portugu� sobre o HBasic" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Instalar" ];
+then
+
+sudo apt-get -f install
+sudo dpkg --configure -a
+
+sudo apt-get install gambas
+
+sudo apt-get -f install
+sleep 4
+
+#
+
+# ------------ fim --------------
+
+sleep 3
+
+kdialog --yesno "Deseja abrir o Gambas?"
+x=$?
+if [ $x = 0 ] ; then
+gambas
+fi
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+
+sudo apt-get remove gambas
+
+
+fi
+
+# -----------------------------------
+
+
+if [ "$choice" = "Abrir" ];
+then
+
+gambas
+
+fi
+
+
+# -----------------------------------
+
+
+if [ "$choice" = "Artigo" ];
+then
+
+konqueror http://www.vivaolinux.com.br/artigos/verArtigo.php?codigo=2179
+
+fi
+
+
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+exit 0
+
+
+

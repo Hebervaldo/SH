@@ -1,0 +1,116 @@
+#!/bin/sh
+
+# Script de instalação dos ícones mágicos
+#
+# Script para instalar o NVU, originalmente escrito por dRoterdam
+# Atualizado por Mango Jambo - ( mangojamboARROULBASSSbrturboPUUNTOcom )
+# Atualizado por Carlos E. Morimoto
+# Modificado por Júlio C. B. Monqueiro
+
+sudo killall synaptic apt-get dpkg adept
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+clear
+
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar NVU " \
+--radiolist "O NVU é um editor html visual, desenvolvido com base no Mozilla Composer. O objetivo é desenvolver um concorrente Open Source à altura do Dreamweaver\n
+" 22 70 0 \
+"Instalar" "Instalar e abrir o programa" off \
+"Remover" "Remover o programa depois de instalado" off \
+"Abrir" "Abrir o programa depois de instalado" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Instalar" ];
+then
+
+sudo chmod 777 /packages
+cd /packages
+
+sudo wget -c http://backports.org/debian/pool/main/n/nvu/nvu_1.0final-0bpo1_i386.deb
+sudo wget -c http://backports.org/debian/pool/main/n/nvu/nvu_1.0final-0bpo1_i386.deb
+sudo wget -c http://backports.org/debian/pool/main/n/nvu/nvu_1.0final-0bpo1_i386.deb
+
+sudo dpkg -i nvu_1.0final-0bpo1_i386.deb
+
+sudo apt-get -f install
+
+ICON=/packages/NVU.desktop
+
+# criar ícone de atalho no menu do KDE
+cat >> /packages/NVU.desktop << EOF
+[Desktop Entry]
+Encoding=UTF-8
+Exec=nvu
+GenericName=Editor HTML
+GenericName[pt_BR]=Editor HTML Visual
+Icon=nedit
+Name[pt_BR]=NVU
+Type=Application
+X-KDE-SubstituteUID=false
+EOF
+
+sudo cp $ICON /usr/share/applnk/Internet/
+
+
+sleep 5
+
+kdialog --msgbox "É possível deixar o NVU em português. Para isso, baixe o pacote XPI em http://oca.idbrasil.org.br/pacotes/nvubr.xpi, depois, no NVU, vá em Tools > Extensions > Install, selecione o pacote xpi, e clique em Install Now, reiniciando o NVU após o processo"
+
+kdialog --yesno "Deseja abrir o NVU?"
+x=$?
+if [ $x = 0 ] ; then
+nvu
+fi
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+sudo apt-get remove nvu
+sleep 5
+
+
+fi
+
+# -----------------------------------
+
+
+if [ "$choice" = "Abrir" ];
+then
+
+nvu
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+
+exit 0
+
+
+

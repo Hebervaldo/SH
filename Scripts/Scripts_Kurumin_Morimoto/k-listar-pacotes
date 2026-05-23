@@ -1,0 +1,3 @@
+#!/bin/sh
+
+COLUMNS=150 dpkg -l | less

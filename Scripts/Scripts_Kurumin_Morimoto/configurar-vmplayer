@@ -1,0 +1,106 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+ 
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo killall synaptic apt-get dpkg
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+clear
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar VMware Player" \
+--radiolist "O VMware PLayer é uma versão gratuita do VMware, que tem como principal limitação o fato de apenas usar máquinas virtuais criadas em outras versões, sem criar novas. O Kurumin-EMU, disponível no Iniciar > Escritório e Utilitários é um script que acrescenta as funções para criar e modificar as configurações das máquinas virtuais, fornecendo uma solução completa." 24 70 0 \
+"Instalar" "Instalar e abrir o programa" off \
+"Abrir" "Abrir o programa depois de instalado" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Instalar" ];
+then
+
+
+memoria=`free -m | grep Mem: | sed -r 's/ +/ /g' | cut -f 2-2 -d " "`
+if [ $memoria -lt "120" ]; then
+  kdialog --yesno "Você tem apenas $memoria MB de memória RAM disponível, o que fará a máquina virtual ficar extremamente lenta. O mínimo recomendável para rodar o VMware são 256 MB e o recomendável são 512 MB. Tem certeza que quer continuar mesmo assim?"
+  if [ "$?" = "1" ]; then
+   exit 1
+  fi
+fi
+ 
+
+# Verifica se o pacote do vmplayer está disponível
+if [ -e "/packages/vmware-player_1.0.2_i386.deb" ]; then
+  sudo dpkg -i /packages/vmware-player_1.0.2_i386.deb
+  sudo /usr/local/vmplayer/bin/vmware-config.pl
+  sudo rm -f /etc/rc{0,6}.d/K08vmware
+  # Necessário para a "/" do teclado funcionar:
+  sudo chmod 666 /usr/local/vmplayer/lib/vmware/config 
+  echo 'xkeymap.keycode.211 = 0x073' >> /usr/local/vmplayer/lib/vmware/config 
+  sudo chmod 444 /usr/local/vmplayer/lib/vmware/config 
+else
+  # Instalador antigo:
+  cd /packages
+  dfile="vmware-player-distrib-1.0.tar.bz2"
+  md5sum=`md5sum $dfile`
+  while [ "$md5sum" != "f7bc26bc8aee29b4764d21e6b6c6ef74  $dfile" ]; do 
+    cd /packages
+    rm -f $dfile
+    wget -c http://guiadohardware.net/kurumin/download/$dfile
+    wget -c http://guiadohardware.net/kurumin/download/$dfile
+    wget -c http://guiadohardware.net/kurumin/download/$dfile
+    md5sum=`md5sum $dfile`
+  done
+  tar -jxvf $dfile
+  cd vmware-player-distrib/
+  sudo ./vmware-install.pl -d
+  cd .. 
+  rm -rf vmware-player-distrib/
+fi
+
+if [ -e "/usr/bin/vmplayer" -o -e "/usr/local/vmplayer/bin/vmplayer" ]; then
+kdialog --msgbox "O VMware Player foi instalado com sucesso. Você pode criar novas máquinas virtuais e alterar suas configurações usando o Kurumin-EMU, encontrado no Iniciar > Escritório e Utilitários."
+else
+kdialog --msgbox "Aparentemente houve algum problema durante a instalação. Verifique se está conectado à Internet. Se o servidor do arquivo estiver fora do ar, espere alguns minutos e tente novamente."
+fi
+
+
+memoria=`free -m | grep Mem: | sed -r 's/ +/ /g' | cut -f 2-2 -d " "`
+mem2=`echo $memoria / 2 | bc`
+if [ "$memoria" -lt "472" ]; then
+  kdialog --msgbox "Você tem menos de 512 MB de memória. Embora você possa usar o VMware, a performance das máquinas virtuais não será a melhor possível. Ao criar uma VM, reserve no máximo $mem2 MB de memória. 
+Se possível, compre mais um pente de memória, hoje em dia não sai tão caro e o ganho de desempenho compensa."
+fi
+ 
+fi
+
+
+# -----------------------------------
+
+if [ "$choice" = "Abrir" ]; then
+  kmdr-executor /etc/Painel/kurumin-emu.kmdr 
+fi
+
+if [ "$choice" = "Sair" ]; then
+  exit 0
+fi
+
+exit 0
+
+
+

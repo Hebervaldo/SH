@@ -1,0 +1,67 @@
+#!/bin/sh
+
+sudo rm -f /tmp/xdmcp1
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+
+$DIALOG --title "Acessar servidor XDMCP" \
+--backtitle "Acessar servidor XDMCP" \
+--ok-label "Continuar" --cancel-label "Sair" \
+--inputbox "O XDMCP é um protocolo de compartilhamento de desktop disponível no Linux que oferece um excelente desempenho em redes locais. 
+Você pode ativar o compartilhamento de desktop no Kurumin no menu Configuração do Sistema > Configuração dos servidores Servidor XDMCP.\n 
+Você pode aprender como ativar o compartilhamento em outras distribuições no capítulo 7 do meu e-book Ententendo e Dominando o Linux (o link 
+está disponível no mesmo menu).\n
+Após ativar o compartilhamento no servidor, basta informar seu endereço IP para acessá-lo.\n\n
+Qual o endereço IP do servidor que será contatado?\nex: 192.168.0.1" 26 70 '192.168.0.1' > /dev/null 2> /tmp/xdmcp1
+retval=$?
+endereco=`cat /tmp/xdmcp1`
+
+
+
+
+
+$DIALOG --title "Acessar servidor XDMCP" \
+--backtitle "Acessar servidor XDMCP" \
+--radiolist "Você quer abrir a tela do servidor dentro de uma janela nesta mesma seção do X, ou quer 
+abri-lo em tela cheia numa nova seção?\n
+Ao optar por abrir uma nova seção você poderá voltar para esta tela pressionando CTRL+ATL+F7 
+e retornar para segunda seção pressionando CTRL+ATL+F8. A inicialização demora alguns segundos, seja paciente.\n\n
+" 21 70 0 \
+"TelaCheia" "Abrir em tela cheia numa nova seção do X" off \
+"Janela" "Abrir a tela do servidor numa janela" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+
+
+
+if [ "$choice" = "Janela" ]; then
+sudo apt-get update
+sudo apt-get install xnest
+Xnest -query "$endereco" :2
+
+fi
+
+
+
+
+if [ "$choice" = "TelaCheia" ];
+then
+
+
+sudo X -query "$endereco" :2
+
+fi
+
+
+
+
+
+exit 0

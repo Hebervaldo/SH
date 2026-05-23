@@ -1,0 +1,57 @@
+#!/bin/sh
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+$DIALOG --icon "/usr/share/icons/ftp.xpm"\
+                  --title "Tamanho das fontes" \
+                  --left \
+                  --screen-center\
+                  --backtitle "Fontes do GTK" \
+                  --radiolist "Este script permite configurar o tamanho das fontes nos aplicativos\n
+baseados no GTK, como o Mozilla e o gFTP. Escolha o tamanho desejado:\n" 28 70 0 \
+                "08"   "Fontes pequenas" off \
+                "09"   "Um pouco maiores :-)" off \
+                "10"   "Médias" off \
+                "11"   "Tamanho default" off \
+                "14"   "Fontes GRANNNNDES" off \
+          "16"   "Fontes ENORRRRRMES" off \
+  "Sair"   "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+ exit 0
+   
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+if [ "$retval" = 0 ];
+then
+
+
+if [ "$choice" = "Sair" ]; #Testa primeiro se choice é Sair
+then
+
+exit 0
+
+fi
+
+tamanho=$choice # Se choice não for Sair, então é um número
+
+rm -f ~/.gtkrc-2.0
+echo " " >> ~/.gtkrc-2.0
+echo gtk-font-name = '"Helvetica' $tamanho'"' >> ~/.gtkrc-2.0
+
+sudo cp -f ~/.gtkrc-2.0 /home/root/
+
+
+exit 0
+
+
+fi
+exit 1

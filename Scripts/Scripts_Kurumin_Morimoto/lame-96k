@@ -1,0 +1,5 @@
+#!/bin/sh
+# Converte varios MP3 numa pasta para 96k.
+
+for a in *; do lame -b 96 "$a" "96k-$a" ; done
+

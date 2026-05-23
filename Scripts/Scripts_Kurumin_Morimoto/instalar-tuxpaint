@@ -1,0 +1,124 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+# Modificado por Júlio C. B. Monqueiro
+ 
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+clear
+
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar  Frozen Bubble" \
+--radiolist "O TuxPaint é um programa de desenho voltado para crianças pequenas. Ele possui vários efeitos sonoros e efeitos, que o tornam realmente muito divertido.\n\n
+Este script instala também o tuxpaint-config, que permite personalizar vários aspectos do programa e a tradução para o Português do Brasil.\n
+" 28 70 0 \
+"Instalar" "Instalar e abrir o programa" off \
+"Remover" "Remover o programa depois de instalado" off \
+"Abrir" "Abrir o programa depois de instalado" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Instalar" ];
+then
+
+sudo apt-get -f install
+sudo dpkg --configure -a
+
+sudo apt-get install tuxpaint tuxpaint-config
+
+echo "Criando ícone no Menu..."
+
+nomeapp="Tuxpaint-Config"
+execapp="tuxpaint-config"
+catapp="Graphics"
+iconeapp="package_settings"
+
+cat <<EOF >/tmp/$nomeapp.desktop
+[Desktop Entry]
+Encoding=UTF-8
+Name=$nomeapp 
+Exec=$execapp
+X-KDE-Library=libkwordpart
+GenericName=
+MimeType=
+Type=Application
+Icon=$iconeapp
+
+EOF
+
+sudo cp -a /tmp/$nomeapp.desktop /usr/share/applnk/$catapp/$nomeapp.desktop
+mkdir -p ~/.kde/share/applnk/$catapp/
+cp -a /tmp/$nomeapp.desktop  ~/.kde/share/applnk/$catapp/$nomeapp.desktop
+rm -f /tmp/$nomeapp.desktop
+
+sleep 5
+
+kdialog --yesno "Deseja abrir o TuxPaint?"
+x=$?
+if [ $x = 0 ] ; then
+tuxpaint-config &
+sleep 3
+tuxpaint 
+fi
+
+
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+sudo apt-get remove tuxpaint tuxpaint-config tuxpaint-data tuxpaint-stamps-default
+
+sleep 5
+
+
+fi
+
+# -----------------------------------
+
+
+if [ "$choice" = "Abrir" ];
+then
+
+tuxpaint-config &
+sleep 3
+tuxpaint 
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+
+exit 0
+
+
+

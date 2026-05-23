@@ -1,0 +1,5 @@
+#!/bin/sh
+
+sudo update-menus
+
+kdialog --msgbox "O menu iniciar foi atualizado e os ícones de novos aplicativos, recém adicionados já devem estar disponíveis. Este ícone também pode ser usado para corrigir problemas no menu, como por exemplo o sumiço de algumas entradas depois de instalar certo programa." -title "Ok! .-)"

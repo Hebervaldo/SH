@@ -1,0 +1,43 @@
+#!/bin/sh
+# Mantém o cd girando (ao rodar o kurumin do CD), melhorando o desempenho do sistema.
+
+mv /home/$USER/Desktop/acelerador.desktop /tmp/acelerador.desktop
+
+echo '[Desktop Entry]
+Comment=
+Comment[pt_BR]=
+Encoding=UTF-8
+Exec=killall k-cd-ativo; mv /tmp/acelerador.desktop /home/$USER/Desktop/acelerador.desktop; rm -f /home/$USER/Desktop/desacelerador.desktop; kdialog --passivepopup "O acelerador foi desativado" 6
+GenericName=
+GenericName[pt_BR]=
+Icon=player_stop
+MimeType=
+Name=Desativar o Acelerador
+Name[pt_BR]=Desativar o Acelerador
+Path=
+ServiceTypes=
+StartupNotify=true
+SwallowExec=
+SwallowTitle=
+Terminal=false
+TerminalOptions=
+Type=Application
+X-DCOP-ServiceType=
+X-KDE-SubstituteUID=false
+X-KDE-Username=' > /home/$USER/Desktop/desacelerador.desktop
+
+kdialog --passivepopup "O Acelerador mantém o CD-ROM ativo, melhorando o desempenho ao rodar o Kurumin do CD" 6
+
+if [ -e /etc/rodando_do_cd ]; then
+  verificar="cd" 
+fi
+
+if [ "$verificar" != "cd" ]; then
+  kdialog --msgbox "Este script só tem utilidade ao rodar o Kurumin a partir do CD"
+  exit 2
+fi
+
+cd /KNOPPIX/usr/bin/
+for i in *; do dd if=$i of=/dev/null bs=1024 count=1; sleep 2; done
+cd /KNOPPIX/usr/lib/
+for i in *; do dd if=$i of=/dev/null bs=1024 count=1; sleep 2; done

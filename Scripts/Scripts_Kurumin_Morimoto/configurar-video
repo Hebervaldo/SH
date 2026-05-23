@@ -1,0 +1,37 @@
+#!/bin/sh
+# Script para configurar o vídeo 
+# por Carlos E. Morimoto
+
+souroot=`whoami`
+if [ "$souroot" != "root" ];
+then
+  echo "Este script precisa ser executado como root."
+  exit 0
+fi
+
+
+
+dialog --yesno "Este script redetecta a placa de video e mouse (como feito ao dar boot pelo CD) 
+gerando o arquivo de configuracao /etc/X11/xorg.conf.\n\n
+Voce pode usa-lo em caso de problemas com a placa de video. Deseja continuar?. " 15 60
+x=$?
+
+if [ $x = 1 ] ; then
+  exit 0 
+fi
+
+if [ $x = 0 ] ; then
+
+  mv /etc/X11/XF86Config-4 /etc/X11/XF86Config-4antigo
+  /usr/sbin/mkxf86config
+  echo ""
+  echo "(pressione Enter)"
+  read pausa
+
+ dialog --msgbox "O novo arquivo de configuracao do video foi gerado.\n\n
+ Voce pode verificar a configuracao abrindo o arquivo /etc/X11/xorg.conf" 15 60
+
+   /etc/init.d/kdm start
+ 
+
+fi

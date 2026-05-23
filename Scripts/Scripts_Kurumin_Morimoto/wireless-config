@@ -1,0 +1,235 @@
+#!/bin/sh
+# Script tosco para fazer a placa wireless ser configurada no boot.
+# Este script não usa um script no /etc/default/network/ pois
+# as placas carregadas através do ndiswrapper precisam de comandos 
+# adicionais. 
+
+sudo-verificar
+[ "`id -u`" != "0" ] && exec sudo "$0" "$@"
+
+kdeinit &>/dev/null
+
+# Roda o wlcardconfig, que faz a configuração da placa wireless:
+wlcardconfig
+
+# Se o wlcardconfig não encontrou nenhuma placa, abortamos também:
+if [ "$?" = "3" ]; then exit 3; fi
+
+# Mostra os detalhes da placa no terminal:
+placa=`cat /tmp/wlcardconfig/WLDEV` 
+clear; sleep 3
+echo "Detalhes da placa $placa:" 
+echo " "
+iwconfig $placa 
+
+# Configura os endereços:
+netcardconfig $placa
+
+# Aborta neste ponto se rodando do CD:
+if [ -e "/etc/rodando_do_cd" ]; then 
+  exit 1
+fi
+
+# Confirma se o user quer que a configuração seja salva:
+kdialog --yesno "Gostaria que esta configuração seja reestabelescida automaticamente durante o boot? 
+Responder 'não' também permite desativar uma configuração anterior." &>/dev/null
+retval=$?
+if [ "$retval" = "1" ]; then
+  rm -f /etc/rc5.d/S05kurumin-wireless
+  exit 1
+fi
+
+# Carrega os parâmetros da rede, informados no wlcardconfig:
+WLDEV=`cat /tmp/wlcardconfig/WLDEV`
+  if [ -z "$WLDEV" ]; then WLDEV="wlan0"; fi
+MODE=`cat /tmp/wlcardconfig/MODE` 
+  if [ -z "$MODE" ]; then MODE="Managed"; fi
+CHANNEL=`cat /tmp/wlcardconfig/CHANNEL`
+  if [ -z "$CHANNEL" ]; then CHANNEL="auto"; fi
+ESSID=`cat /tmp/wlcardconfig/ESSID`  
+  if [ -z "$ESSID" ]; then ESSID="any"; fi
+KEY=`cat /tmp/wlcardconfig/KEY`   
+  if [ -z "$KEY" ]; then KEY="off"; fi
+HWADDR=`cat /tmp/wlcardconfig/HWADDR`  
+
+WPAKEY=`cat /tmp/wlcardconfig/WPAKEY`
+WPADRV=`cat /tmp/wlcardconfig/WPADRV`
+
+# Desabilita a configuração automatica feita pelo wlcardconfig 
+chmod 666 /etc/network/interfaces
+sed -r 's/ +/ /g' /etc/network/interfaces > /tmp/interfaces
+sed -e "s/auto lo $WLDEV/auto lo/g" /tmp/interfaces > /tmp/interfaces2
+sed -e "s/auto lo $WLDEV eth0/auto lo eth0/g" /tmp/interfaces2 > /tmp/interfaces3
+sed -e "s/auto lo eth0 $WLDEV/auto lo eth0/g" /tmp/interfaces3 > /tmp/interfaces4
+sudo rm -f /etc/network/interfaces 
+sudo mv /tmp/interfaces4 /etc/network/interfaces
+sudo rm -f /tmp/interfaces*
+chmod 644 /etc/network/interfaces
+
+if [ "$1" = "ndiswrapper" ]; then 
+ extra="modprobe -r acx; sleep 1; modprobe ndiswrapper"
+fi
+
+# Limpa qualquer resto de configuração anteiror:
+sudo rm -f /etc/init.d/kurumin-wireless /tmp/kurumin-wireless /tmp/resolv.conf /etc/rc5.d/S05kurumin-wireless
+
+# Esta função gera a variável $REDE, usada no script de ativação:
+dhcpon=`cat /etc/network/interfaces | grep "iface $placa inet dhcp"`
+if [ -n "$dhcpon" ]; then  
+  REDE="pump -i \$placa"
+else
+  # Funcao para ler os IPs atuais do Knoppix
+  TMP="/tmp/netconfig.tmp$$"
+    if [ -f /etc/network/interfaces ]; then
+      awk '/iface/{if(/'"$WLDEV"'/){found=1}else{found=0}} 
+        /address/{if(found){address=$NF}}
+        /netmask/{if(found){netmask=$NF}}
+        /broadcast/{if(found){broadcast=$NF}}
+        /gateway/{if(found){gateway=$NF}}
+      END{print address" "netmask" "broadcast" "gateway}' /etc/network/interfaces >"$TMP"
+      read IP NM BC DG <"$TMP"
+      rm -f "$TMP"
+    fi
+  IPADDR="$IP"
+  SUBNET="$NM"
+  GATEWAY="$DG"
+  REDE="ifconfig \$placa $IPADDR netmask $SUBNET up"
+fi
+
+
+# Escreve o script para ativar a placa no boot: 
+echo '#!/bin/sh' >> /tmp/kurumin-wireless
+echo '# Script para subir a rede wireless no boot. Gerado pelo wireless-config' >> /tmp/kurumin-wireless
+echo '# Por Carlos E. Morimoto' >> /tmp/kurumin-wireless
+echo '' >> /tmp/kurumin-wireless
+echo 'iniciar(){' >> /tmp/kurumin-wireless
+
+echo '# Fix para os notebooks Acer com o famigerado botão wireless via software' >> /tmp/kurumin-wireless
+echo 'modprobe acer_acpi &>/dev/null' >> /tmp/kurumin-wireless
+echo 'if [ -e "/proc/acpi/acer/wireless" ]; then ' >> /tmp/kurumin-wireless
+echo '  echo "enabled : 1" > /proc/acpi/acer/wireless' >> /tmp/kurumin-wireless
+echo '  sleep 1' >> /tmp/kurumin-wireless
+echo 'fi ' >> /tmp/kurumin-wireless
+
+echo "placa=\"$WLDEV\"" >> /tmp/kurumin-wireless
+echo "$extra" >> /tmp/kurumin-wireless
+echo 'killall wpa_supplicant &>/dev/null' >> /tmp/kurumin-wireless
+echo '' >> /tmp/kurumin-wireless
+
+# Fix para rede ad-hoc em placas Atheros:
+if [ "$MODE" = "Ad-Hoc" -a "WLDEV" = "ath0" ]; then 
+  echo 'ifconfig ath0 down' >> /tmp/kurumin-wireless
+  echo 'wlanconfig ath0 destroy' >> /tmp/kurumin-wireless
+  echo 'wlanconfig ath0 create wlandev wifi0 wlanmode adhoc' >> /tmp/kurumin-wireless
+fi
+
+# Testa se a placa wireless nao mudou de posição e procura o device correto:
+echo 'iwconfig $placa &>/tmp/testeplaca; testeplaca=`cat /tmp/testeplaca | grep "no wireless extensions"`' >> /tmp/kurumin-wireless
+echo 'iwconfig $placa &>/tmp/testeplaca; testeplaca2=`cat /tmp/testeplaca | grep "No such device"`' >> /tmp/kurumin-wireless
+echo 'if [ -n "$testeplaca" -o -n "$testeplaca2" ]; then' >> /tmp/kurumin-wireless
+echo '  for i in {eth0,eth1,eth2,wlan0,wlan1,ath0,wifi0,ra0,ra1}; do' >> /tmp/kurumin-wireless
+echo '    iwconfig $i &>/tmp/testeplaca; testeplaca=`cat /tmp/testeplaca | grep "ESSID"`' >> /tmp/kurumin-wireless
+echo '    [ -n "$testeplaca" ] && placa="$i"' >> /tmp/kurumin-wireless
+echo '  done' >> /tmp/kurumin-wireless
+echo 'fi' >> /tmp/kurumin-wireless
+echo '' >> /tmp/kurumin-wireless
+
+# Daqui pra frente, o script é escrito de acordo com o tipo de encriptação usada:
+
+if [ -n "$WPAKEY" ]; then
+  # Ativa o supplicant
+  echo "wpa_supplicant -i \$placa -c /etc/wpa_supplicant.conf -wB -D $WPADRV" >> /tmp/kurumin-wireless
+  echo "iwconfig \$placa txpower on" >> /tmp/kurumin-wireless
+
+elif [ -e "/tmp/ralinkrt" ]; then
+  # Config para placas ralink
+  echo "iwconfig \$placa essid $ESSID" >> /tmp/kurumin-wireless
+  echo "iwconfig \$placa mode managed" >> /tmp/kurumin-wireless
+  echo "iwpriv \$placa Channel=$CHANNEL" >> /tmp/kurumin-wireless
+  echo "iwpriv \$placa AuthMode=WPAPSK" >> /tmp/kurumin-wireless
+  echo "iwpriv \$placa EncrypType=TKIP" >> /tmp/kurumin-wireless
+  echo "iwpriv \$placa WPAPSK=\"$WPAKEY\"" >> /tmp/kurumin-wireless
+  echo "iwpriv \$placa TxRate=0" >> /tmp/kurumin-wireless
+ 
+else
+  # Configuração normal, com WEP ou sem encriptação:
+  echo "ifconfig \$placa down" >> /tmp/kurumin-wireless
+  echo "iwconfig \$placa mode $MODE" >> /tmp/kurumin-wireless
+  echo "iwconfig \$placa essid $ESSID" >> /tmp/kurumin-wireless
+  if [ "$CHANNEL" != "auto" ]; then 
+    echo "iwconfig \$placa channel $CHANNEL" >> /tmp/kurumin-wireless 
+  else
+    echo "iwconfig \$placa channel auto" >> /tmp/kurumin-wireless 
+  fi 
+  if [ -n "$KEY" ]; then 
+    echo "iwconfig \$placa key restricted s:$KEY; iwconfig \$placa key restricted $KEY" >> /tmp/kurumin-wireless
+  else 
+    echo "wconfig \$placa key off" >> /tmp/kurumin-wireless
+  fi
+  echo "ifconfig \$placa up" >> /tmp/kurumin-wireless
+  echo "iwconfig \$placa txpower on" >> /tmp/kurumin-wireless
+
+  # Este complemento resolve problemas de ativação em algumas placas. Ele não é obrigatório:
+  echo "sleep 10" >> /tmp/kurumin-wireless
+  echo "pontoacesso=\`iwconfig \$placa 2>/dev/null | grep \"00:00:00:00:00:00\"\`" >> /tmp/kurumin-wireless
+  echo "pontoacesso2=\`iwconfig \$placa 2>/dev/null | grep \"Not-Associated\"\`" >> /tmp/kurumin-wireless
+  echo 'if [ -n "$pontoacesso" -o -n "$pontoacesso2" ]; then' >> /tmp/kurumin-wireless
+  echo "ifconfig \$placa down" >> /tmp/kurumin-wireless
+  echo "iwconfig \$placa mode $MODE" >> /tmp/kurumin-wireless
+  echo "iwconfig \$placa essid $ESSID" >> /tmp/kurumin-wireless
+  if [ "$CHANNEL" != "auto" ]; then 
+    echo "iwconfig \$placa channel $CHANNEL" >> /tmp/kurumin-wireless 
+  else
+    echo "iwconfig \$placa channel auto" >> /tmp/kurumin-wireless 
+  fi 
+  if [ -n "$KEY" ]; then 
+    echo "iwconfig \$placa key restricted s:$KEY; iwconfig $WLDEV key restricted $KEY" >> /tmp/kurumin-wireless
+  else 
+    echo "wconfig \$placa key off" >> /tmp/kurumin-wireless
+  fi
+  echo "ifconfig \$placa up" >> /tmp/kurumin-wireless
+  echo "iwconfig \$placa txpower on" >> /tmp/kurumin-wireless
+  echo "fi" >> /tmp/kurumin-wireless
+
+fi
+
+
+# Decide se coloca a placa wireless como rota padrão.
+kdialog --yesno "A placa wireless é a interface que está conectada na Internet?"
+if [ "$?" = "0" -a -n "$GATEWAY" ]; then 
+  REDE="$REDE; route add default gw $GATEWAY dev \$placa"
+fi
+if [ "$?" = "0" -a -z "$GATEWAY" ]; then
+  echo "..."
+fi
+
+# Escreve o restante do script
+echo '' >> /tmp/kurumin-wireless
+echo "$REDE" >> /tmp/kurumin-wireless
+echo '' >> /tmp/kurumin-wireles
+echo '}' >> /tmp/kurumin-wireless
+echo '' >> /tmp/kurumin-wireless
+echo 'parar(){' >> /tmp/kurumin-wireless
+echo '  killall wpa_supplicant' >> /tmp/kurumin-wireless
+echo '}' >> /tmp/kurumin-wireless
+echo '' >> /tmp/kurumin-wireless
+echo 'case "$1" in' >> /tmp/kurumin-wireless
+echo '  "start") iniciar ;;' >> /tmp/kurumin-wireless
+echo '  "stop") parar ;;' >> /tmp/kurumin-wireless
+echo '  "restart") parar; iniciar ;;' >> /tmp/kurumin-wireless
+echo '  *) echo "Use os parâmetros start ou stop"' >> /tmp/kurumin-wireless
+echo 'esac' >> /tmp/kurumin-wireless
+echo '' >> /tmp/kurumin-wireless
+
+# Configura para subir no boot
+sudo cp -a /tmp/kurumin-wireless /etc/init.d/kurumin-wireless
+sudo chmod +x /etc/init.d/kurumin-wireless
+sudo ln -s /etc/init.d/kurumin-wireless /etc/rc5.d/S05kurumin-wireless
+sleep 2
+
+
+kdialog --msgbox "As configurações foram salvas no arquivo /etc/init.d/kurumin-wireless. Você pode alterá-las mais tarde abrindo novamente este utilitário ou fazendo as alterações diretamente no arquivo." &>/dev/null
+
+
+
+

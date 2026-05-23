@@ -1,0 +1,29 @@
+#!/bin/sh
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+rm -f /tmp/acessar-iso
+
+
+$DIALOG --title "Acessar-iso" \
+--backtitle "Este script permite acessar arquivos dentro de uma imagem
+.ISO, acessando-a como se fosse um CD-ROM.
+Você pode acessar os arquivos sem precisar primeiro queimar o CD.
+Aponte o arquivo .ISO que você deseja acessar" \
+--ok-label "Continuar" --cancel-label "Sair" \
+--fselect "/home/$USER" 34 78 > /dev/null 2> /tmp/acessar-iso
+retval=$?
+
+arquivo=`cat /tmp/acessar-iso`
+
+sudo mkdir /mnt/iso
+sudo umount /mnt/iso
+
+sudo mount -t iso9660 -o loop $arquivo /mnt/iso
+
+clear
+konqueror /mnt/iso
+

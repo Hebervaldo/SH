@@ -1,0 +1,20 @@
+#!/bin/sh
+
+# Correções diversas executadas durante a inicialização do KDE
+
+sudoativo=`echo a | sudo -S whoami`
+if [ "$sudoativo" = "root" ]; then
+  /usr/bin/sudo rm -f /tmp/logeduser
+  /usr/bin/sudo cp -f ~/.Xauthority /home/root
+fi
+
+/usr/bin/whoami > /tmp/logeduser
+
+# Soluciona o problema da barra em teclado abnt2:
+xmodmap -e "keycode 116 = slash question"
+xmodmap -e "keycode 115 = F15"
+xmodmap -e "keycode 117 = F16"
+xmodmap -e "keycode 223 = F17"
+xmodmap -e "keycode 227 = F21"
+xmodmap -e "keycode 222 = F22"
+usleep 50

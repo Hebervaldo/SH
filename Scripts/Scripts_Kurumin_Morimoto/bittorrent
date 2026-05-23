@@ -1,0 +1,149 @@
+#!/bin/sh 
+
+rm -f /tmp/bittorrent1
+rm -f /tmp/bittorrent2
+rm -f /tmp/bittorrent3
+echo " " >> ~/null.torrent 
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --title "BitTorrent" \
+--backtitle "BitTorrent" \
+--radiolist "O bittorrent é um programa P2P cada vez mais usado atualmente. Você pode encontrar arquivos .torrent em vários sites,
+é possível encontrar desde distribuições Linux até filmes e animes.\n\n
+Experimente dar uma olhada no: http://a.scarywater.net/ \n\n" 24 70 0 \
+"URL" "Clique para informar a URL onde está o arquivo" off \
+"Arquivo" "Selecionar um arquivo .torrent salvo no HD" off \
+"Info" "Clique para ler meu artigo sobre o BitTorrent" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+
+
+
+
+if [ "$choice" = "URL" ];
+then
+
+$DIALOG --title "BitTorrent" \
+--backtitle "BitTorrent" \
+--ok-label "Continuar" --cancel-label "Sair" \
+--inputbox "Cole aqui a url do arquivo .torrent que deseja baixar. 
+Dica: selecione no navegador e cole usando o botão central do mouse \n\n
+Ex: http://a.scarywater.net/infusion/onegai_twins_06_avi.torrent" 22 70 > /dev/null 2> /tmp/bittorrent1
+retval=$?
+
+endereco=`cat /tmp/bittorrent1`
+
+
+
+$DIALOG --title "BitTorrent" \
+--backtitle "Selecione o diretório onde o arquivo será salvo:" \
+--ok-label "Continuar" --cancel-label "Sair" \
+--dselect "/home/kurumin" 28 78 > /dev/null 2> /tmp/bittorrent2
+retval=$?
+
+diretorio=`cat /tmp/bittorrent2`
+
+
+
+$DIALOG --title "BitTorrent" \
+--backtitle "BitTorrent" \
+--ok-label "Continuar" --cancel-label "Sair" \
+--rangebox "Limitar a taxa de upload a quantos KB? Lembre-se que escolher um valor muito baixo aqui fará com que 
+você também baixe os arquivos lentamente. O ideal é selecionar algo próximo a dois terços da banda disponível na 
+sua conexão" 20 70 1 24 > /dev/null 2> /tmp/bittorrent3
+retval=$?
+
+upload=`cat /tmp/bittorrent3`
+
+echo "Executando comando:"
+echo "cd $diretorio"
+cd $diretorio
+
+echo " "
+echo "Executando comando:"
+echo "btdownloadcurses --max_upload_rate $upload --url $endereco"
+sleep 3
+
+btdownloadcurses --max_upload_rate $upload --url "$endereco"
+
+fi
+
+
+
+
+if [ "$choice" = "Arquivo" ];
+then
+
+
+
+$DIALOG --title "BitTorrent" \
+--backtitle "Selecione o arquivo .torrent que será baixado" \
+--ok-label "Continuar" --cancel-label "Sair" \
+--fselect "~/null.torrent" 28 78 > /dev/null 2> /tmp/bittorrent1
+retval=$?
+
+endereco=`cat /tmp/bittorrent1`
+
+
+# $DIALOG --title "BitTorrent" \
+# --backtitle "Selecione o arquivo .torrent que será baixado" \
+# --ok-label "Continuar" --cancel-label "Sair" \
+# --inputbox "Escreva a sua opção" ["22"] 28 78 > /dev/null 2> /tmp/bittorrent1
+# retval=$?
+# endereco=`cat /tmp/bittorrent1`
+
+$DIALOG --title "BitTorrent" \
+--backtitle "Selecione o diretório onde o arquivo será salvo:" \
+--ok-label "Continuar" --cancel-label "Sair" \
+--dselect "/home/kurumin" 28 78 00 > /dev/null 2> /tmp/bittorrent2
+retval=$?
+
+diretorio=`cat /tmp/bittorrent2`
+
+
+$DIALOG --title "BitTorrent" \
+--backtitle "BitTorrent" \
+--ok-label "Continuar" --cancel-label "Sair" \
+--rangebox "Limitar a taxa de upload a quantos KB? Lembre-se que escolher um valor muito baixo aqui fará com que 
+você também baixe os arquivos lentamente. O ideal é selecionar algo próximo a dois terços da banda disponível na 
+sua conexão" 20 70 1 24 > /dev/null 2> /tmp/bittorrent3
+retval=$?
+
+upload=`cat /tmp/bittorrent3`
+
+echo "Executando comando:"
+echo "cd $diretorio"
+cd $diretorio
+
+echo " "
+echo "Executando comando:"
+echo "btdownloadcurses --max_upload_rate $upload --responsefile $endereco"
+sleep 3
+
+btdownloadcurses --max_upload_rate $upload --responsefile "$endereco"
+
+fi
+
+
+
+
+if [ "$choice" = "Info" ];
+then
+
+konqueror http://www.guiadohardware.info/artigos/259/
+
+fi 
+
+
+rm -f ~/null.torrent
+
+
+

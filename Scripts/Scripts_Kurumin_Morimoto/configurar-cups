@@ -1,0 +1,293 @@
+#!/bin/sh
+# Por Carlos E. Morimoto, baseado num script do dRoterdam 
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+# Loop:
+continuar=0
+parar=1000
+while [ "$continuar" -lt "$parar" ]
+do
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --icon "/usr/share/icons/ftp.xpm"\
+                  --title "Configurar Impressora" \
+                  --left \
+                  --screen-center\
+                  --backtitle "Configuração do Cups" \
+                  --radiolist "O Cups é o servidor de impressão usado no Kurumin. Ele é responsável por acessar 
+impressoras, tanto locais quanto de rede e compartilhar impressoras com a rede.\n
+O mesmo programa serve tanto como servidor quanto como cliente, o que dispensa a instalação de programas 
+adicionais no servidor ou clientes.\n
+O Cups também é compatível com o sistema de impressão do Windows. 
+Você pode tanto compartilhar impressoras com clientes Windows, quanto acessar impressoras compartilhadas por eles.\n
+" 30 80 0 \
+                "Instalar"   "Instalar uma nova Impressora (local ou de rede)" off \
+                "Compartilhar"   "Compartilhar impressoras com a rede (Linux e Windows)" off \
+                "Iniciar"   "Iniciar o servidor de Impressão." off \
+                "Parar"   "Parar o servidor de Impressão." off \
+                "Configurar"   'Configurar o servidor Cups' off \
+         "Sair"   "Fecha esta janela de configuração" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+ exit 0
+   
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+
+if [ "$choice" = "Instalar" ];
+then
+ kaddprinterwizard
+   
+fi
+
+if [ "$choice" = "Iniciar" ];
+then
+ sudo chmod +x /etc/init.d/cupsys
+ sudo /etc/init.d/cupsys start
+ sleep 3
+   
+fi
+
+if [ "$choice" = "Parar" ];
+then
+ sudo /etc/init.d/cupsys stop
+ sudo chmod -x /etc/init.d/cupsys
+ sleep 3
+       
+fi
+
+
+
+if [ "$choice" = "Configurar" ];
+then
+
+ kfmclient openProfile webbrowsing http://localhost:631 
+
+fi
+
+
+
+if [ "$choice" = "Compartilhar" ]; # Receita do mapinguarí
+then
+ 
+sudo /etc/init.d/cupsys stop
+
+
+# Só pra encher o saco:
+
+clear
+echo " "
+echo "Alterando a configuração do Cups através do"
+echo "arquivo /etc/cups/cupsd.conf"
+echo " "
+sleep 2
+echo "Examinando sua configuração..."
+sleep 2
+echo " " 
+echo "Alterando sua configuração"
+sleep 2
+echo " "
+
+# A configuração propriamente dita. Neste caso consiste em apenas substituir o /etc/cups/cupsd.conf
+
+rm -f  /etc/cups/cupsd.conf-old
+mv /etc/cups/cupsd.conf /etc/cups/cupsd.conf-old
+
+echo 'Port 631
+Listen 631
+Browsing On
+BrowseAllow All
+BrowseInterval 30
+BrowseAddress @LOCAL
+BrowseInterval 30
+
+<Location />
+Order allow,deny
+Allow all
+</Location>
+
+<Location /printers>
+Order allow,deny
+Allow all
+</Location>
+
+<Location /admin>
+Encryption Required
+Order allow,deny
+Allow localhost
+</Location>
+
+<Location /admin/conf>
+AuthType Basic
+Require user @SYSTEM
+Order allow,deny
+Allow localhost
+</Location>
+' >> /etc/cups/cupsd.conf
+
+echo "So far so good... :-)"
+echo " "
+sleep 1
+echo "Reiniciando o Cups com as novas configurações"
+echo " "
+sudo /etc/init.d/cupsys stop
+sleep 2
+sudo /etc/init.d/cupsys start
+sleep 2
+echo " "
+
+
+
+BT="Compartilhar Impressora"
+T1="Compartilhar Impressora"
+M1="O compartilhamento de impressoras foi ativado, vou abrir a seguir um artigo que explica como
+configurar a impressora nos clientes.\n\n
+Nos clientes Kurumin e na maioria das outras distribuições 
+Linux a impressora será configurada automaticamente através de um sinal de broadcast enviado pelo 
+servidor. Nos clientes Windows a impressora precisa ser instalada manualmente seguindo as instruções 
+do artigo.\n
+"
+$DIALOG --backtitle "$BT" --title "$T1" --msgbox "$M1" 20 75
+
+
+
+
+cat <<EOF >/tmp/instrucoes-cups
+
+- Compartilhando impressoras com clientes Linux e Windows
+
+Por Carlos E. Morimoto
+
+O Cups possui um recurso nativo de compartilhamento de impressoras. Ele permite 
+não apenas compartilhar impressoras com outras máquinas Linux, mas também com 
+máquinas Windows da rede, através de um servidor unificado.
+
+Para compartilhar a impressora, basta acessar o Iniciar > Configuração do Sistema > 
+Configuração dos Servidores > Instalar e Compartilhar Impressoras com a rede 
+(cups) e usar a opção "Compartilhar":
+
+Esta opção foi uma contribuição do Mapinguarí (no Fórum) que cria um novo arquivo 
+de configuração do Cups, já com o compartilhamento da impressora ativo. A 
+configuração é automática, você pode usar a opção "Configurar" para revisar a 
+configuração caso ache necessário. 
+
+Compartilhar impressoras através do Cups é mais simples do que fazê-lo através do 
+Samba e oferece uma vantagem adicional de permitir o uso do recurso de autodiscover 
+do Cups nos clientes Linux. 
+
+O autodiscover permite que os clientes Linux da rede reconheçam automaticamente a 
+impressora compartilhada e já a configurem durante o boot, sem necessidade de 
+nenhuma intervenção manual. É um recurso bastante interessante, você dá boot com 
+o CD do Kurumin por exemplo, manda imprimir qualquer coisa e o trabalho já é 
+direcionado automaticamente para a impressora compartilhada no servidor. 
+
+Funciona mais ou menos assim: Durante o boot o cliente manda um broadcast para a 
+rede, perguntando se alguém está compartilhando impressoras. O servidor responde 
+que está compartilhando a "hp" e já aproveita para transmitir detalhes como o 
+modelo e driver usado pela impressora, configuração de impressão, etc. Como ambos 
+estão rodando o Cups significa que o cliente usa o mesmo conjunto de drivers de 
+impressão do servidor, isso permite que ele simplesmente configure a impressora 
+usando as informações recebidas, sem precisar perguntar nada ao usuário. 
+
+Caso existam mais impressoras na rede então você pode escolher qual usar nas 
+preferências de impressão. É um recurso que funciona surpreendentemente bem.
+
+Caso você precise adicionar a impressora manualmente, abra o kaddprinterwizard 
+e selecione a opção Remote CUPS Server. Forneça o endereço IP do servidor na rede 
+local (ex: 192.168.0.10) e a porta onde o Cups está escutando, que por padrão é 
+a 631. 
+
+Isso mostrará uma lista das impressoras disponíveis no servidor. Basta escolher a 
+que será usada, apontar o driver que será usado e configurar as opções da 
+impressora (papel, qualidade de impressão, etc.)
+
+Nos clientes Windows a configuração é semelhante. Eles não suportam o autodiscover 
+por isso é preciso adicionar a impressora manualmente pelo Painel de Controle > 
+Impressoras e fornecer o CD com os drivers.
+
+Vamos por passos. Comece abrindo o navegador e tentando acessar a página de 
+administração do Cups no servidor. Acesse o http://192.168.0.10:631 substituindo 
+o "192.168.0.10" pelo endereço IP correto do servidor. 
+
+Acesse a opção "Manage Printers" e clique no link da impressora que será usada. 
+Você verá um endereço como "http://192.168.0.10:631/printers/hp" na barra do 
+navegador, este é o seu endereço "completo" da sua impressora, que vamos usar 
+na instalação. 
+
+De volta ao Painel de Controle > Impressora, clique no "Adicionar Impressora" e 
+marque a opção "Impressora de rede". Selecione a opção "Conectar-se a uma 
+impressora na Internet ou na Intranet" e preencha o campo "URL" com o endereço 
+completo da impressora (o "http://192.168.0.10:631/printers/hp" que anotamos no 
+passo acima).
+
+Ele vai dar um erro estúpido dizendo que não é possível se conectar à impressora, 
+mas isso é esperado. 
+
+Dê ok e volte à tela inicial. Marque agora a opção "Impressora local" e deixe 
+marcado o "Detectar a instalar automaticamente impressora Plug and Play". Ele 
+dará outro erro, simplesmente confirme e diga que quer indicar a impressora 
+manualmente. Você verá que apesar dos erros a impressora aparecerá disponível no 
+final da lista. Basta selecioná-la e continuar com o processo normal de 
+instalação da impressora, fornecendo o CD de drivers, etc. 
+
+Se você tem um servidor de impressão problemático na sua rede, que precisa ser 
+reiniciado várias vezes ao dia, etc. Eu recomendo que experimente substituí-lo 
+por um servidor de impressão com o Kurumin. O Cups é um servidor de impressão 
+muito sólido, ele raramente dá problemas. Uso na minha rede interna e até hoje 
+não precisei reiniciar os micros por problemas na impressão uma única vez. 
+
+Se você estiver rodando o Windows numa janela do VMware, o procedimento de 
+instalação da impressora é o mesmo. Basta compartilhar a impressora no Kurumin 
+e instala-la no Windows do VMware seguindo os passos que mostrei acima, como 
+se fosse uma impressora de rede. 
+
+Lembre-se que qualquer tipo de compartilhamento de rede é sempre um risco 
+potencial de segurança. Se você for ativá-lo num micro simultâneamente 
+conectado à Internet e à rede local, não se esqueça de habilitar o firewall, 
+abrindo apenas para os endereços da rede local.
+
+O suporte a impressoras de rede compartilhadas no Cups foi incluído apenas 
+a partir do Windows 2000. Para usar este recurso no Windows 95. 98 ou ME você 
+deve instalar o Internet Printer Services, uma atualização disponibilizada pela 
+Microsoft, que você pode baixar em:
+
+http://www.microsoft.com/windows98/downloads/contents/WUPreviews/IPP/Default.asp
+
+Depois de reiniciar, acesse o Painel de Controle > Impressora, clique no "Adicionar 
+Impressora" e marque a opção "Impressora de rede". Coloque o endereço da 
+impressora (http://192.168.0.10:631/printers/hp por exemplo) no lugar do caminho 
+para a impressora e forneça o driver. 
+
+EOF
+
+
+kedit /tmp/instrucoes-cups
+
+sleep 3
+
+fi
+
+
+
+
+if [ "$choice" = "Sair" ];
+then
+       
+ exit 0
+
+fi
+
+done
+
+exit 0 

@@ -1,0 +1,225 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar  " \
+--radiolist "Este script ajuda a mudar o tipo de cursor usado no X. Por padrão o Kurumin usa um cursor chamado Jaguar
+que é bem comportado, mas que não agrada a todos. Se você quer testar as outras opções, veio ao 
+lugar certo. Este script também funciona com o Kurumin rodando do CD.
+" 24 70 0 \
+"a" "Instalar e usar o tema Cristal xcursor" off \
+"b" "Instalar e usar o tema Silver xcursor 3D" off \
+"c" "Instalar e usar o tema Tux Cusor" off \
+"d" "Instalar e usar o tema Jaguarx (default)" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+
+if [ $retval = 1 ];
+then
+ exit 0
+fi
+
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "a" ];
+then
+
+
+cd /tmp
+cp /packages/6240-Crystalcursors.tar.bz2 ./
+
+xterm -e wget -c http://www.kde-look.org/content/download.php?content=6240
+xterm -e wget -c http://guiadohardware.net/linux/kurumin/downloads/6240-Crystalcursors.tar.bz2 
+
+tar -jxvf 6240-Crystalcursors.tar.bz2 
+
+rm -rf ~/.icons
+sudo rm -rf /home/root/.icons
+
+mkdir ~/.icons
+sudo mkdir /home/root/.icons/
+mkdir ~/.icons/default/
+sudo mkdir /home/root/.icons/default/
+
+cd /tmp/6240-Crystalcursors.tar.bz2
+
+make 
+make install
+
+sudo rm -rf /home/root/.icons/
+sudo cp -rf ~/.icons /home/root/
+
+cd /tmp
+cp 6240-Crystalcursors.tar.bz2 /packages/
+
+sleep 1
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "b" ];
+then
+
+
+
+cd /tmp
+cp /packages/5533-Silver-XCursors-3D-0.4.tar.bz2 ./
+xterm -e wget -c http://www.kde-look.org/content/download.php?content=5533
+xterm -e wget -c http://guiadohardware.net/kurumin/download/5533-Silver-XCursors-3D-0.4.tar.bz2
+
+tar -jxvf 5533-Silver-XCursors-3D-0.4.tar.bz2
+
+rm -rf ~/.icons
+sudo rm -rf /home/root/.icons
+
+mkdir ~/.icons
+sudo mkdir /home/root/.icons
+mkdir ~/.icons/default/
+sudo mkdir /home/root/.icons/default/
+
+cd Silver-XCursors-3D-0.4/
+cd default/
+
+cp -f index.theme ~/.icons/default/
+sudo cp -f index.theme /home/root/.icons/default/
+
+cd ..
+cd Silver/
+cp -rf cursors/ ~/.icons/default/
+sudo cp -rf cursors/ /home/root/.icons/default/
+
+cd /tmp
+cp 5533-Silver-XCursors-3D-0.4.tar.bz2 /packages/
+
+sleep 1
+
+
+fi
+
+# -----------------------------------
+
+
+
+if [ "$choice" = "c" ];
+then
+
+cd /tmp
+cp /packages/5359-tuxcursor02.tar.gz ./
+xterm -e wget -c http://www.kde-look.org/content/download.php?content=5359
+
+tar -zxvf 5359-tuxcursor02.tar.gz
+tar -zxvf tuxcursor.tar.gz
+tar -zxvf tuxshadow.tar.gz
+cd tuxcursor/
+
+rm -rf ~/.icons
+sudo rm -rf /home/root/.icons
+
+mkdir ~/.icons
+sudo mkdir /home/root/.icons
+mkdir ~/.icons/default/
+sudo mkdir /home/root/.icons/default/
+
+cp -rf cursors/ ~/.icons/default/
+sudo cp -rf cursors/ /home/root/.icons/default/
+
+cd ..
+cd default/
+cp -f index.theme ~/.icons/default/
+sudo cp -f index.theme /home/root/.icons/default/
+
+cd /tmp
+cp 5359-tuxcursor02.tar.gz /packages/
+
+
+sleep 1
+
+
+fi
+
+# -----------------------------------
+
+
+if [ "$choice" = "d" ];
+then
+
+
+cd /tmp
+cp /packages/6679-jaguarx.tar.bz2 ./
+xterm -e wget -c http://www.kde-look.org/content/download.php?content=6679
+
+tar -jxvf 6679-jaguarx.tar.bz2
+cd jaguarx/
+
+./make.sh
+
+rm -rf ~/.icons
+sudo rm -rf /home/root/.icons
+
+mkdir ~/.icons
+sudo mkdir /home/root/.icons
+mkdir ~/.icons/default/
+sudo mkdir /home/root/.icons/default/
+
+cp -rf cursors/ ~/.icons/default/
+sudo cp -rf cursors/ /home/root/.icons/default/
+
+cat <<EOF >index.theme
+[Icon Theme]
+Inherits=jaguarx
+
+EOF
+
+cp -f index.theme ~/.icons/default/
+sudo cp -f index.theme /home/root/.icons/default/
+
+cd /tmp
+cp 6679-jaguarx.tar.bz2 /packages/
+
+sleep 1
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+
+T1="Cursor do Mouse"
+M1="Para que todas as mudanças entrem em vigor, você deve reiniciar o X, pressionando Ctrl + Alt + Backspace. 
+Não é preciso reiniciar o micro."
+$DIALOG --title "$T1" --msgbox "$M1" 15 60
+
+##xterm -e sudo update-alternatives --config x-cursor-theme
+
+exit 0
+
+
+
+
+
+
+
+

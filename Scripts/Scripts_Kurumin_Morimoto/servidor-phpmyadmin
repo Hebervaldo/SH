@@ -1,0 +1,92 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo killall synaptic apt-get dpkg
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar PhPmyadmin " \
+--radiolist "O PhPmyadmin é um utilitário para administração do servidor MySQL.\n
+" 24 70 0 \
+"Instalar" "Instalar e abrir o programa" off \
+"Remover" "Remover o programa depois de instalado" off \
+"Abrir" "Abrir o programa depois de instalado" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Instalar" ];
+then
+
+sudo apt-get -f install
+sudo dpkg --configure -a; clear
+
+sudo apt-get install phpmyadmin
+sudo service apache restart
+sudo service apache-ssl restart
+
+kdialog --msgbox "Para acessar a tela de administração do phpmyadmin, acesse o endereço http://127.0.0.1/phpmyadmin/. Por questões de segurança, ele pode ser acessado localmente."
+
+konqueror http://127.0.0.1/phpmyadmin/
+
+sleep 8
+
+# Script antigo
+#sudo cp -a /usr/share/phpmyadmin /var/www 
+#sudo kedit /var/www/phpmyadmin/config.inc.php &
+#sleep 3
+#kedit /etc/skel-fix/phpmyadmin
+#konqueror http://www.phpmyadmin.net/ &
+#runfirefox http://127.0.0.1/phpmyadmin/
+
+
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+sudo apt-get remove phpmyadmin
+
+fi
+
+# -----------------------------------
+
+
+if [ "$choice" = "Abrir" ];
+then
+
+runfirefox http://127.0.0.1/phpmyadmin/
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+
+exit 0
+
+
+

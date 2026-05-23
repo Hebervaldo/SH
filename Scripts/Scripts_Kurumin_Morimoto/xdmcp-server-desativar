@@ -1,0 +1,30 @@
+#!/bin/sh
+# Ativa o servidor XDMCP no Kurumin
+# Por Carlos E. Morimoto
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+BT="XDMCP Server Desativar"
+T1="XDMCP Server Desativar"
+M1="Este programa reverte as alterações feitas pelo xdmcp-server-ativar."
+$DIA --backtitle "$BT" --title "$T1" --msgbox "$M1" 20 60
+
+
+rm -f /etc/kde3/kdm/Xaccess
+mv /etc/kde3/kdm/Xaccess.old /etc/kde3/kdm/Xaccess
+
+rm -f /etc/kde3/kdm/kdmrc
+mv /etc/kde3/kdm/kdmrc.old /etc/kde3/kdm/kdmrc
+
+
+
+BT="XDMCP Server Desativar"
+T1="XDMCP Server Desativar"
+M1="Todas as alterações foram concluídas com sucesso. Reinicie o micro para que as mudanças entrem em vigor."
+$DIA --backtitle "$BT" --title "$T1" --msgbox "$M1" 15 45
+
+exit

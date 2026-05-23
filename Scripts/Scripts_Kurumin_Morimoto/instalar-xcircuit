@@ -1,0 +1,125 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+# Modificado por Júlio C. B. Monqueiro
+ 
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo killall synaptic apt-get dpkg
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+clear
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar Xcircuit " \
+--radiolist "O Xcircuit é um programa de desenho de circuitos. A descrição disponível no site inclui: \n
+XCircuit is a UNIX/X11 (and now Windows, if you have an X-Server running) program for drawing publishable-quality electrical circuit schematic diagrams and related figures, and produce circuit netlists through schematic capture. XCircuit regards circuits as inherently hierarchical, and writes both hierarchical PostScript output and hierarchical SPICE netlists. Circuit components are saved in and retrieved from libraries which are fully editable. XCircuit does not separate artistic expression from circuit drawing; it maintains flexiblity in style without compromising the power of schematic capture.\n\n
+Este script instala também o Oregano, outro programa semelhante, mas que oferece diversas funções prontas e um visual mais bem acabado.
+" 37 72 0 \
+"Instalar" "Instalar e abrir o programa" off \
+"Remover" "Remover o programa depois de instalado" off \
+"Abrir" "Abrir o programa depois de instalado" off \
+"Info" "Visitar a página oficial do projeto" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Instalar" ];
+then
+
+sudo apt-get -f install
+sudo dpkg --configure -a
+
+sudo apt-get install xcircuit
+sudo apt-get install oregano
+
+sleep 8
+
+kdialog --yesno "Deseja abrir o Xcircuit?"
+x=$?
+if [ $x = 0 ] ; then
+xcircuit
+fi
+
+
+
+# Isto é um exemplo de caixa de texto
+# BT="Ícones mágicos"
+# T1="Ícones mágicos"
+# M1="Aviso"
+# $DIALOG --backtitle "$BT" --title "$T1" --msgbox "$M1" 20 75
+
+
+# Isto é um exemplo de if
+# BT="Ícones mágicos"
+# T1="Ícones mágicos"
+# M1="Venha comer nós"
+# $DIALOG --title "$T1" --yesno "$M1" 18 60
+# x=$?
+# if [ $x = 0 ] ; then
+# echo " "
+# fi
+
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+sudo apt-get remove xcircuit
+
+sleep 5
+
+
+fi
+
+# -----------------------------------
+
+
+if [ "$choice" = "Abrir" ];
+then
+
+xcircuit
+
+fi
+
+
+# -----------------------------------
+
+
+if [ "$choice" = "Info" ];
+then
+
+konqueror http://xcircuit.ece.jhu.edu/
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+
+exit 0
+
+
+

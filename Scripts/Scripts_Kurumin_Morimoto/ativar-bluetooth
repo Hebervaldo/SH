@@ -1,0 +1,166 @@
+#!/bin/bash
+# Por Carlos E. Morimoto
+
+sudo-verificar
+
+if [ -e "/usr/sbin/hcid" ]; then
+  echo "Bluetooth encontrado."
+else
+  sudo apt-get install bluetooth
+fi
+
+if [ -e "/usr/bin/kdialog" ]; then
+  echo "kdialog encontrado."
+else
+  sudo apt-get install kdebase
+fi
+
+if [ -e "/usr/bin/kppp" ]; then
+  echo "kppp encontrado."
+else
+  sudo apt-get install kppp
+fi
+
+
+kdialog --yesno "O Bluetooth é um padrão aberto de comunicação sem fios, desenvolvido pelo SIG (Bluetooth Special Interest Group) que inclui diversas empresas, entre elas a Sony, IBM, Intel, Toshiba e Nokia. Ao contrário do padrão Wi-Fi, que inclui os padrões 802.11.b, 802.11a e 802.11g, usados nas redes sem fio, o Bluetooth tem como principal objetivo substituir os cabos, permitindo que celulares, palmtops, mouses, headsets, entre outros troquem dados entre sí e com o PC, sem precisar de cabos. 
+O Bluetooth permite transferir arquivos do seu celular para o PC e vice/versa (entre outros). Este script faz a configuração necessária para ativar o suporte a Bluetooth no seu micro. Para continuar, você deve ter um transmissor Bluetooth instalado e um celular ou palm com Bluetooth.
+Deseja continuar?"
+if [ "$?" = "1" ]; then
+  exit 0
+fi
+
+clear
+echo "Ativando serviços"
+sudo /etc/init.d/dbus start &
+sleep 3
+sudo /etc/init.d/bluetooth start
+
+sudo update-rc.d -f bluetooth defaults
+
+sudo hciconfig hci0 up
+
+# Isto é necessário para corrigir o bug do BlueZ, que não coloca o PC em modo discoverable:
+putdiscover(){
+while [ 1 = 1 ]; do
+  sudo hciconfig hci0 piscan &>/dev/null
+  sleep 15
+done
+}
+putdiscover &
+
+
+echo "hciconfig hci0 up" > /tmp/S99hciconfig
+echo "hciconfig hci0 piscan" > /tmp/S99hciconfig
+sudo mv /tmp/S99hciconfig /etc/rc5.d/S99hciconfig
+sudo chmod +x /etc/rc5.d/S99hciconfig
+
+nome=`cat /etc/hostname`
+pim=`kdialog --inputbox "Digite a passkey para o seu micro. A passkey é um código de 
+segurança, que você precisa fornecer na hora de conectar seu celular, 
+ou qualquer outro dispositivo ao seu PC. Se você vai conectar um celular, 
+é recomendável que use apenas números.
+É importante que a chave não seja revelada a ninguém."`
+
+clear
+sudo chmod 666 /etc/bluetooth/hcid.conf
+cat <<EOF >/etc/bluetooth/hcid.conf
+options {
+	autoinit yes;
+	security auto;
+	pairing multi;
+	passkey "$pim";
+}
+device {
+	name "$nome";
+	class 0x3e0100;
+	iscan enable; pscan enable;
+	lm accept;
+	lp rswitch,hold,sniff,park;
+}
+
+EOF
+sudo chmod 644 /etc/bluetooth/hcid.conf
+
+cd /var/lib/bluetooth/??:??:??:??:??:??
+sudo chmod 666 config
+sed -i -e "s/mode connectable/mode discoverable/g" config &>/dev/null
+sudo chmod 644 config
+cd /
+
+sudo /etc/init.d/dbus restart &
+sleep 3
+sudo /etc/init.d/bluetooth restart
+
+clear
+echo "Localizando outros aparelhos com Bluetooth:"
+sudo hcitool scan
+
+kdialog --msgbox "Agora vem a parte potencialmente mais problemática é que é fazer o 'pairing', ou seja, fazer a conexão inicial entre o PC e o celular, de forma que ele aceite as conexões. Para fazer isso no meu Treo 650, por exemplo, clico na opção 'Trusted Devices' dentro do painel de configuração do Bluetooth (no Treo) e escolho o meu desktop na lista. Ele solicita a passkey (que foi definida na opção anterior) e em seguida a conexão é estabelecida.
+Para facilitar, vou tentar estabelecer diretamente a conexão com o celular. Se funcionar, ele exibirá uma aviso solicitando a passkey do PC (o código que você acabou de definir). Em alguns modelos isso não funciona e você precisa realmente fazer a conexão a partir do próprio celular"
+
+# Esta função só funciona caso exista um único device bluetooth:
+device=`sudo hcitool scan | sed -e "/Scanning/D" | head -n 1 | cut -f 2`
+sudo hcitool cc $device
+sudo hcitool auth $device
+
+kdialog --msgbox "Clique no OK quando tiver terminado de fazer o pairing."
+
+# Configura o rfcomm.conf
+kdialog --icon "configure" --title "Bluetooth" --yesno "Você deseja configurar a conexão serial com o seu celular (rfcomm.conf)? Isto permite que você acesse os contatos através do Kmobiltools e também que você consiga acessar usando a conexão GPRS do celular."
+if [ "$?" = "0" ]; then
+clear
+bluelist=`hcitool scan | grep ":"`
+nome=''
+nome=`echo $bluelist | cut -f 2 -d " "`
+[ -z "$nome" ] && nome="celular"
+blueaddr=""
+
+while [ -z "$blueaddr" ]; do
+blueaddr=`kdialog --icon "configure" --title "Bluetooth" --inputbox "
+Esta é uma lista dos dispositivos Bluetooth próximos. Verifique
+qual deles é o seu celular e escreva seu endereço (como em
+00:08:E0:48:9:02) no campo abaixo:
+
+$bluelist
+"`
+  if [ "$?" = "1" ]; then exit 0; fi
+done
+
+sudo chmod 666 /etc/bluetooth/rfcomm.conf
+echo 'rfcomm0 {' > /etc/bluetooth/rfcomm.conf
+echo '        bind yes;' >> /etc/bluetooth/rfcomm.conf
+echo "        device $blueaddr;" >> /etc/bluetooth/rfcomm.conf
+echo '        channel 1;' >> /etc/bluetooth/rfcomm.conf
+echo "        comment \"$nome\";" >> /etc/bluetooth/rfcomm.conf
+echo '}' >> /etc/bluetooth/rfcomm.conf
+sudo chmod 644 /etc/bluetooth/rfcomm.conf
+sudo /etc/init.d/bluetooth restart
+cd /dev
+sudo ln -sf rfcomm0 mobile
+cd /
+kdialog --icon "configure" --title "Bluetooth" --msgbox "O Kmobiletools permite acessar a agenda do celular, discar e atender chamadas através do PC, ler e enviar mensagens SMS, entre outros recursos. Você pode abrí-lo através do menu Bluetooth do iniciar (para usá-lo, é necessário fechar o Kmobiletools primeiro).
+Como o Kmobiletools ainda está em fase de rápido desenvolvimento, aparelhos que não são suportados, ou operam com recursos limitados numa versão, podem passar a ser bem suportados na seguinte e também existem casos de regressões, ou seja, aparelhos que deixam de funcionar numa versão e voltam na seguinte. Segundo os desenvolvedores, os celulares melhor suportados são os Motorola e SonyEricsson, enquanto os piores no estágio atual são os Nokia."
+fi
+
+
+kdialog --msgbox "A configuração do Bluetooth foi salva. Vou agora abrir o kbluetoothd, o programa que gerencia as conexões Bluetooth
+Ele ficará residente na forma de um ícone ao lado do relógio. Ao clicar sobre ele, você abre uma lista com os aparelhos disponíveis e os recursos suportados por cada um. Muitos celulares suportam o 'Obex File Transfer', que permite transferir arquivos (incluindo músicas em MP3) diretamente para o cartão de memória.
+Para os casos em que o celular não usa um cartão de memória, ou não suporta a transferência direta de arquivos, abra o Kbtobexclient (também disponível no iniciar), que permite transferir arquivos para a memória do aparelho usando o protocolo padrão. Para transferir, selecione o seu celular na lista da esquerda e arraste o arquivo a ser transferido para o campo 'file to send'. Clique no 'Send' e a transferência é iniciada.
+É mostrada uma tela no celular perguntando o que fazer com o arquivo. Os formatos de arquivos suportados variam muito de acordo com o celular, mas a maioria suporta imagens em jpg. Você pode começar transferindo uma imagem pequena para testar. 
+É possível também transferir arquivos do celular para o PC. No meu Treo 650, por exemplo, posso transferir desde imagens e músicas, até anotações feitas no MemoPad, que são recebidas como arquivos de texto. Na maioria dos celulares, você pode transferir fotos e vídeos gerados com a câmera. Para isso, selecione a opção de envio no celular e mantenha o Kbluetoothd aberto no PC." 
+
+kbluetoothd &
+kbtobexclient %u
+
+exit 0
+
+
+
+# Exemplo de script para compartilhar a conexão com o palm
+sudo dund --listen --msdun --channel 1 10.0.0.1:10.0.0.2
+sudo echo '1' > /proc/sys/net/ipv4/ip_forward
+sudo iptables -t nat -A POSTROUTING -o eth0 -j MASQUERADE
+sudo iptables -A FORWARD -p tcp --tcp-flags SYN,RST SYN -m tcpmss --mss 1400:1536 -j TCPMSS --clamp-mss-to-pmtu
+sudo iptables -A FORWARD -i ppp0 -j ACCEPT
+sudo iptables -A FORWARD -m state --state ESTABLISHED,RELATED -j ACCEPT
+

@@ -1,0 +1,123 @@
+#!/usr/bin/perl
+
+#
+# By nawtage at gmx dot net
+#
+
+use Getopt::Long;
+
+my @axkey =
+('~','`','@','#','$','%','^','&','*','=','_','+','=','{','[',']','}','|','\\','/',':',';','<','>','?',',','.','-');
+my $devrnd = '/dev/urandom';
+my $help = 0;
+my $count = 1;
+my $znodigits = 0;
+my $znoupcase = 0;
+my $znolocase = 0;
+my $zxchars = 0;
+my $zlength = 8;
+
+GetOptions ('h|help' => \$help, 'd|devrnd=s' => \$devrnd, 'c|count=i' => \$count, 'l|length=i' =>
+\$zlength, 'nodigits' => \$znodigits, 'noupcase' => \$znoupcase, 'nolocase' => \$znolocase, 'xchars' =>
+\$zxchars);
+
+if($help) {
+	print "Usage: $0 [options] \n\n";
+	print "The following options are supported:\n\n";	
+	print " -h, --help		Print this message\n";
+	print " -d, --devrnd		Random device (default: /dev/urandom)\n";
+	print " -c, --count		Number of password(s) to generate (default: 1)\n";
+	print " -l, --length		Password length (default: 8)\n";
+	print " --noupcase		do not use up case chars (default: 0)\n";
+	print " --nolocase		do not use lower case chars (default: 0)\n";
+	print " --nodigits		do not use digits (default: 0)\n";	
+	print " --xchars		use extented chars (default: 0)\n";
+	exit;
+}
+
+if($znodigits && $znoupcase && $znolocase && !$zxchars){
+	print "Why ???\n";
+	exit;
+}
+
+my $i = 0;
+while ($i < $count) {
+	print &RandomPassword()."\n";
+	$i++;
+}
+
+sub RandomPassword {
+	local($passwd, $bufraw, $buflen, $bufpnt);
+	local($h_digit, $h_charhi, $h_charlo, $h_extchr) = (0, 0, 0, 0);
+	$buflen = $zlength * 2;
+	$passwd = '';
+	$bufraw = '';
+	open(URND,$devrnd);
+	while(length($passwd) < $zlength){
+		read(URND,$bufraw,$buflen);
+		$bufpnt = 0;
+		while (($bufpnt < $buflen)and(length($passwd) < $zlength)) {
+			local($char) = ord(substr($bufraw, $bufpnt, 1));
+			if(!$znodigits && isdigit($char)){
+				$passwd .= chr($char);
+				$h_digit = 1;
+			}elsif(!$znoupcase && ischar_hi($char)){
+				$passwd .= chr($char);
+				$h_charhi = 1;
+			}elsif(!$znolocase && ischar_lo($char)){
+				$passwd .= chr($char);
+				$h_charlo = 1;
+			}elsif($zxchars && isextchr($char)){
+				$passwd .= chr($char);
+				$h_extchr = 1;
+			}
+			$bufpnt++;
+		}
+	}
+	if((!$znodigits && !$h_digit) ||
+	   (!$znoupcase && !$h_charhi) ||
+	   (!$znolocase && !$h_charlo) ||
+	   ($zxchars && !$h_extchr)){
+		return RandomPassword();
+	}
+	close(URND);
+	return $passwd;
+}
+
+sub isdigit {
+	local($d) = $_[0];
+	if(($d >= 48) && ($d <= 57)){
+		return 1;
+	}else{
+		return 0;
+	}
+}
+
+sub ischar_lo {
+	local($d) = $_[0];
+	if(($d >= 97) && ($d <= 122)){
+		return 1;
+	}else{
+		return 0;
+	}
+}
+
+sub ischar_hi {
+	local($d) = $_[0];
+	if(($d >= 65) && ($d <= 90)){
+		return 1;
+	}else{
+		return 0;
+	}
+}
+
+sub isextchr {
+	local($d) = chr($_[0]);
+	foreach(@axkey){
+		if($_ eq $d){
+			return 1;
+		}
+	}
+	return 0;
+}
+

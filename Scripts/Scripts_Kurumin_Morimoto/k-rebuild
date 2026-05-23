@@ -1,0 +1,3 @@
+rm -rf /mnt/hda6/knxsource/KNOPPIX/
+mkdir /mnt/hda6/knxsource/KNOPPIX
+cp -Rp /KNOPPIX/* /mnt/hda6/knxsource/KNOPPIX

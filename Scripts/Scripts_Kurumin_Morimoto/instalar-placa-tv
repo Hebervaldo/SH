@@ -1,0 +1,225 @@
+#!/bin/sh
+# Script de instalação de placa de TV
+# Escrito por Carlos E. Morimoto
+# Dica do Megatron e do Pardal-SP
+# Atualizado com a dica do Luiz1508
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+kinfocenter &>/dev/null &
+sleep 3 
+
+$DIALOG --title "Ativar placa de TV" \
+--backtitle "Ativar placa de TV" \
+--radiolist "Escolha o modelo da sua placa de TV. Se não souber de cor, você pode descobrir qual modelo está instalado no seu micro com a 
+ajuda do Kinfocenter, que abri na janela abaixo.\n" 40 75 0 \
+"card=1" "MIRO PCTV  " off \
+"card=2" "Hauppauge old  " off \
+"card=3" "TV Encore ENLTV-FM " off \
+"card=4" "INTEL " off \
+"card=5" "Diamond DTV2000 " off \
+"card=6" "AVerMedia TVPhone" off \
+"card=7" "MATRIX-Vision MV-Delta " off \
+"card=8" "Fly Video II " off \
+"card=9" "TurboTV   " off \
+"card=10" "Hauppauge new (bt878)   " off \
+"card=11" "MIRO PCTV pro  " off \
+"card=12" "ADS Technologies Channel Surfer TV  " off \
+"card=13" "AVerMedia TVCapture 98   " off \
+"card=14" "Aimslab VHX  " off \
+"card=15" "Zoltrix TV-Max  " off \
+"card=16" "Pixelview PlayTV (bt878)  " off \
+"card=17" "Leadtek WinView 601  " off \
+"card=18" "AVEC Intercapture  " off \
+"card=19" "LifeView FlyKit w/o Tuner " off \
+"card=20" "CEI Raffles Card " off \
+"card=21" "Lucky Star Image World ConferenceTV  " off \
+"card=22" "Phoebe Tv Master + FM  " off \
+"card=23" "Modular Technology MM205 PCTV, bt878   " off \
+"card=24" "Askey/Typhoon/Anubis Magic TView CPH051/061 (bt878)  " off \
+"card=25" "Terratec/Vobis TV-Boostar  " off \
+"card=26" "Newer Hauppauge WinCam (bt878)   " off \
+"card=27" "MAXI TV Video PCI2  " off \
+"card=28" "Terratec TerraTV+  " off \
+"card=29" "Imagenation PXC200  " off \
+"card=30" "FlyVideo 98   " off \
+"card=31" "iProTV  " off \
+"card=32" "Intel Create and Share PCI  " off \
+"card=33" "Terratec TerraTValue " off \
+"card=34" "Leadtek WinFast 2000  " off \
+"card=35" "Chronos Video Shuttle II  " off \
+"card=36" "Typhoon TView TV/FM Tuner " off \
+"card=37" "PixelView PlayTV pro  " off \
+"card=38" "TView99 CPH063 " off \
+"card=39" "Pinnacle PCTV PRO" off \
+"card=40" "STB2 " off \
+"card=41" "AVerMedia TVPhone 98  " off \
+"card=42" "ProVideo PV951 " off \
+"card=43" "Little OnAir TV " off \
+"card=44" "Sigma TVII-FM  " off \
+"card=45" "MATRIX-Vision MV-Delta 2  " off \
+"card=46" "Zoltrix Genie TV " off \
+"card=47" "Terratec TV/Radio+  " off \
+"card=48" "Dynalink Magic TView  " off \
+"card=49" "GV-BCTV3" off \
+"card=50" "Prolink PV-BT878P+4E (PixelView PlayTV PAK)   " off \
+"card=51" "Eagle Wireless Capricorn2 (bt878A)  " off \
+"card=52" "Pinnacle Studio PCTV Pro tuner  " off \
+"card=63" "ATI TV-Wonder  " off \
+"card=64" "ATI TV-Wonder VE  " off \
+"card=65" "FlyVideo 2000S  " off \
+"card=70" "PlayTv MPEG2 M4900 (Prolink Pixelview PV-BT878P+)" off \
+"card=72" "Prolink PV-BT878P+9B (PlayTV Pro rev.9B FM+NICAM)  " off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+
+modelo="$choice"
+echo $modelo
+
+$DIALOG --title "Ativar placa de TV" \
+--backtitle "Ativar placa de TV" \
+--radiolist "Indique o modelo do Tuner usado na sua placa. Os mais comuns são o Philips NTSC (modelo 2) e Philips 1236D (modelo 43). O nome do fabricante do Tuner vem quase sempre marcado sobre a chapa de metal ou pelo menos escrito na etiqueta sobre a placa, facilitando bastante a identificação. \n" 40 75 0 \
+"tuner=0" "Temic PAL  " off \
+"tuner=1" "Philips PAL_I  " off \
+"tuner=2" "Philips NTSC  " off \
+"tuner=3" "Philips SECAM  " off \
+"tuner=4" "NoTuner  " off \
+"tuner=5" "Philips PAL  " off \
+"tuner=6" "Temic NTSC  " off \
+"tuner=7" "Temic PAL_I  " off \
+"tuner=8" "Temic 4036 FY5 NTSC  " off \
+"tuner=9" "Alps HSBH1  " off \
+"tuner=10" "Alps TSBE1  " off \
+"tuner=11" "Alps TSBB5  " off \
+"tuner=12" "Alps TSBE5  " off \
+"tuner=13" "Alps TSBC5  " off \
+"tuner=14" "Temic 4006FH5  " off \
+"tuner=15" "Alps TSCH6" off \
+"tuner=33" "Pinnacle PCTV PRO" off \
+"tuner=39" "TV Encore ENLTV-FM" off \
+"tuner=43" "Philips 1236D (PlayTv MPEG2 M4900)" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+tuner="$choice"
+echo $tuner
+
+# -----------------------------------
+
+sudo rm -f /etc/modprobe.d/tv
+
+echo '# bttv' > /tmp/configurartv
+echo 'alias char-major-81 videodev' >> /tmp/configurartv
+echo 'alias char-major-81-0 bttv' >> /tmp/configurartv
+echo "options bttv $modelo $tuner radio=0" >> /tmp/configurartv
+
+sudo mv /tmp/configurartv /etc/modprobe.d/tv
+sudo chmod 644 /etc/modprobe.d/tv
+
+sed -e 's/SUBSYSTEM=="video4linux", GROUP="video"/SUBSYSTEM=="video4linux", MODE="0666", GROUP="video"/g' /etc/udev/permissions.rules > /tmp/permissions.rules
+sudo rm -f /etc/udev/permissions.rules; sudo mv /tmp/permissions.rules /etc/udev/permissions.rules; sudo chmod 644 /etc/udev/permissions.rules
+
+sudo modprobe bttv $modelo $tuner radio=0
+
+
+##################################
+
+# Carrega os módulos necessários
+
+# Função do Ricardo Volkweis Lopes
+TV=`lsmod | grep bttv | gawk -F " " '{ print $4 }'| tr "\n" " " | gawk -F " " '{ print $1 }'`
+if [ "$TV" != "bttv" ] ; then sudo modprobe -r $TV; fi
+
+
+if [ "$card" = "3" ]; then
+
+# Dica do Napster no fórum para a Encore ENLTV-FM:
+  modprobe -r bttv
+  modprobe -r tuner
+  modprobe -r saa7134
+  modprobe bttv
+  modprobe saa7134 card=3 tuner=39
+  sudo chmod ugo+rwx /dev/video0
+
+  sudo rm -f /etc/rcS.d/S90placatv; sudo touch /etc/rcS.d/S90placatv; sudo chmod 666 /etc/rcS.d/S90placatv
+  echo '#!/bin/sh' > /etc/rcS.d/S90placatv
+  echo "modprobe -r bttv" >> /etc/rcS.d/S90placatv
+  echo "modprobe -r tuner" >> /etc/rcS.d/S90placatv
+  echo "modprobe -r saa7134" >> /etc/rcS.d/S90placatv
+  echo "modprobe bttv" >> /etc/rcS.d/S90placatv
+  echo "modprobe saa7134 card=3 tuner=39" >> /etc/rcS.d/S90placatv
+  echo "sudo chmod ugo+rwx /dev/video0" >> /etc/rcS.d/S90placatv
+  sudo chmod 755 /etc/rcS.d/S90placatv
+
+else
+
+# Outras placas
+sudo modprobe -r bt878
+sudo modprobe -r bttv
+sudo modprobe -r tuner
+sudo modprobe bttv $modelo $tuner
+sudo chmod ugo+rwx /dev/video0
+ sudo rm -f /etc/rcS.d/S90placatv; sudo touch /etc/rcS.d/S90placatv; sudo chmod 666 /etc/rcS.d/S90placatv
+ echo '#!/bin/sh' > /etc/rcS.d/S90placatv
+ echo "TV=\`lsmod | grep bttv | gawk -F \" \" '{ print \$4 }'| tr \"\\n\" \" \" | gawk -F \" \" '{ print \$1 }'\`" >> /etc/rcS.d/S90placatv
+ echo 'if [ "$TV" != "bttv" ] ; then sudo modprobe -r $TV; fi' >> /etc/rcS.d/S90placatv
+ echo 'modprobe -r bt878' >> /etc/rcS.d/S90placatv
+ echo 'modprobe -r bttv' >> /etc/rcS.d/S90placatv
+ echo 'modprobe -r tuner' >> /etc/rcS.d/S90placatv
+ echo "modprobe bttv $modelo $tuner" >> /etc/rcS.d/S90placatv
+ echo "sleep 3" >> /etc/rcS.d/S90placatv
+ echo 'chmod ugo+rwx /dev/video0' >> /etc/rcS.d/S90placatv
+ sudo chmod 755 /etc/rcS.d/S90placatv
+
+fi
+clear
+
+
+
+
+
+
+
+##################################
+
+M1="A instalação está completa. \n
+O menu de configuração de placas de TV está dentro do Iniciar > Multimidia > TV. 
+Abra o TVtime e acesse a opção Channel Configuration > Scan channels for signal. 
+Por padrão, o TVtime vem configurado para usar Palm-M (o padrão de TV do Brasil) e 
+sintonizar os canais da TV aberta. Se você tem TV a cabo, basta sintonizar o canal 3.\n\n
+Por padrão, o TVtime utiliza a entrada coaxial da placa, usada pela antena. Se você tem 
+um DVD Player ou videogame que usa um cabo Composite ou S-Video, ajuste em: Input 
+Configuration > Change Video Source."
+$DIALOG --backtitle "Instalar Placa de TV" --title "Instalar Placa de TV" --msgbox "$M1" 22 75
+
+
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+exit 0
+
+------------------------------------ 
+
+
+exit 0
+
+

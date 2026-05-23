@@ -1,0 +1,52 @@
+#!/bin/sh
+# Acerta o relógio do sistema e configura o fuso-horário
+# Por Carlos E. Morimoto
+
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+
+
+clear 
+echo "Acertando relógio, sincronizando com o relógio do:"
+echo "pool.ntp.org"
+
+sudo ntpdate -u pool.ntp.org
+sudo ntpdate -u pool.ntp.org
+# ntpdate -u -b ntp.usp.br
+# ntpdate -u -b ntp1.ptb.de
+
+sleep 4
+
+
+
+T1="Acertar relógio"
+M1="Você gostaria que o relógio seja sincronizado automaticamente durante o boot, ou quando se conectar 
+na Internet?"
+$DIALOG --title "$T1" --yesno "$M1" 12 60
+x=$?
+if [ $x = 0 ] ; then
+
+echo '#!/bin/sh
+ntpdate -u pool.ntp.org
+' > /tmp/ntpdate
+sudo mv /tmp/ntpdate /etc/cron.hourly/ntpdate
+chmod +x /etc/cron.hourly/ntpdate
+sudo service cron restart
+sudo chkconfig cron on
+
+fi
+
+
+if [ $x = 1 ] ; then
+
+sudo rm -f /etc/cron.hourly/ntpdate
+
+fi
+
+
+
+
+exit 0
+

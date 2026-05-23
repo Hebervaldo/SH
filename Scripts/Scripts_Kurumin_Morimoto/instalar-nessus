@@ -1,0 +1,167 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+# Modificado por Júlio C. B. Monqueiro
+
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo killall synaptic apt-get dpkg
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar  Nessus" \
+--radiolist "O Nessus é um portscanner que permite localizar vulnerabilidades em micros da rede local ou até mesmo da Internet. Além de indicar problemas de 
+segurança ele dá dicas de como resolvê-los. É uma ferramenta que não pode faltar no Kit de qualquer administrador de rede ou usuário preocupado com  
+segurança\n" 24 70 0 \
+"Instalar" "Instalar e abrir o programa" off \
+"Remover" "Remover o programa depois de instalado" off \
+"Abrir" "Abrir o programa depois de instalado" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Instalar" ];
+then
+
+
+sudo apt-get -f install
+sudo dpkg --configure -a
+
+sudo apt-get install nessusd
+sudo apt-get install nessus
+
+sleep 8
+
+echo '[Desktop Entry]' >> /home/$USER/Desktop/Nessus
+echo 'Encoding=UTF-8' >> /home/$USER/Desktop/Nessus
+echo 'Exec=nessus' >> /home/$USER/Desktop/Nessus
+echo 'GenericName=Nessus' >> /home/$USER/Desktop/Nessus
+echo 'GenericName[pt_BR]=Nessus' >> /home/$USER/Desktop/Nessus
+echo 'Icon=xosview' >> /home/$USER/Desktop/Nessus
+echo 'Name=Nessus' >> /home/$USER/Desktop/Nessus
+echo 'Name[pt_BR]=Nessus' >> /home/$USER/Desktop/Nessus
+echo 'Type=Application' >> /home/$USER/Desktop/Nessus
+echo 'X-KDE-SubstituteUID=false' >> /home/$USER/Desktop/Nessus
+
+
+echo '[Desktop Entry]' >> /home/$USER/Desktop/NessusD
+echo 'Encoding=UTF-8' >> /home/$USER/Desktop/NessusD
+echo 'Exec=sudo xterm -e nessusd -D' >> /home/$USER/Desktop/NessusD
+echo 'GenericName=NessusD' >> /home/$USER/Desktop/NessusD
+echo 'GenericName[pt_BR]=NessusD' >> /home/$USER/Desktop/NessusD
+echo 'Icon=xosview' >> /home/$USER/Desktop/NessusD
+echo 'Name=NessusD' >> /home/$USER/Desktop/NessusD
+echo 'Name[pt_BR]=NessusD' >> /home/$USER/Desktop/NessusD
+echo 'Type=Application' >> /home/$USER/Desktop/NessusD
+echo 'X-KDE-SubstituteUID=false' >> /home/$USER/Desktop/NessusD
+
+
+clear
+echo "Agora você deve adicionar um usuário no Nessusd"
+echo "Você precisará fornecr o login e senha para usar"
+echo "o programa"
+echo " "
+echo "Pressione CTRL+D quando o instalador perguntar"
+echo "as regras para o usuário."
+echo " "
+
+sudo nessus-adduser
+
+
+clear 
+
+echo " "
+echo "O Nessus é dividido em duas partes. O servidor (nessusd)"
+echo "é o programa em sí, que cuida de toda a parte pesada e o"
+echo "cliente (nessus) é apenas uma interface para ele."
+echo " "
+echo "Para usar o nessus você deve primeiro iniciar o servidor"
+echo "com o comando:"
+echo " "
+echo "nessusd -D"
+echo " "
+echo "Com o servidor aberto, chame o cliente usando o comando:"
+echo " "
+echo "nessus"
+echo " "
+echo "E conecte-se usando a senha especificada durante a "
+echo "instalação."
+echo " "
+sleep 5
+echo "(Enter para continuar)"
+read pausa 
+
+kdialog --yesno "Deseja abrir o Nessus?"
+x=$?
+if [ $x = 0 ] ; then
+konqueror http://www.guiadohardware.info/tutoriais/075/ &
+
+sudo nessusd -D 
+fi
+
+
+
+
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+
+sudo xterm -e apt-get remove nessusd
+sudo xterm -e apt-get remove nessus
+
+
+fi
+
+# -----------------------------------
+
+
+if [ "$choice" = "Abrir" ];
+then
+
+sudo xterm -e nessusd -D &
+nessus
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+exit 0
+
+------------------------------------ 
+
+
+exit 0
+
+
+
+
+

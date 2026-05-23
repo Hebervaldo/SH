@@ -1,0 +1,317 @@
+#!/bin/sh
+# Configurar VPN usando o pptpd
+# por Carlos E. Morimoto
+# 
+# Baseado nos artigos do Leocardio e Tucs
+# http://www.vivaolinux.com.br/artigos/verArtigo.php?codigo=541&pagina=1
+# http://www.vivaolinux.com.br/artigos/verArtigo.php?codigo=135&PHPSESSID=846f687d14fd9214edd9d6d35cfef846
+# 
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+
+# Loop:
+continuar=0
+parar=1000
+while [ "$continuar" -lt "$parar" ]
+do
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --icon "/usr/share/icons/ftp.xpm"\
+                  --title "Configurar-pptpd (VPN)" \
+                  --left \
+                  --screen-center\
+                  --backtitle "Configurar VPN usando o pptpd" \
+                  --radiolist "Este script irá ajudá-lo a configurar uma VPN usando o pptpd.\n
+O servidor roda o Linux, mas os clientes podem rodar tanto\n 
+Linux quanto Windows.\n" 29 78 0 \
+                "Servidor"   "Configurar esta máquina como servidor da VPN" off \
+                "Cliente"   "Conectar-se a um servidor remoto já configurado" off \
+                "Reconfigurar"   "Reconfigurar o servidor VPN" off \
+                "Desativar"   "Desativar o servidor caso anteriormente configurado" off \
+                "Windows"   "Como conectar-se usando um cliente Windows" off \
+          "Linux"   "Como conectar-se usando outras distribuições Linux" off \
+         "Sair"   "Fecha esta janela de configuração" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+ exit 0
+   
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+
+# ----------------------------
+
+
+if [ "$choice" = "Servidor" ];
+then
+
+apt-get install pptpd
+
+clear
+echo "Qual é a faixa de endereços IP usada na sua rede local?"
+echo "Ex: 192.168.0.100-200"
+echo "(de 192.168.0.100 a 192.168.0.200)"
+echo " "
+read faixaiplocal
+
+clear 
+echo "Qual faixa de endereços IP será usada para os clientes"
+echo "remotos que se conectarem na sua rede via VPN?"
+echo "Lembre-se que esta faixa deve ser diferente da faixa de"
+echo "endereços usada na sua rede local."
+echo "Ex: 192.168.0.230-240"
+echo "(de 192.168.0.230 a 192.168.0.240)"
+echo " "
+read faixaipremota
+
+echo " " >> /etc/pptpd.conf
+echo "debug" >> /etc/pptpd.conf
+echo "option /etc/ppp/options" >> /etc/pptpd.conf
+echo "localip $faixaiplocal" >> /etc/pptpd.conf
+echo "remoteip $faixaipremota" >> /etc/pptpd.conf
+echo " " >> /etc/pptpd.conf
+
+clear
+echo " "
+echo "Vou abrir agora o arquivo /etc/pptpd.conf para que você"
+echo "possa revisar e se necessário alterar as linhas adicionadas"
+echo "(pressione enter)"
+
+read pausa
+
+kedit /etc/pptpd.conf
+
+
+mv /etc/ppp/options /etc/ppp/options.original
+
+echo " " >> /etc/ppp/options
+echo "debug" >> /etc/ppp/options
+echo "auth" >> /etc/ppp/options
+echo "proxyarp" >> /etc/ppp/options
+
+clear 
+echo "Agora você deve adicionar os logins dos usuários que terão"
+echo "permissão para acessar o servidor e o endereço IP que será"
+echo "usado por cada um. Lembre-se que os endereços IP usados"
+echo "para os usuários devem estar dentro da faixa de IPs remotos"
+echo "fornecida na segunda pergunta. "
+echo "(pressione enter)"
+read pausa
+
+clear 
+
+mv /etc/ppp/chap-secrets /etc/ppp/chap-secrets.original
+mv /etc/ppp/pap-secrets /etc/ppp/pap-secrets.original
+
+echo '# Logins para acesso remoto na VPN através do pptpd' >> /etc/ppp/chap-secrets
+echo '# Criado pelo configurar-pptpd do Kurumin' >> /etc/ppp/chap-secrets
+echo '# Usuario	-/- Senha -/- Endereço IP' >> /etc/ppp/chap-secrets
+
+echo '# Logins para acesso remoto na VPN através do pptpd' >> /etc/ppp/pap-secrets
+echo '# Criado pelo configurar-pptpd do Kurumin' >> /etc/ppp/pap-secrets
+echo '# Usuario	-/- Senha -/- Endereço IP' >> /etc/ppp/pap-secrets
+
+clear
+echo " "
+echo "Digite o login do primeiro usuário"
+read stringlogin
+
+echo " "
+echo "Digite a senha (a senha é mostrada na tela)"
+read stringsenha
+
+echo " "
+echo "Qual endereço IP será usado por esse usuário?"
+echo "Ex: 192.168.0.241"
+read stringip
+
+echo "$stringlogin '*' $stringsenha $stringip" >> /etc/ppp/chap-secrets
+echo "$stringlogin '*' $stringsenha $stringip" >> /etc/ppp/pap-secrets
+
+
+limite='0'
+numusers='1'
+
+
+while [ "$limite" -lt "1" ]
+do
+
+clear 
+echo "Gostaria de cadastrar mais um usuário?"
+echo "(sim/nao)"
+read opcao1
+
+
+if [ $opcao1 = sim ] ; then
+
+numusers=`expr $numusers + 1`
+
+echo " "
+echo "Digite o login do usuário $numusers"
+read stringlogin
+
+echo " "
+echo "Digite a senha (a senha é mostrada na tela)"
+read stringsenha
+
+echo " "
+echo "Qual endereço IP será usado por esse usuário?"
+echo "Ex: 192.168.0.241"
+read stringip
+
+echo "$stringlogin * $stringsenha $stringip" >> /etc/ppp/chap-secrets
+echo "$stringlogin * $stringsenha $stringip" >> /etc/ppp/pap-secrets
+
+fi
+
+
+if [ $opcao1 = nao ] ; then
+
+limite='1'
+
+fi
+
+done
+
+
+modprobe ppdev
+modprobe ppp_generic 
+modprobe pppoatm
+modprobe ppp_async
+modprobe ppp_deflate
+pptpd &
+
+rm -rf /etc/rc5.d/S98pptpd
+
+echo '#!/bin/sh' >> /etc/rc5.d/S98pptpd
+echo 'modprobe ppdev' >> /etc/rc5.d/S98pptpd
+echo 'modprobe ppp_generic' >> /etc/rc5.d/S98pptpd
+echo 'modprobe pppoatm' >> /etc/rc5.d/S98pptpd
+echo 'modprobe ppp_async' >> /etc/rc5.d/S98pptpd
+echo 'modprobe ppp_deflate' >> /etc/rc5.d/S98pptpd
+echo 'pptpd &' >> /etc/rc5.d/S98pptpd
+echo ' ' >> /etc/rc5.d/S98pptpd
+
+chmod +x /etc/rc5.d/S98pptpd
+
+clear
+echo "Ativando o servidor..."
+sleep 3
+echo "ok!"
+sleep 2
+
+
+fi
+
+# ----------------------------
+
+
+if [ "$choice" = "Cliente" ];
+then
+
+clear
+echo " "
+echo "Qual o endereço IP do servidor remoto?"
+read ipservidor
+
+echo " "
+echo "Qual o seu login no servidor?"
+read loginservidor
+
+echo " "
+echo "Qual a senha? (a senha é mostrada na tela)"
+read senhaservidor
+
+modprobe ip_gre
+
+mv /etc/ppp/options /etc/ppp/options.original
+
+echo 'noauth' >> /etc/ppp/options
+echo 'noipdefault' >> /etc/ppp/options
+echo 'debug' >> /etc/ppp/options
+echo "name $loginservidor" >> /etc/ppp/options
+echo " " >> /etc/ppp/options
+
+mv /etc/ppp/pap-secrets /etc/ppp/pap-secrets.original
+
+echo "$loginservidor * $senhaservidor *" >> /etc/ppp/pap-secrets
+
+pptp $ipservidor
+
+clear
+echo "Conectando no servidor..."
+sleep 3
+echo "ok!"
+sleep 2
+
+fi
+
+# ----------------------------
+
+
+if [ "$choice" = "Reconfigurar" ];
+then
+
+echo " "    
+
+fi
+
+
+# ----------------------------
+
+
+if [ "$choice" = "Desativar" ];
+then
+
+rm -f /etc/rc5.d/S98pptpd
+/etc/init.d/pptpd stop
+   
+fi
+
+# ----------------------------
+
+
+if [ "$choice" = "Windows" ];
+then
+
+echo " "
+
+fi
+
+# ----------------------------
+
+
+if [ "$choice" = "Linux" ];
+then
+
+echo " "
+
+fi
+
+# ----------------------------
+
+
+if [ "$choice" = "Sair" ];
+then
+       
+ exit 0
+
+fi
+
+
+
+done
+
+
+exit 0 

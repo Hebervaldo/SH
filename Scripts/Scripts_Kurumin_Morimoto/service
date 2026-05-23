@@ -1,0 +1,34 @@
+#!/bin/bash
+#
+# Script para operar com os servicos - GPL
+# Autor: Aloysio Carvalho - aloysio@hotmail.com
+#
+# Criado para o Kurumin Linux, funciona em qq Linux que não tenha "service"
+#
+ERRO=0
+if [ "x$2" = "x" ]
+then
+echo "Você precisa adicionar a ação desejada (start,stop,restart), como em: service ssh start"
+ERRO=2
+fi
+if [ "x$1" = "x" ]
+then
+echo "Você precisa informar o serviço e a ação, como em: service ssh start"
+ERRO=1
+fi
+if [ $ERRO = 0 ]
+then
+echo "executando servico..."
+if [ -x /etc/init.d/$1 ]
+then
+/etc/init.d/$1 $2
+else
+echo "Não foi possível encontrar o serviço $1 . Todos os serviços disponíveis no sistema"
+echo "ficam na pasta /etc/init.d, acesse a pasta e verifique se o serviço está instalado e se"
+echo "você escreveu o nome corretamente."
+fi
+else
+echo "Este comando facilita a inicialização e reinicialização dos serviços do sistema."
+echo "para usá-lo, acrescente o nome do serviço e a ação desejada start,stop,restart),"
+echo "como em: service ssh start"
+fi

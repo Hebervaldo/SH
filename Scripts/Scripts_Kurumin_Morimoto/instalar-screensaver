@@ -1,0 +1,75 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Leonardo C. Santiago (com base no script padrão para os ícones mágicos por Carlos E. Morimoto) 
+#
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo killall synaptic apt-get dpkg
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+clear
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar Protetores de tela " \
+--radiolist "Instala diversos protetores de tela, tais como a chuva de código do Matrix. \n \n\
+Para alterar os protetores, basta clicar com o botão da direita em qualquer parte da área de trabalho, escolher a opção *Configurar área de trabalho*\
+, acessar *Protetores de tela*, e escolher o protetor. ;-) \n \
+" 26 70 0 \
+"Instalar" "Instalar ou atualizar os protetores de tela" on \
+"Remover" "Remover o protetores caso já instalado" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Instalar" ];
+then
+
+sudo apt-get -f install
+sudo dpkg --configure -a
+
+sudo apt-get install kscreensaver
+sudo apt-get install xscreensaver
+sleep 8
+
+kdialog --msgbox "Instalação concluída com sucesso"
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+sudo xterm -e apt-get remove kscreensaver
+sudo xterm -e apt-get remove xscreensaver
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+exit 0
+
+------------------------------------
+
+
+exit 0 

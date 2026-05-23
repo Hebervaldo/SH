@@ -1,0 +1,6 @@
+#!/bin/sh
+
+while [ "1" != "2" ]; do
+  sync
+  sleep 30
+done

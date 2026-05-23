@@ -1,0 +1,56 @@
+#!/bin/sh
+# Por Carlos E. Morimoto
+# Dica do Jeffmart
+
+sudo-verificar
+
+# Descobre qual é a placa da Internet:
+placa=`route | grep default | sed -r 's/ +/ /g' | cut -f 8 -d " "`
+
+kdialog --yesno "Se você tem um Palm com Bluetooth, pode acessar a web através dele, usando a conexão do desktop. A utilidade pode parecer contestável à primeira vista, já que o Bluetooth só funciona a distâncias curtas, de forma que se você está do lado do desktop, seria mais prático usá-lo para acessar, ao invés do Palm. Mas, na prática acaba não sendo bem assim. Os transmissores Bluetooth tipo 1 são capazes de cobrir distâncias maiores, chegando próximo do oferecido por uma rede wireless doméstica, permitindo usar o Palm para acessar a web enquanto não estiver na frente do micro. Se você costuma acessar a web via GPRS no Palm, pode usar a conexão compartilhada no desktop para economizar (as operadoras cobram por MB transferido) enquanto estiver perto do desktop.
+Para continuar, você deve já ter ativado o suporte a Bluetooth e configurado a conexão com o Palmtop usando o script ativar-bluetooth, disponível no mesmo menu. 
+Deseja continuar?"
+if [ "$?" = "1" ]; then
+  exit 0
+fi
+
+sudo rm -f /etc/ppp/resolv.conf
+
+sudo dund --listen --msdun --channel 1 10.0.0.1:10.0.0.2
+sudo echo '1' > /proc/sys/net/ipv4/ip_forward
+sudo iptables -t nat -A POSTROUTING -o $placa -j MASQUERADE
+sudo iptables -A FORWARD -p tcp --tcp-flags SYN,RST SYN -m tcpmss --mss 1400:1536 -j TCPMSS --clamp-mss-to-pmtu
+ppptivo=`ifconfig | grep ppp0`
+if [ -z "$ppptivo" ]; then
+  sudo iptables -A FORWARD -i ppp0 -j ACCEPT
+else
+  sudo iptables -A FORWARD -i ppp1 -j ACCEPT
+fi
+sudo iptables -A FORWARD -m state --state ESTABLISHED,RELATED -j ACCEPT
+
+kdialog --msgbox "O compartilhamento foi ativado. Agora falta só configurar a conexão no palmtop. Nos Palms acesse o utilitário 'Prefs' e vá no 'Connection > New'. Dê um nome qualquer para a conexão e marque as opções 'Connect to: PC', 'Via: Bluetooth'. 
+Ainda dentro do 'Prefs', acesse agora a opção 'Network' e escolha a conexão que foi criada. Este é o mesmo menu onde você configura a conexão via GPRS, ao conectar através de um celular com Bluetooth.
+Clique no botão 'Details' e marque a opção 'Fallback None', caso contrário a conexão cai sempre depois de um minuto de ociosidade.
+Naturalmente, esta mesma receita pode ser adaptada para acessar através de outros palmtops e smartphones. Os comandos executados no PC continuam os mesmos, muda apenas a configuração feita em cada aparelho."
+
+kdialog --yesno "Deseja que o compartilhamento seja reestabelescido automaticamente ao reiniciar o micro?"
+if [ "$?" = "0" ]; then
+sudo touch /etc/rc5.d/S99compartilhar-bluetooth
+sudo chmod 666 /etc/rc5.d/S99compartilhar-bluetooth
+cat <<EOF >/etc/rc5.d/S99compartilhar-bluetooth
+#!/bin/sh
+dund --listen --msdun --channel 1 10.0.0.1:10.0.0.2
+echo '1' > /proc/sys/net/ipv4/ip_forward
+iptables -t nat -A POSTROUTING -o $placa -j MASQUERADE
+iptables -A FORWARD -p tcp --tcp-flags SYN,RST SYN -m tcpmss --mss 1400:1536 -j TCPMSS --clamp-mss-to-pmtu
+ppptivo=`ifconfig | grep ppp0`
+if [ -z "$ppptivo" ]; then
+  iptables -A FORWARD -i ppp0 -j ACCEPT
+else
+  iptables -A FORWARD -i ppp1 -j ACCEPT
+fi
+iptables -A FORWARD -m state --state ESTABLISHED,RELATED -j ACCEPT
+EOF
+sudo chmod 755 /etc/rc5.d/S99compartilhar-bluetooth
+fi
+

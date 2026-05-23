@@ -1,0 +1,175 @@
+#!/bin/sh
+# Por Carlos E. Morimoto
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+$DIALOG --icon "/usr/share/icons/ftp.xpm"\
+                  --title "Configurar a porta do Palm Pilot" \
+                  --left \
+                  --screen-center\
+                  --backtitle "Configurar a porta do Palm Pilot" \
+                  --radiolist "Este script permite configurar a porta serial a que seu Palm está conectado, criando o dispositivo /dev/pilot 
+que o Kpilot incluído no Kurumin usa por padrão. Além de fazer backup dos dados do Palm, assim como o PalmDesktop for Windows, o 
+Kpilot permite fazer um backup completo de todos os programas e seus dados, um recurso antes só oferecido pelos programas 
+comerciais.\n\n
+Para que o Kpilot seja capaz de se integrar também à agenda do Palm você deve instalar o Korganizer, que permite manter a agenda 
+sincronizada entre o Palm e o desktop. Ele tem cerca de 3MB.\n" 32 85 0 \
+                "ttyS0"   "(COM 1)" off \
+                "ttyS1"   "(COM 2)" off \
+                "ttyUSB1"   "(Porta USB 1)" off \
+                "ttyUSB0"   "(Porta USB 0)" off \
+                "ircomm0"   "(Infravermelho)" off \
+                "Cartao"   "Acessar cartão de memória do Palm" off \
+                "Kaddressbook"   "(Instala o Korganizer e o Kaddressbook)" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+ exit 0
+   
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+
+if [ "$choice" = "Cartao" ];
+then
+
+ativar-usb-key
+
+fi
+
+if [ "$choice" = "ttyS0" ];
+then
+
+sudo rm -f /dev/pilot
+cd /dev/
+sudo ln ttyS0 pilot
+   
+
+kdialog --msgbox "O Kpilot foi configurado para usar a COM 1, conecte o seu Palm na base de sincronismo e abra o Kpilot para fazer o sincronismo." --title "Ok"
+
+
+
+fi
+
+
+if [ "$choice" = "ttyS1" ];
+then
+
+sudo rm -f /dev/pilot
+cd /dev/
+sudo ln ttyS1 pilot
+   
+kdialog --msgbox "O Kpilot foi configurado para usar a COM 2, conecte o seu Palm na base de sincronismo e abra o Kpilot para fazer o sincronismo." --title "Ok"
+
+fi
+
+
+if [ "$choice" = "ttyS2" ];
+then
+
+sudo rm -f /dev/pilot
+cd /dev/
+sudo ln ttyS2 pilot
+   
+kdialog --msgbox "O Kpilot foi configurado para usar a COM 3, conecte o seu Palm na base de sincronismo e abra o Kpilot para fazer o sincronismo." --title "Ok"
+
+fi
+
+
+if [ "$choice" = "ttyS3" ];
+then
+
+sudo rm -f /dev/pilot
+cd /dev/
+sudo ln ttyS3 pilot
+   
+kdialog --msgbox "O Kpilot foi configurado para usar a COM 4, conecte o seu Palm na base de sincronismo e abra o Kpilot para fazer o sincronismo." --title "Ok"
+
+fi
+
+
+
+if [ "$choice" = "ircomm0" ];
+then
+
+sudo rm -f /dev/pilot
+cd /dev/
+sudo ln ircomm0 pilot
+   
+kdialog --msgbox "O Kpilot foi configurado para usar sincronizar via infra-vermelho, conecte o seu Palm na base de sincronismo e abra o Kpilot para fazer o sincronismo." --title "Ok"
+
+fi
+
+
+if [ "$choice" = "ttyUSB0" ];
+then
+
+sudo rm -f /dev/pilot
+
+# dica do erirb no Forum:
+   
+sudo modprobe usb-ohci
+sudo modprobe usb-uhci
+sudo modprobe usbserial
+sudo modprobe visor
+sudo rm -f /dev/pilot
+sudo ln -s /dev/ttyUSB0 /dev/pilot
+
+sudo rm -f /etc/rc5.d/S98Pilot
+echo '#!/bin/sh' >> /tmp/S98Pilot
+echo "modprobe usbserial" >> /tmp/S98Pilot
+echo "modprobe visor" >> /tmp/S98Pilot
+echo " " >> /tmp/S98Pilot
+sudo mv /tmp/S98Pilot /etc/rc5.d/S98Pilot
+chmod +x /etc/rc5.d/S98Pilot
+
+kdialog --msgbox "O Kpilot foi configurado para usar a porta USB 0, conecte o seu Palm na base de sincronismo e abra o  Kpilot para fazer o sincronismo." --title "Ok"
+
+fi
+
+
+
+if [ "$choice" = "ttyUSB1" ];
+then
+
+# dica do erirb no Forum:
+   
+sudo modprobe usbcore
+sudo modprobe usb-ohci
+sudo modprobe usb-ohci
+sudo modprobe usb-uhci
+sudo modprobe usbserial
+sudo modprobe visor
+sudo rm -f /dev/pilot
+sudo ln -s /dev/ttyUSB1 /dev/pilot 
+
+sudo rm -f /etc/rc5.d/S98Pilot
+echo '#!/bin/sh' >> /tmp/S98Pilot
+echo 'modprobe usbcore' >> /tmp/S98Pilot
+echo 'modprobe usb-ohci' >> /tmp/S98Pilot
+echo 'modprobe usb-uhci' >> /tmp/S98Pilot
+echo 'modprobe usbserial' >> /tmp/S98Pilot
+echo 'modprobe visor' >> /tmp/S98Pilot
+echo " " >> /tmp/S98Pilot
+sudo mv /tmp/S98Pilot /etc/rc5.d/S98Pilot
+chmod +x /etc/rc5.d/S98Pilot
+
+
+kdialog --msgbox "O Kpilot foi configurado para usar a porta USB 1, conecte o seu Palm na base de sincronismo e abra o Kpilot para fazer o sincronismo. 
+Uma dica é que dependendo da versão do Kernel que estiver sendo usada, a comunicação com o Palm só vai funcionar se você pressionar primeiro o botão de hotsync na base e só depois rodar o pilot-xfer. Isso acontece por que o dispositivo /dev/ttyUSB1 (ou o que seja) é criado apenas a partir do momento em que existe algum dispositivo conectado na porta. Versões antigas do Kernel não conseguem "perceber" a presença do Palm até que a função de sincronismo seja ativada." --title "Ok"
+
+
+fi
+
+## konqueror http://www.guiadohardware.net/linux/dicas/79.htm
+
+exit 0 

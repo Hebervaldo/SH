@@ -1,0 +1,11 @@
+# Local que o arquivo Wiimote.desktop deverá ser salvo: /usr/share/gnome/autostart/Wiimote.desktop
+[Desktop Entry]
+Encoding=UTF-8
+Name=Wiimote
+Comment[br]=Iniciar o Wiimote ao entrar no Gnome
+# Exemplo: Exec=<COLOQUE AQUI O PROGRAMA QUE VOCÊ DESEJA EXECUTAR>
+Exec=/home/mint/Personalizacao/Wiimote/Wiimote.sh
+Terminal=false
+Type=Application
+Categories=
+Name[en_US]=Wiimote

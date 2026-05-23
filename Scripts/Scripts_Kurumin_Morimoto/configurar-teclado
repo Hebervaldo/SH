@@ -1,0 +1,27 @@
+#!/bin/sh
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+[ "`id -u`" != "0" ] && exec sudo "$0" "$@"
+
+T1="Escolha o tipo de teclado"
+M1="O Kurumin vem configurado para utilizar por padrão teclados ABNT2 (os com cedilha). Se você usa um teclado US-Internacional (sem o cedilha),
+pode configurá-lo aqui. Esta configuração é válida apenas para o modo texto, IceWM e FluxBox. A configuração do teclado no KDE é feita dentro do 
+painel de controle. Que tipo de teclado você está utilizando?\n\n
+Sim=US-Internacional\n
+Nao=ABNT2"
+dialog --backtitle "$BT" --ok-label "US-Internacional" --cancel-label "ABNT2" --title "$T1" --yesno "$M1" 0 0
+x=$?
+if [ $x = 0 ]; then
+  sed -i -e 's,loadkeys /usr/share/keymaps/i386/qwerty/br-abnt2.kmap.gz,loadkeys /usr/share/keymaps/i386/qwerty/us-intl.iso01.kmap.gz,g' /etc/init.d/keymap.sh
+  loadkeys us-intl.iso01
+  sleep 3 
+fi 
+
+if [ $x = 1 ] ; then
+  sed -i -e 's,loadkeys /usr/share/keymaps/i386/qwerty/us-intl.iso01.kmap.gz,loadkeys /usr/share/keymaps/i386/qwerty/br-abnt2.kmap.gz,g' /etc/init.d/keymap.sh
+  sed -i -e 's,loadkeys /usr/share/keymaps/i386/qwerty/us.kmap.gz,loadkeys /usr/share/keymaps/i386/qwerty/br-abnt2.kmap.gz,g' /etc/init.d/keymap.sh
+  loadkeys br-abnt2
+  sleep 3 
+fi
+

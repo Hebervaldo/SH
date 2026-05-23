@@ -1,0 +1,53 @@
+#!/bin/sh 
+
+
+sudo rm -f /tmp/nfs1
+sudo rm -f /tmp/nfs2
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+
+# Este script corresponde ao ícone "SMB - Montar Compartilhamento" no iniciar. 
+# Ele facilita o acesso a compartilhamentos SMB via linha de comando que normalmente são uma tarefa
+# um tanto quanto indigesta para os iniciantes. 
+
+# Começa perguntando ao usuário qual compartilhamento será montado: 
+
+$DIALOG --title "Acessar compartilhamento Windows" \
+--backtitle "Acessar compartilhamento Windows" \
+--ok-label "Continuar" --cancel-label "Sair" \
+--inputbox "Digite o endereço IP ou nome da máquina Windows ou Servidor Samba que deseja acessar:.\n\n
+Ex: 192.168.0.1" 18 70 '192.168.0.1' > /dev/null 2> /tmp/nfs1
+retval=$?
+micro=`cat /tmp/nfs1`
+
+# O texto digitado é armazenado na variável "micro" que usamos agora: 
+
+nome=`passgen`
+clear
+
+echo "[Desktop Entry]" >> ~/Desktop/$nome
+echo "Encoding=UTF-8" >> ~/Desktop/$nome
+echo "Exec=konqueror smb://$micro/" >> ~/Desktop/$nome
+echo "GenericName=$micro" >> ~/Desktop/$nome
+echo "GenericName[pt_BR]=$micro" >> ~/Desktop/$nome
+echo "Icon=hdd_win_mount" >> ~/Desktop/$nome
+echo "Name=$micro" >> ~/Desktop/$nome
+echo "Terminal=false" >> ~/Desktop/$nome
+echo "Type=Application" >> ~/Desktop/$nome
+echo "X-KDE-SubstituteUID=false" >> ~/Desktop/$nome
+
+
+# Concluindo, abrimos uma janela do Konqueror já mostrando os arquivos do compartilhamento, provendo
+# gratificação imediata. Estamos na era do fast-food de software... hehe:
+
+konqueror smb://$micro/
+
+
+sudo rm -f /tmp/nfs1
+sudo rm -f /tmp/nfs2
+

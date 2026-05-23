@@ -1,0 +1,5 @@
+#!/bin/sh
+# Converte varios MP3 numa pasta para 128k.
+
+for a in *; do lame -b 128 "$a" "128k-$a" ; done
+

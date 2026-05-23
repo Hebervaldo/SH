@@ -1,0 +1,142 @@
+#!/bin/bash
+# Isstalar Transfusion no Kurumin
+# Escrito por Carlos E. Morimoto
+# Modificado por Júlio C. B. Monqueiro
+
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo killall synaptic apt-get dpkg
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar Transfusion " \
+--radiolist "O Transfusion é um gane 3D baseado na engine do Quake. Apesar de ainda não possuir um modo single player ele é muito legal para jogar em 
+rede ou via web, vale à pena os 30 MB de downoad. O game tem um clima dark bastante imersivo. Lembre-se que para joga-lo é preciso ter uma 
+placa 3D corretamente instalada, caso contrário o desempenho será sofrível.\n
+" 25 70 0 \
+"Instalar" "Instalar e abrir o programa" off \
+"Remover" "Remover o programa depois de instalado" off \
+"Abrir" "Abrir o programa depois de instalado" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Instalar" ];
+then
+
+sudo apt-get -f install
+sudo dpkg --configure -a
+
+sudo chmod +777 /packages
+cd /packages
+
+clear
+wget -c http://ufpr.dl.sourceforge.net/sourceforge/blood/transfusion-1.0-linux.i386.zip
+wget -c http://heanet.dl.sourceforge.net/sourceforge/blood/transfusion-1.0-linux.i386.zip
+wget -c http://switch.dl.sourceforge.net/sourceforge/blood/transfusion-1.0-linux.i386.zip
+wget -c http://kent.dl.sourceforge.net/sourceforge/blood/transfusion-1.0-linux.i386.zip
+
+
+sudo cp /packages/transfusion-1.0-linux.i386.zip /usr/local/
+sleep 1
+cd /usr/local/
+sleep 1
+sudo unzip -o transfusion-1.0-linux.i386.zip
+sleep 1
+sudo rm -f /usr/local/transfusion-1.0-linux.i386.zip
+
+# Instala o Patch para a versão 1.01
+
+sudo chmod +777 /packages
+cd /packages
+
+clear 
+
+wget -c http://ufpr.dl.sourceforge.net/sourceforge/blood/transfusion-patch-1.01-linux.i386.zip
+wget -c http://heanet.dl.sourceforge.net/sourceforge/blood/transfusion-patch-1.01-linux.i386.zip
+wget -c http://kent.dl.sourceforge.net/sourceforge/blood/transfusion-patch-1.01-linux.i386.zip
+wget -c http://switch.dl.sourceforge.net/sourceforge/blood/transfusion-patch-1.01-linux.i386.zip
+
+
+sudo cp /packages/transfusion-patch-1.01-linux.i386.zip /usr/local/
+sleep 1
+cd /usr/local/
+sleep 1
+sudo unzip -o transfusion-patch-1.01-linux.i386.zip
+sleep 1
+sudo rm -f /usr/local/transfusion-patch-1.01-linux.i386.zip
+
+
+cp /etc/skel-fix/transfusion.desktop /home/$USER/Desktop/
+cp /etc/skel-fix/transfusion.desktop ~/Desktop/
+
+konqueror http://www.planetblood.com/qblood/ &
+
+
+sleep 8
+
+kdialog --yesno "Deseja abrir o Transfusion?"
+x=$?
+if [ $x = 0 ] ; then
+cd /usr/local/transfusion/
+./transfusion-glx
+fi
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+sudo rm -rf /usr/local/transfusion/
+rm -f ~/Desktop/transfusion.desktop 
+
+sleep 5
+
+
+fi
+
+# -----------------------------------
+
+
+if [ "$choice" = "Abrir" ];
+then
+
+cd /usr/local/transfusion/
+./transfusion-glx
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+
+exit 0
+
+
+
+

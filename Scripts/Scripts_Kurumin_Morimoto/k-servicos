@@ -1,0 +1,127 @@
+#!/bin/sh
+
+if [ -e "/etc/rodando_do_cd" ]; then
+  kdialog --msgbox "Você está atualmente rodando o Kurumin a partir do CD. Este script só tem utilidade se executado com ele instalado."
+fi
+
+
+# Descobre o runlevel padrão do sistema
+RUN=`cat /etc/inittab | sed '/#/d' | grep :initdefault: | sed -r 's/ +/ /g' | cut -b 4-4`
+sudo rm -f /etc/rcS.d/README /etc/rc$RUN.d/README /etc/init.d/README 
+
+# Loop eterno
+while [ "1" != "0" ]; do 
+
+# Define o que vai ser feito
+voufazer=`kdialog --geometry 320x180 --caption "Serviços" --icon "configure" --menu "              O que deseja fazer?              " \
+a "Ver a configuração atual" b "Editar os serviços atuais" c "Adicionar um novo serviço" d "Sair" e " "`
+if [ "$?" = "1" ]; then exit 0; fi
+
+# --------------
+
+if [ "$voufazer" = "a" ]; then
+  echo "Runlevel padrão do sistema (configurado no /etc/inittab): $RUN" > /tmp/k-servicos
+  echo " " >> /tmp/k-servicos
+  echo "Serviços ativos:" >> /tmp/k-servicos
+  echo " " >> /tmp/k-servicos
+  echo "/etc/rcS.d (carregados no início do boot):" >> /tmp/k-servicos
+  echo " " >> /tmp/k-servicos
+  ls /etc/rcS.d >> /tmp/k-servicos
+  echo " " >> /tmp/k-servicos
+  echo "/etc/rc$RUN.d (carregado depois dos da pasta /etc/rcS.d):" >> /tmp/k-servicos
+  echo " " >> /tmp/k-servicos
+  ls /etc/rc$RUN.d >> /tmp/k-servicos
+  echo " " >> /tmp/k-servicos
+  echo "Serviços disponíveis na pasta /etc/init.d (mas não necessariamente ativados):" >> /tmp/k-servicos
+  echo " " >> /tmp/k-servicos
+  ls /etc/init.d >> /tmp/k-servicos
+  echo " " >> /tmp/k-servicos
+
+  kdialog --caption "Serviços" --textbox /tmp/k-servicos 750 500
+  rm -f /tmp/k-servicos
+fi
+
+# --------------
+
+if [ "$voufazer" = "b" ]; then
+
+MYRUN=`kdialog --icon "configure" --caption "Serviços" --combobox "Editar os serviços dentro de qual 
+pasta de inicialização?
+ " "/etc/rcS.d" "/etc/rc$RUN.d"` 
+if [ "$?" = "1" ]; then exit 0; fi
+
+servicos=`ls $MYRUN | sed -r 's/ +/ /g'`
+
+SERV=`kdialog --icon "configure" --caption "Serviços" --combobox "Qual o serviço que será removido ou modificado?
+ " $servicos`
+if [ "$?" = "1" ]; then exit 0; fi
+
+acao=`kdialog --icon "configure" --caption "Serviços" --menu "         O que deseja fazer com ele?        " \
+a "Desativar o serviço" b "Mudar o número de inicialização"`
+if [ "$?" = "1" ]; then exit 0; fi
+
+if [ "$acao" = "a" ]; then 
+  sudo rm -f $MYRUN/$SERV
+fi 
+
+if [ "$acao" = "b" ]; then 
+  nomeserv=`echo $SERV | cut -b 4-`
+  numero=`kdialog --icon "configure" --caption "Serviços" --inputbox "O número de inicialização indica a ordem na qual o serviço
+  será inicializado. Ele pode ser um número de 00 a 99" 20`
+  if [ "$?" = "1" ]; then exit 0; fi
+  sudo mv "$MYRUN"/"$SERV" "$MYRUN"/S"$numero""$nomeserv"
+
+fi 
+fi
+
+# --------------
+
+if [ "$voufazer" = "c" ]; then
+
+ # Gera a lista dos serviços disponíveis, removendo alguns que não se aplicam aqui. 
+ initd=`ls /etc/init.d |\
+ sed '/alsa-autoconfig/d' |\
+ sed '/halt/d' |\
+ sed '/knoppix-autoconfig/d' |\
+ sed '/knoppix-halt/d' |\
+ sed '/knoppix-reboot/d' |\
+ sed '/rc/d' |\
+ sed '/rc.s/d' |\
+ sed '/reboot/d' |\
+ sed '/rsync/d' |\
+ sed '/rmnologin/d' |\
+ sed '/sendsigs/d' |\
+ sed '/single/d' |\
+ sed '/umountfs/d' |\
+ sed '/umountfs.sh/d' |\
+ sed '/urandom/d' |\
+ sed '/usr2976/d' |\
+ sed '/skeleton/d'`
+
+ servativar=`kdialog --icon "configure" --caption "Serviços" --combobox "Estes são os serviços disponíveis na pasta /etc/init.d.
+Ao ativar um serviço, é criado um link para ele dentro da 
+pasta /etc/rc$RUN.d, fazendo com que ele seja executado
+durante o boot. 
+Verifique se o serviço desejado já não está ativo." $initd` 
+  if [ "$?" = "1" ]; then exit 0; fi
+  sudo service $servativar start
+  sudo chkconfig $servativar on
+
+fi
+
+# --------------
+
+if [ "$voufazer" = "d" ]; then
+  exit 0
+fi
+
+
+done
+
+
+
+
+
+
+
+

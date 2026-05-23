@@ -1,0 +1,138 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+
+
+# Loop:
+continuar=0
+parar=1000
+while [ "$continuar" -lt "$parar" ]
+do
+
+
+
+$DIALOG --title "smbuser" \
+--backtitle " Administração de usuários no Samba " \
+--radiolist "Este script permite administrar os usuários e senhas para acesso ao servidor Samba.
+Os usuários criados aqui são adicionados através do useradd, eles não possuem contas válidas no sistema, 
+não podem fazer login localmente ou via SSH por exemplo e não possuem pastas home. Eles podem ser 
+usados apenas para acesso aos compartilhamentos Samba. Os logins são configurados no Samba usando 
+o comando smbpasswd.\n
+" 28 70 0 \
+"Adicionar" "Adicionar um usuário no Samba" off \
+"Remover" "Remover um usuário" off \
+"Listar" "Listar os usuários do Samba" off \
+"Senha" "Trocar a senha de um usuário" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+ exit 0
+   
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Adicionar" ];
+then
+
+clear
+echo " "
+echo "Digite o login do usuário a ser adicionado"
+read usuario
+
+sudo useradd $usuario
+
+sudo smbpasswd -a $usuario
+echo " "
+echo "Pressione Enter para continuar"
+read pausa
+
+fi
+
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+
+clear
+echo "Os usuários adicionados no servidor Samba até agora"
+echo "são:"
+echo " " 
+cat /etc/samba/smbpasswd | cut -d: -f1
+echo " "
+echo "Qual usuário você gostaria de remover?"
+read remover
+
+sudo userdel $remover
+sudo smbpasswd -x $remover
+
+echo " "
+echo "O usuário $remover foi removido."
+echo "Pressione Enter para continuar"
+read pausa
+
+
+
+fi
+
+
+# -----------------------------------
+
+if [ "$choice" = "Listar" ];
+then
+
+
+clear
+echo "Os usuários adicionados no servidor Samba até agora"
+echo "são:"
+echo " " 
+cat /etc/samba/smbpasswd | cut -d: -f1
+echo " "
+echo "Pressione Enter para continuar."
+read pausa 
+
+fi
+
+
+
+# -----------------------------------
+
+if [ "$choice" = "Senha" ];
+then
+
+
+echo "Trocar a senha de qual usuário? (digite o login)"
+read usuario
+
+sudo smbpasswd $usuario
+
+
+fi
+
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+done
+
+
+exit 0
+

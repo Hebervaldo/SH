@@ -1,0 +1,159 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+ 
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo killall synaptic apt-get dpkg
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar VNC2SWF " \
+--radiolist "O VNC2SWF permite gravar o vídeo de uma seção do VNC\n
+" 15 70 0 \
+"Instalar" "Instalar e abrir o programa" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Instalar" ];
+then
+
+sudo apt-get -f install
+sudo dpkg --configure -a
+
+instalar-vncserver
+cd /packages
+wget -c http://www.guiadohardware.net/linux/kurumin/download/vnc2swf/vnc2swf_0.3-1_kurumin.deb
+wget -c http://www.guiadohardware.net/linux/kurumin/download/vnc2swf/libming_0.2a.cvs20020110-1_i386.deb
+wget -c http://www.guiadohardware.net/linux/kurumin/download/vnc2swf/edit_vnc2swf.py
+wget -c http://www.guiadohardware.net/linux/kurumin/download/vnc2swf/vnc2swf_0.3-1_kurumin.deb
+wget -c http://www.guiadohardware.net/linux/kurumin/download/vnc2swf/libming_0.2a.cvs20020110-1_i386.deb
+wget -c http://www.guiadohardware.net/linux/kurumin/download/vnc2swf/edit_vnc2swf.py
+wget -c http://www.guiadohardware.net/linux/kurumin/download/vnc2swf/edit_mp3.py
+wget -c http://www.guiadohardware.net/linux/kurumin/download/vnc2swf/edit_mp3.py
+
+sudo dpkg -i --force-all libming_0.2a.cvs20020110-1_i386.deb
+sudo dpkg -i --force-all vnc2swf_0.3-1_kurumin.deb
+sudo cp -a --reply=yes edit_vnc2swf.py /usr/local/bin/
+sudo chmod +x /usr/local/bin/edit_vnc2swf.py
+
+sudo cp -a --reply=yes edit_mp3.py /usr/local/bin/
+sudo chmod +x /usr/local/bin/edit_mp3.py
+
+
+sudo apt-get -f install 
+
+sudo apt-get install python2.3-pygame
+sudo apt-get install libgcc1
+sudo apt-get install libstdc++5
+sudo apt-get install libxaw7
+sudo apt-get install xlibs
+sudo apt-get install zlib1g
+
+sudo apt-get -f install 
+
+sleep 4
+
+echo '[Desktop Entry]
+Comment=
+Comment[pt_BR]=
+Exec=kmdr-executor /etc/Painel/kurumin-vnc2swf
+GenericName=
+GenericName[pt_BR]=
+Icon=aktion
+InitialPreference=1
+MimeType=
+Name=VNC2SWF
+Name[pt_BR]=VNC2SWF
+Path=
+ServiceTypes=
+StartupNotify=true
+SwallowExec=
+SwallowTitle=
+Terminal=false
+TerminalOptions=
+Type=Application
+X-DCOP-ServiceType=
+X-KDE-SubstituteUID=false
+X-KDE-Username=' > /home/$USER/VNC2SWF.desktop
+
+
+
+kmdr-executor /etc/Painel/kurumin-vnc2swf
+
+
+
+
+fi
+
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+exit 0
+
+
+# Instruções
+
+1- Abra o vncserver
+
+vncserver -depth 16 -geometry 800x600
+
+2- Abra o vnc2swf
+
+vnc2swf -startrecording -geometry 800x600 -depth 16 -framerate 5 video1.swf 127.0.0.1:1.0
+
+3- Simultaneamente grave o audio no Audacity, salve em mp3
+
+4- Junte os dois arquivos 
+
+edit_vnc2swf.py -o aula1.swf -a audio1.mp3 video1.swf
+
+5- Crie a pagina html 
+
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+<body>
+<strong>
+<div style="position: relative; top: 0px; left: 0px: width: 800px: height: 600px:">
+<object classid="clsid:D27CDB6E-AE6D-11cf-96B8-444553540000" codebase="http://download.macromedia.com/pub/shockwave/cabs/flash/swflash.cab#version=6,0,29,0" width="800" height="600">
+<param name="movie" value="aula1.swf">
+<param name="quality" value="high"> <param name="LOOP" value="false">
+<embed src="aula1.swf" width="800" height="600" loop="false" quality="high" pluginspage="http://www.macromedia.com/go/getflashplayer" type="application/x-shockwave-flash">
+</embed>
+</object>
+</div>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,9 @@
+# Adiciona chaves para novos repositorios adicionados no sources.list
+
+if [ -z "$1" ]; then 
+  echo "Por favor, especifique uma chave a adicionar."
+  exit 2
+fi 
+
+gpg --keyserver pgpkeys.mit.edu --recv-key $1
+gpg -a --export $1 | sudo apt-key add -

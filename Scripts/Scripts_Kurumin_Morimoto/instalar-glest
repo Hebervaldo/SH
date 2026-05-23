@@ -1,0 +1,138 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+# Modificado por Júlio C. B. Monqueiro
+
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo killall synaptic apt-get dpkg adept
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar Glest " \
+--radiolist "O Glest é um incrível jogo 3D de estratégia em tempo real (RTS - tipo Command and Conquer, Red Alert, Age of Empires, etc.), totalmente gratuito. Jogue sozinho ou em parceria controlada pelo computador.\n\nNesta versão até 4 jogadores (1 humano e 3 controlados pelo micro) podem jogar simultaneamente. Você pode escolher entre 2 civilizações: Magos ou Técnicos. Os magos podem até criar dragões e os Técnicos podem criar armaduras gigantes controladas por engenheiros.\n\nNo jogo você deve coletar recursos, aprimorar sua civilização e depois destruir o inimigo. À medida que novos prédios são construídos e pesquisas concluídas novos recursos de evolução e criação de armas e seres vão surgindo.\n\nGlest é um jogo belíssimo, com gráficos incríveis e trilha sonora de qualidade. Faça já seu download e divirta-se com este fantástico jogo, totalmente gratuito.\n\n (Fonte: Ubuntugames.org)\n
+" 34 70 0 \
+"Instalar" "Instalar e abrir o programa" off \
+"Abrir" "Abrir o programa depois de instalado" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Instalar" ];
+then
+
+sudo apt-get install libopenal0
+
+sudo chmod 777 /packages
+cd /packages
+
+clear
+
+echo "Vou tentar fazer o download do arquivo de instalação" 
+echo "Quando o download for concluído, pressione"
+echo "CTRL+C para continuar a instalação."
+echo "Iniciando download em:"
+echo "5 segundos..."
+sleep 1
+echo "4 segundos..."
+sleep 1
+echo "3 segundos..."
+sleep 1
+echo "2 segundos..."
+sleep 1
+echo "1 segundo..."
+sleep 1
+
+wget -c http://liflg.0wnitsch.de/files/native/glest_2.0.0-multilanguage.run
+wget -c http://liflg.0wnitsch.de/files/native/glest_2.0.0-multilanguage.run
+wget -c http://liflg.0wnitsch.de/files/native/glest_2.0.0-multilanguage.run
+
+chmod +x glest_2.0.0-multilanguage.run
+
+sudo ./glest_2.0.0-multilanguage.run
+
+## Cria o ícone no menu:
+
+echo "Criando ícone no Menu..."
+
+nomeapp="Glest"
+execapp="glest"
+catapp="Games"
+iconeapp="package_game.png"
+
+cat <<EOF >/tmp/$nomeapp.desktop
+[Desktop Entry]
+Encoding=UTF-8
+Name=$nomeapp
+Exec=$execapp
+X-KDE-Library=libkwordpart
+GenericName=
+MimeType=
+Type=Application
+Icon=$iconeapp
+
+EOF
+
+sudo cp -a /tmp/$nomeapp.desktop /usr/share/applnk/$catapp/$nomeapp.desktop
+mkdir -p ~/.kde/share/applnk/$catapp/
+cp -a /tmp/$nomeapp.desktop  ~/.kde/share/applnk/$catapp/$nomeapp.desktop
+rm -f /tmp/$nomeapp.desktop
+
+#
+
+sleep 5
+
+
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+sudo apt-get remove
+
+sleep 5
+
+
+fi
+
+# -----------------------------------
+
+
+if [ "$choice" = "Abrir" ];
+then
+
+kdialog --msgbox "Você pode abrir o Glest em K > Jogos > Glest"
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+
+exit 0
+

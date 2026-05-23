@@ -1,0 +1,91 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+# Modificado por Júlio C. B. Monqueiro
+
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo killall synaptic apt-get dpkg
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=XdialogCarlos E. Morimoto e 
+
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar Kopete " \
+--radiolist "O Kopete é um instant messager compatível com várias redes, incluindo o ICQ, MSN, Yahoo, IRC e outros.\n
+Este script instala a versão mais recente do Kopete, serve como uma forma prática de atualizar o Kopete, já que novas 
+versões são lançadas frequentemente, muitas vezes com novos recursos interessantes.\n 
+" 23 70 0 \
+"Instalar" "Instalar e abrir o programa" off \
+"Remover" "Remover o programa depois de instalado" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Instalar" ];
+then
+
+sudo apt-get -f install
+sudo dpkg --configure -a
+
+sudo apt-get install kopete
+sleep 8
+
+kdialog --yesno "Deseja abrir o Kopete?"
+x=$?
+if [ $x = 0 ] ; then
+kopete
+sleep 100000
+fi
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+sudo apt-get remove kopete
+
+fi
+
+# -----------------------------------
+
+
+if [ "$choice" = "Abrir" ];
+then
+
+/usr/bin/kopete &
+
+sleep 3
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+
+exit 0
+
+
+

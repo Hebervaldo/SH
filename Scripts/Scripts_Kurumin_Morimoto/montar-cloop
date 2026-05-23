@@ -1,0 +1,20 @@
+#!/bin/sh
+# Monta o arquivo KNOPPIX dentro de um ISO do Kurumin, usando o módulo cloop
+
+[ arquivo = `echo $1` ]
+
+if [ -z "$1" ]; then
+echo "Este script monta um arquivo compactado com o cloop"
+echo "Qual arquivo voce deseja montar?"
+read arquivo
+fi  
+
+mkdir /mnt/cloop 
+modprobe cloop file=$arquivo
+mount -o ro /dev/cloop /mnt/cloop 
+konqueror /mnt/cloop 
+umount /mnt/cloop
+modprobe -r cloop
+
+
+ 

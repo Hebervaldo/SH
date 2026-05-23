@@ -1,0 +1,13 @@
+#!/bin/sh
+
+sudo apt-get install libflash0 libswfdec0 swf-player
+
+cd ~/plugins/
+ln -s /usr/lib/libflash-0.4.so.10.0.0 libflash.so
+ln -s /usr/lib/libswfdec.so.0.0.0 libswfdec.so
+cp -a /usr/lib/mozilla/plugins/libmozswfdec.so ./
+
+cd /usr/lib/firefox/plugins/
+sudo ln -s /usr/lib/libflash-0.4.so.10.0.0 libflash.so
+sudo ln -s /usr/lib/libswfdec.so.0.0.0 libswfdec.so
+sudo cp -a /usr/lib/mozilla/plugins/libmozswfdec.so ./

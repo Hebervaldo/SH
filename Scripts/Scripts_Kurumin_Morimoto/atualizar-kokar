@@ -1,0 +1,7 @@
+#!/bin/sh
+
+apt-get update 
+cd /var/cache/apt/archives
+for i in `ls | cut -f 1 -d "_"`; do apt-get install -d -y $i; done 
+
+

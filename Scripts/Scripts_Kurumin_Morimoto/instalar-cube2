@@ -1,0 +1,157 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+# Modificado por Júlio C. B. Monqueiro
+
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo killall synaptic apt-get dpkg
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar Cube 2" \
+--radiolist "Sauerbraten: Cube 2 é um first person shooter game engine de licença ZLIB quase livre baseado no Cube.\nA ênfase do engine é numa grande facilidade para criar novos cenários dentro do próprio jogo. O projeto se intitula como Cube next generation.\nO jogo é gratuito para jogar, mas para redistribuir e modificar é preciso ler atentamente a licença.\n\nExtraído de Ubuntugames.org
+" 24 70 0 \
+"Instalar" "Instalar e abrir o programa" off \
+"Remover" "Remover o programa depois de instalado" off \
+"Abrir" "Abrir o programa depois de instalado" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Instalar" ];
+then
+
+
+sudo chmod 777 /packages
+cd /packages
+
+clear 
+xterm -e wget -c http://ufpr.dl.sourceforge.net/sourceforge/sauerbraten/sauerbraten_2006_12_04_gui_edition_linux.tar.gz
+xterm -e wget -c http://kent.dl.sourceforge.net/sourceforge/sauerbraten/sauerbraten_2006_12_04_gui_edition_linux.tar.gz
+xterm -e wget -c http://heanet.dl.sourceforge.net/sourceforge/sauerbraten/sauerbraten_2006_12_04_gui_edition_linux.tar.gz
+xterm -e wget -c http://switch.dl.sourceforge.net/sourceforge/sauerbraten/sauerbraten_2006_12_04_gui_edition_linux.tar.gz
+clear
+
+
+
+sudo mkdir /usr/local/
+sudo cp sauerbraten_2006_12_04_gui_edition_linux.tar.gz /usr/local/
+sleep 1
+cd /usr/local/
+sleep 1
+sudo tar xvzf sauerbraten_2006_12_04_gui_edition_linux.tar.gz
+sleep 1
+sudo rm -f /usr/local/sauerbraten_2006_12_04_gui_edition_linux.tar.gz
+cd sauerbraten/ 
+
+
+echo 'cd /usr/local/sauerbraten/; ./sauerbraten_unix' > /tmp/sauerbraten
+sudo mv /tmp/sauerbraten /usr/bin/sauerbratene
+sudo chmod +x /usr/bin/sauerbraten
+
+kdialog --msgbox "O Cube foi instalado. Para jogar, digite 'cube' num terminal, ou clique no ícone no desktop."
+
+echo '[Desktop Entry]
+Comment=
+Comment[pt_BR]=
+Encoding=UTF-8
+Exec=xterm -e sauerbraten
+GenericName=Sauerbraten
+GenericName[pt_BR]=Sauerbraten: Cube 2
+Icon=3d
+MimeType=
+Name=Cube
+Name[pt_BR]=Cube
+Path=
+StartupNotify=true
+Terminal=false
+TerminalOptions=
+Type=Application
+X-DCOP-ServiceType=
+X-KDE-SubstituteUID=false
+X-KDE-Username=
+' >> /home/$USER/Desktop/cube.desktop
+
+kdialog --yesno "Deseja abrir o Cube 2?"
+x=$?
+if [ $x = 0 ] ; then
+sauerbraten
+fi
+
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+kdialog --yesno "Deseja realmente remover o Cube 2?"
+x=$?
+if [ $x = 0 ] ; then
+rm -f /home/$USER/Desktop/cube.desktop
+rm -f ~/Desktop/cube.desktop
+
+sudo rm -rf /usr/local/sauerbraten
+fi
+
+fi
+
+# -----------------------------------
+
+
+if [ "$choice" = "Abrir" ];
+then
+
+sauerbraten
+
+fi
+
+
+# -----------------------------------
+
+
+if [ "$choice" = "Artigo" ];
+then
+
+konqueror http://www.guiadohardware.info/artigos/257/ &
+sleep 2
+konqueror http://www.guiadohardware.info/artigos/254/
+
+fi
+
+
+# -----------------------------------
+
+
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+exit 0
+
+
+
+
+

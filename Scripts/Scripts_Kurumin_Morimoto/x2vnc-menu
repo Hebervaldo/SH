@@ -1,0 +1,43 @@
+#!/bin/sh
+
+xterm -e konqueror http://www.guiadohardware.info/artigos/229/ &
+
+sleep 2
+
+clear
+echo " "
+echo "O x2vnc permite acessar uma máquina Windows rodando o VNCserver ou"
+echo "linux com o krfb aberto, de forma a usa-la como se fosse um segundo"
+echo "monitor."
+echo "(Pressione Enter)"
+
+read pausa
+
+clear
+echo "As opções suportadas pelo x2vnc são as seguintes:"
+echo 'usage: ./x2vnc [<options>] <host>:<display#>'
+echo '       ./x2vnc [<options>] -listen [<display#>]'
+echo '<options> are:'
+echo '              [-display <display>]'
+echo '              [-version]'
+echo '              [-shared]'
+echo '              [-north] [-south] [-east] [-west]'
+echo '              [-hotkey key]'
+echo '              [-passwdfile <passwd-file>]'
+echo '              [-edgewidth width]'
+echo '              [-desktop desktop]'
+echo '              [-timeout seconds]'
+echo '              [-nowheel]'
+echo '              [-reversewheel]'
+echo '              [-scrolllines lines]'
+echo '              [-trimsel]'
+echo '              [-noblank]'
+echo "O uso básico é simplesmente *x2vnc ip-do-servidor*, como em:"
+echo "x2vnc 192.168.0.1:0"
+echo " "
+echo "Sua vez:"
+read comando
+
+$comando
+
+read pausa

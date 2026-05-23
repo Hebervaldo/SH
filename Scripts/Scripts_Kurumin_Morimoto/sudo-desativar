@@ -1,0 +1,31 @@
+#!/bin/sh
+
+
+if [ $UID = 0 ] ; then
+  kdialog --msgbox "Este script *não* deve ser executado como root ;) Execute usando o usuário para o qual o sudo deve ser desativado."
+  exit 0
+fi
+
+
+eusou=`whoami`
+clear
+
+kdialog --msgbox "Este script desativa o sudo para o usuário $eusou, fazendo com que o sistema passe a operar em modo seguro. 
+O sudo permite executar comandos como root sem fornecer a senha. Este recurso é utilizado pelos ícones mágicos e outros scripts para facilitar o uso do sistema, mas por outro lado também diminui a segurança. Ao desativar o sudo, os scripts que precisam dele passarão a pedir a senha de root ao serem executados. 
+Desativar o sudo consiste em remover a linha para o usuário atual do arquivo /etc/sudoers. Usarei o kdesu para executar esta operação, você precisará fornecer a senha de root."
+
+  echo "Executando comando:"
+  echo "kdesu sed /$eusou/d /etc/sudoers >> /etc/sudoers2; rm -f /etc/sudoers; mv /etc/sudoers2 /etc/sudoers; kedit /etc/sudoers"
+  sleep 2
+  kdesu "sed "/$eusou/d" /etc/sudoers >> /etc/sudoers2; rm -f /etc/sudoers; mv /etc/sudoers2 /etc/sudoers; kedit /etc/sudoers; chmod 440 /etc/sudoers"
+
+
+eusou=`sudo whoami`
+
+if [ "$eusou" = "root" ]; then
+  kdialog --msgbox "Você digitou a senha de root de forma incorreta, ou abortou a operação, por isso o sudo continua ativado."
+else
+  kdialog --msgbox "O sudo foi desativado para o usuário $eusou. Você pode ativá-lo novamente usando o ícone do menu. Você também terá a opção de reativar o sudo ao executar qualquer um dos ícones mágicos que precisem dele para funcionar. "
+  rm -f "/home/$USER/Desktop/Modo seguro, desativar o sudo.desktop"
+fi
+

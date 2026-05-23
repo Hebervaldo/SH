@@ -1,0 +1,64 @@
+#!/bin/sh
+
+cd /home/$USER/Meu\ Computador/
+
+for i in *; do
+  sed -e 's/ReadOnly=1/ReadOnly=0/g' "$i" > "$i".old
+  rm -f "$i"
+  mv "$i".old "$i"
+  rm -f *.old
+  clear
+done
+
+kdialog --caption "Aviso" --icon "configure" --msgbox "Os ícones foram alterados para montar as partições em modo leitura e escrita por padrão, permitindo que você altere os dados gravados.
+Por padrão, as partições são montadas apenas quando você clica nos ícones. Se preferir que alguma partição seja montada automaticamente durante o boot, edite o arquivo /etc/fstab e remova a opção 'noauto' da linha referente a ela." &>/dev/null
+
+
+# Ativa o ntfs-3g para partições ntfs:
+
+# Começa detectando se existem partições NFTS, se sim, carrega o módulo fuse:
+ntfstab=`cat /etc/fstab | grep ntfs | sed '/^\#/D' | sed -r 's/ +/ /g'`
+if [ -n "$ntfstab" ]; then
+  if [ "$?" = "0" ]; then 
+    sudoativo=`sudo whoami`
+    if [ "$sudoativo" != "root" ]; then
+      kdesu "xterm -e modprobe fuse; xterm -e echo 'fuse' >> /etc/modules"
+    else
+      sudo modprobe fuse 
+      sudo chmod 666 /etc/modules
+      sudo echo 'fuse' >> /etc/modules
+      sudo chmod 644 /etc/modules
+    fi
+  fi
+fi
+
+# Usa o icones-rw-ntfs-3g para modificar o fstab para cada partição NTFS encontrada:
+cat /etc/fstab | grep ntfs | sed '/^\#/D' | sed -r 's/ +/ /g' > /tmp/partntfs
+while [ -s "/tmp/partntfs" ]; do 
+  # Define as variáveis:
+  ntfstab=`head -n 1 /tmp/partntfs`
+  ntfsdev=`echo $ntfstab | cut -f 1-1 -d " "`
+  ntfsdir=`echo $ntfstab | cut -f 2-2 -d " "`
+
+  kdialog --caption "ntfs-3g" --icon "configure" --yesno "Foi detectado que que partição $ntfsdev do HD é uma partição Windows, formatada em NTFS. Posso ativar o suporte a leitura e escrita para ela utilizando o ntfs-3g, um driver experimental.
+Embora ele tenha sido exaustivamente testado, não é possível garantir com 100% de certeza que ele não causará perda de dados ao modificar os dados na partição.
+Se você prefere que a partição $ntfsdev continue sendo montada em modo somente leitura, responda não.
+Você deseja ativar o suporte a leitura e escrita para a partição $ntfsdev?"
+
+  # Roda o icones-rw-ntfs-3g
+  if [ "$?" = "0" ]; then 
+    sudoativo=`sudo whoami`
+    if [ "$sudoativo" != "root" ]; then
+      kdesu "xterm -e icones-rw-ntfs-3g"
+    else
+      sudo icones-rw-ntfs-3g
+    fi
+  fi
+
+  # Deleta a primeira linha do arquivo, passando para a seguinte no próximo loop:
+  sed -i -e '1d' /tmp/partntfs
+done
+
+# Remove o ícone:
+rm -f /home/$USER/Meu\ Computador/Montar\ as\ partições\ em\ leitura\ e\ escrita 
+

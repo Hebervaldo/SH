@@ -1,0 +1,85 @@
+#!/bin/sh
+# kapt-get
+# Wrapper para o apt-get, que detecta e corrige os mais comuns problemas entre a cadeira e o teclado. Usar no lugar do "apt-get"
+# Por Carlos E. Morimoto
+
+[ "`id -u`" != "0" ] && exec sudo "$0" "$@"
+
+rm -f /tmp/apt
+
+# Verifica se estamos realmente conectados na internet
+ping -c 1 google.com > /tmp/ping 
+erro0=`cat /tmp/ping | grep "64 bytes from"`
+ping -c 1 guiadohardware.net > /tmp/ping2 
+erro00=`cat /tmp/ping2 | grep "64 bytes from"`
+if [ -z "$erro0" -a -z "$erro00" ];
+then
+kdialog --msgbox "Aparentemente seu micro não está conectado na Internet. É necessário estar conectado para usar qualquer um dos ícones mágicos. 
+Reconfigure a conexão e tente novamente. Caso o erro persista, verifique também se os endereços DNS do provedor estão incluídos dentro do arquivo /etc/resolv.conf" 
+exit 666
+fi
+
+
+# Executa o apt-get "real", passando os parâmetros recebidos na linha de comando:
+
+apt-get $1 $2 2> /tmp/apt2 | tee /tmp/apt3 
+cat /tmp/apt2 /tmp/apt3 >> /tmp/apt  
+
+
+# Verifica se algum pacote não pôde ser baixado:
+erro1=`cat /tmp/apt | grep "404 Not Found"`
+
+if [ -n "$erro1" ];
+then
+kdialog --yesno "Alguns pacotes não puderam ser baixados. Isto significa que provavelmente a lista de pacotes do apt-get está desatualizada. Gostaria de rodar o apt-get update para atualizar a lista e repetir a instalação?" &>/dev/null
+resposta=$?
+  if [ "$resposta" = "0" ]
+  then
+
+  apt-get update
+  apt-get $1 $2 | tee /tmp/apt
+
+    # Verifica novamente, caso o erro persista exibe uma segunda mensagem:
+    erro1=`cat /tmp;/apt | grep "404 Not Found"`
+    if [ -n "$erro1" ];
+    then
+      kdialog --msgbox "O erro se repetiu. Isto significa que ou o pacote não está mais disponível, o servidor está fora do ar, ou sua conexão com a web está com problemas." &>/dev/null
+    fi
+  fi 
+fi 
+
+
+
+erro2=`cat /tmp/apt | grep "Alguns arquivos de índice falharam no download"`
+if [ -n "$erro2" ];
+then
+kdialog --yesno "Alguns dos endereços de servidores especificados no /etc/apt/sources.list estão fora do ar. Você pode corrigir o problema substituindo-os por outros servidores, ou simplesmente comentando as linhas referentes a eles dentro do arquivo. Gostaria de abrir o arquivo de configuração?"  &>/dev/null
+resposta=$?
+  if [ "$resposta" = "0" ]
+  then
+    kedit /etc/apt/sources.list &>/dev/null
+    apt-get update
+  fi
+fi
+
+
+
+erro3=`cat /tmp/apt | grep "Não foi possível checar a lista de pacotes fonte"`
+if [ -n "$erro3" ];
+then
+kdialog --msgbox "Não foi possível encontrar a lista de pacotes do apt-get. Parece que você não atualizou a lista de pacotes do apt-get antes de tentar instalar.
+Vou fazer isso pra você e tentar instalar novamente" &>/dev/null
+  apt-get update
+  apt-get $1 $2 
+fi
+
+
+
+
+
+# rm -f /tmp/apt
+
+
+
+
+

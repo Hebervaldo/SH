@@ -1,0 +1,16 @@
+#!/bin/sh
+# Mostra quem está logado na maquina
+
+while [ true ]
+
+do
+
+	clear
+	w
+	echo " "
+	echo "Pressione Ctrl+C para sair"
+	sleep 1	
+	clear
+
+done
+

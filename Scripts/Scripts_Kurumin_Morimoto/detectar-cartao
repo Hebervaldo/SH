@@ -1,0 +1,42 @@
+#!/bin/sh
+
+sudo-verificar 
+if [ "$?" = "2" ]; then exit 0; fi
+rm -f tmp/detectar-cartao436
+
+for part in /dev/sd[abcdef]; 
+do 
+  echo $part
+  mkdir /tmp/leitorcd; cd /tmp/leitorcd
+  PARTICAO=`sudo fdisk -l $part | grep "$part"1 | grep FAT`
+  echo $PARTICAO
+  cd /tmp; rm -rf /tmp/leitorcd
+
+  if [ -n "$PARTICAO" ]; then 
+    DEV=`echo $part | cut -d "/" -f 3`
+    encontrado="1"; touch /tmp/detectar-cartao436
+ 
+    TAM=`sudo fdisk -s "$part"1`
+    tamanho=`echo "$TAM" / 1000 | bc`  
+    kdialog --yesno "Detectado o dispositivo "$part"1, com $tamanho MB. Gostaria de criar um ícone para acessar os arquivos no desktop?"
+    if [ "$?" = "0" ]; then 
+      sudo mkdir /mnt/"$DEV"1
+      echo "[Desktop Entry]" > /home/$USER/Desktop/"$DEV"1.desktop 
+      echo "Encoding=UTF-8" >> /home/$USER/Desktop/"$DEV"1.desktop 
+      echo "Exec=sudo mount -t vfat -o umask=000 /dev/"$DEV"1 /mnt/"$DEV"1; konqueror /mnt/"$DEV"1; sudo umount /mnt/"$DEV"1; sync; sync" >> /home/$USER/Desktop/"$DEV"1.desktop 
+      echo "Icon=usbpendrive_unmount" >> /home/$USER/Desktop/"$DEV"1.desktop 
+      echo "Name="$DEV"1" >> /home/$USER/Desktop/"$DEV"1.desktop 
+      echo "Name[pt_BR]="$DEV"1" >> /home/$USER/Desktop/"$DEV"1.desktop 
+      echo "StartupNotify=true" >> /home/$USER/Desktop/"$DEV"1.desktop 
+      echo "Terminal=false" >> /home/$USER/Desktop/"$DEV"1.desktop 
+      echo "Type=Application" >> /home/$USER/Desktop/"$DEV"1.desktop 
+      echo "X-DCOP-ServiceType=" >> /home/$USER/Desktop/"$DEV"1.desktop 
+      echo "X-KDE-SubstituteUID=false" >> /home/$USER/Desktop/"$DEV"1.desktop 
+      echo "X-KDE-Username=" >> /home/$USER/Desktop/"$DEV"1.desktop   
+    fi
+  fi 
+done 
+
+[ -e /tmp/detectar-cartao436 ] || kdialog --passivepopup "Desculpe, não encontrei nenhum cartão de memória. 
+Experimente desconectar e conectar novamente o adaptador, para que o hotplug possa detectá-lo." 30
+rm -f /tmp/detectar-cartao436

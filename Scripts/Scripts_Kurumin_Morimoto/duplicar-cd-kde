@@ -1,0 +1,111 @@
+#!/bin/sh
+# Por Carlos E. Morimoto
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+$DIALOG --title "Duplicar-cd" \
+--yesno "Este script ajuda a tirar cópias de CDs de dados usando um único gravador de CDs. Vou primeiro 
+extrair a imagem do CD original num arquivo temporário no HD e depois usá-la para gravar as cópias. Você 
+poderá escolher a velocidade de gravação e o número de cópias que serão gravadas.\n" 20 60 
+
+x1=$?
+if [ $x1 = 0 ] ; then
+
+eject
+
+$DIALOG --title "Duplicar-cd" \
+--msgbox "Coloque o CD a ser copiado na bandeja e clique em Continuar" 12 60 
+
+eject -t
+
+clear
+echo " "
+echo "Gerando uma imagem temporária do CD, seja paciente."
+echo "Jogue uma partida de galaga enquanto isso :-P"
+echo " "
+
+xgalaga &
+
+sudo rm -f /tmp/imagem-cd-temp.iso
+
+dd if=/dev/cdrom of=/tmp/imagem-cd-temp.iso
+
+killall xgalaga
+
+
+$DIALOG --title "duplicar-cd" \
+--rangebox "Dssculpe interromper seu jogo... :-)\n\n 
+A quantos x o CD será gravado? ex: 8" 12 60 8 48 > /dev/null 2> /tmp/duplicar-cd1
+retval=$?
+
+velocidade=`cat /tmp/duplicar-cd1`
+
+
+#sudo cdrecord -scanbus
+#echo " "
+#echo "Qual é o device do seu gravador, mostrado acima? (ex: 0,0,0)"
+#echo " "
+#read dispositivo
+
+#cdrecord -v -fs=16M speed=$velocidade dev=0,0,0 -data /tmp/imagem-cd-temp.iso
+
+#arquivo='/tmp/imagem-cd-temp.iso'
+
+
+
+
+
+$DIALOG --title "duplicar-cd" \
+--rangebox "Quantas cópias você gostaria de gravar?" 12 60 1 50 > /dev/null 2> /tmp/duplicar-cd2
+retval=$?
+
+limite=`cat /tmp/duplicar-cd2`
+
+
+
+clear 
+
+
+copias='0'
+
+date >> ~/log-md5sum.gravar-cd
+echo "$arquivo" >> ~/log-md5sum.gravar-cd
+echo "Gravado a $velocidade X" >> ~/log-md5sum.gravar-cd
+
+ while [ "$copias" -lt "$limite" ]
+ do
+
+ eject
+
+ $DIALOG --title "Duplicar-cd" \
+ --yesno "$copias cópias gravadas\n\nColoque um CD virgem na bandeja e pressione Ok para continuar ou Cancelar para sair.\n" 13 60 
+ x2=$?
+
+ if [ $x2 = 1 ] ; then
+ exit 0
+ fi
+
+ eject -t
+ cdrecord -v -fs=16M speed=$velocidade dev=0,0,0 -data /tmp/imagem-cd-temp.iso
+ 
+ eject
+ copias=`expr $copias + 1`
+
+ done
+
+
+echo " "
+echo "Ufa! Tudo Pronto :-P"
+echo " "
+
+rm -f /tmp/duplicar-cd1
+rm -f /tmp/duplicar-cd2
+sudo rm -f /tmp/imagem-cd-temp.iso
+
+fi
+
+
+exit 0

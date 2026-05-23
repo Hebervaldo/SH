@@ -1,0 +1,148 @@
+#!/bin/sh
+# Carlos E. Morimoto
+
+kmdr-executor /etc/Painel/samba.kmdr
+exit 0
+
+
+# Script antigo: 
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+# Loop:
+continuar=0
+parar=1000
+while [ "$continuar" -lt "$parar" ]
+do
+
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+$DIALOG --icon "/usr/share/icons/ftp.xpm"\
+                  --title "Samba" \
+                  --left \
+                  --screen-center\
+                  --backtitle "Administrar o servidor Samba" \
+                  --radiolist "Este script ajuda-o a gerenciar o servidor Samba.\n
+Marque uma opção abaixo e clique em OK. " 30 85 0 \
+                "Instalar"   "Instalar o servidor Samba, o Swat e fazer a configuração inicial" off \
+                "Usuarios"   "Adicionar, remover e trocar senhas dos usuários do samba" off \
+                "Atualizar"   "Atualizar o Samba e instalar atualizações de segurança" off \
+                "Iniciar"   "Iniciar o servidor Samba." off \
+                "Parar"   "Parar o servidor Samba." off \
+                "Configurar"   'Editar manualmente o arquivo /etc/samba/smb.conf' off \
+                "SWAT"   "Configurar o servidor Samba usando o SWAT" off \
+          "Manual"   "Consultar tutorial de configuração" off \
+         "Sair"   "Fecha esta janela de configuração" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+ exit 0
+   
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+
+if [ "$choice" = "Instalar" ];
+then
+ sudo /usr/local/bin/instalar-samba
+ sleep 3
+   
+fi
+
+if [ "$choice" = "Usuarios" ];
+then
+ sudo /usr/local/bin/adicionar-usuario-samba
+   
+fi
+
+
+if [ "$choice" = "Atualizar" ];
+then
+ sudo apt-get update
+ sudo apt-get -f install
+ sudo apt-get install samba-common
+ sudo apt-get install samba
+ sudo apt-get install swat
+ sudo apt-get install smbclient
+ sudo apt-get install smbfs
+
+ sleep 8
+   
+fi
+
+if [ "$choice" = "Iniciar" ];
+then
+ sudo chmod +x /etc/init.d/samba
+ sudo /etc/init.d/samba start
+ sleep 3
+   
+fi
+
+if [ "$choice" = "Parar" ];
+then
+ sudo /etc/init.d/samba stop
+ sudo chmod -x /etc/init.d/samba
+ sleep 3
+       
+fi
+
+
+if [ "$choice" = "SWAT" ];
+then
+
+ konqueror http://127.0.0.1:901
+       
+fi
+
+if [ "$choice" = "Configurar" ];
+then
+           #Verifica a existência do arquivo de configuração do samba
+            if [ ! -r "/etc/samba/smb.conf" ] ; then
+            $DIALOG --title " ERRO" \
+                            --backtitle "Arquivo não encontrado!" \
+                            --msgbox "Está faltando o arquivo de configuração do servidor Samba.
+O arquivo é o /etc/samba/smb.conf.\n
+\n
+Verifique se o servidor está instalado corretamente.\n
+" 0 0
+            exit
+                   
+           else
+           $DIALOG --title " Atenção!" \
+                            --backtitle "Você deve reiniciar servidor" \
+                            --msgbox "Após fazer as alterações no arquivo de configuração \n
+você deve reiniciar o servidor Samba para que as \n
+alterações surtam efeito." 0 0
+           sudo kedit /etc/samba/smb.conf
+  sudo /etc/init.d/samba stop
+  sudo /etc/init.d/samba start
+           fi
+
+fi
+
+if [ "$choice" = "Manual" ];
+then
+       runfirefox http://www.guiadohardware.info/livros/linux/05.html
+
+fi
+
+
+if [ "$choice" = "Sair" ];
+then
+       
+ exit 0
+
+fi
+
+done
+
+exit 0 
+

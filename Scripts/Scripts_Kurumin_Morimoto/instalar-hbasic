@@ -1,0 +1,134 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar Hbasic " \
+--radiolist "O Hbasic é um programa muito bom que está em desenvolvimento para programação em Visual Basic .net para o Linux.\n ''Sou programador de VB for Windows a 6 anos e este programa caiu como uma luva para mim. (Ricardo de Castilho)''" 24 70 0 \
+"Instalar" "Instalar e abrir o programa" off \
+"Remover" "Remover o programa depois de instalado" off \
+"Abrir" "Abrir o programa depois de instalado" off \
+"Artigo" "Artigo em Português sobre o HBasic" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Instalar" ];
+then
+
+sudo chmod 777 /packages
+cd /packages
+wget -c http://ufpr.dl.sourceforge.net/sourceforge/projeto-messias/hbasic_0.9.9m-2_i386.deb
+wget -c http://heanet.dl.sourceforge.net/sourceforge/projeto-messias/hbasic_0.9.9m-2_i386.deb
+wget -c http://kent.dl.sourceforge.net/sourceforge/projeto-messias/hbasic_0.9.9m-2_i386.deb
+wget -c http://switch.dl.sourceforge.net/sourceforge/projeto-messias/hbasic_0.9.9m-2_i386.deb
+
+sudo dpkg -i hbasic_0.9.9m-2_i386.deb 2> /dev/null
+sudo apt-get -f install
+sleep 4
+
+echo "Criando ícone no Menu..."
+
+nomeapp="Hbasic"
+execapp="hbasic"
+catapp="Development"
+iconeapp="text-editor.png"
+
+cat <<EOF >/tmp/$nomeapp.desktop
+[Desktop Entry]
+Encoding=UTF-8
+Name=$nomeapp
+Exec=$execapp
+X-KDE-Library=libkwordpart
+GenericName=
+MimeType=
+Type=Application
+Icon=$iconeapp
+
+EOF
+
+sudo cp -a /tmp/$nomeapp.desktop /usr/share/applnk/$catapp/$nomeapp.desktop
+#mkdir -p ~/.kde/share/applnk/$catapp/
+#cp -a /tmp/$nomeapp.desktop  ~/.kde/share/applnk/$catapp/$nomeapp.desktop
+rm -f /tmp/$nomeapp.desktop
+
+#
+
+# ------------ fim --------------
+
+sleep 3
+
+kdialog --yesno "Deseja abrir o HBasic?"
+x=$?
+if [ $x = 0 ] ; then
+hbasic
+fi
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+
+sudo apt-get remove hbasic
+
+
+fi
+
+# -----------------------------------
+
+
+if [ "$choice" = "Abrir" ];
+then
+
+hbasic
+
+fi
+
+
+# -----------------------------------
+
+
+if [ "$choice" = "Artigo" ];
+then
+
+konqueror http://www.vivaolinux.com.br/artigos/verArtigo.php?codigo=556
+
+fi
+
+
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+exit 0
+
+
+

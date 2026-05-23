@@ -1,0 +1,20 @@
+#!/bin/sh
+# Desativa o compartilhamento da conexão
+# escrito por Carlos E. Morimoto
+
+# Limpa a tabela de roteamento. Desativa o compartilhamento.
+iptables -F -t nat
+
+# Remove o link simbolico, não sobe mais no boot
+rm -f /etc/rc5.d/S??compartilhar-conexao
+rm -f /etc/rcS.d/S??compartilhar-conexao
+
+
+# Remove os scripts. Agora que não sobe mesmo.
+rm -f /etc/init.d/compartilhar-conexao
+rm -f /etc/init.d/compartilhar-eth0
+rm -f /etc/init.d/compartilhar-ppp0
+
+# Só pra encher o saco
+kdialog --msgbox "O compartilhamento da conexão foi desativado. Você pode ativá-lo novamente a qualquer momento, no Painel de Controle do Kurumin."
+

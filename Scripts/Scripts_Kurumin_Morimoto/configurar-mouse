@@ -1,0 +1,155 @@
+#!/bin/sh
+# Configurar-Mouse
+# Escrito por Carlos E. Morimoto
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --title "Configurar-mouse" \
+--backtitle " Configurar Mouse " \
+--radiolist "Este script ajuda a configurar seu mouse. A configuração é feita alterando a linha *Input Device* no
+arquivo /etc/X11/XF86Config-4. A alteração é bem simples, se preferir, você pode fazer a configuração editando o arquivo 
+manualmente.\n\n
+Escolha o tipo de mouse que está usando nas opções abaixo. Depois de alterar o arquivo de configuração, 
+vou abri-lo para que você possa verificar a configuração e alterar qualquer coisa que deseje.\n
+" 30 72 0 \
+"Serial" "   Mouse Serial conectado na COM1" off \
+"PS/2" "     Mouse PS/2 ou PS/2 com roda" off \
+"USB" "      Mouse USB" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+ exit 0
+   
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Serial" ];
+then
+
+rm -f /etc/X11/XF86Config-4-backup
+rm -f /etc/X11/XF86Config-4serial
+cp /etc/X11/XF86Config-4 /etc/X11/XF86Config-4-backup
+
+sed -e 's/InputDevice\    "PS\/2\ Mouse"\ "CorePointer"/InputDevice\    "Serial\ Mouse"\ "CorePointer"/g' /etc/X11/XF86Config-4 > /etc/X11/XF86Config-4serial  
+rm -f /etc/X11/XF86Config-4
+mv /etc/X11/XF86Config-4serial /etc/X11/XF86Config-4
+
+sed -e 's/InputDevice\    "PS\/2\ Roda"\ "CorePointer"/InputDevice\    "Serial\ Mouse"\ "CorePointer"/g' /etc/X11/XF86Config-4 > /etc/X11/XF86Config-4serial  
+rm -f /etc/X11/XF86Config-4
+mv /etc/X11/XF86Config-4serial /etc/X11/XF86Config-4
+
+sed -e 's/InputDevice\    "USB\ Mouse"\ "CorePointer"/InputDevice\    "Serial\ Mouse"\ "CorePointer"/g' /etc/X11/XF86Config-4 > /etc/X11/XF86Config-4serial  
+rm -f /etc/X11/XF86Config-4
+mv /etc/X11/XF86Config-4serial /etc/X11/XF86Config-4
+
+sed '$!N; /^\(.*\)\n\1$/!P; D' /etc/X11/XF86Config-4 > /etc/X11/XF86Config-4.sed
+rm -f /etc/X11/XF86Config-4
+mv /etc/X11/XF86Config-4.sed /etc/X11/XF86Config-4
+
+
+clear 
+echo "Verificando sua configuração..."
+sleep 3
+
+sudo kedit /etc/X11/XF86Config-4
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "PS/2" ];
+then
+
+
+rm -f /etc/X11/XF86Config-4-backup
+cp /etc/X11/XF86Config-4 /etc/X11/XF86Config-4-backup
+rm -f /etc/X11/XF86Config-4serial
+
+sed -e 's/InputDevice\    "Serial\ Mouse"\ "CorePointer"/InputDevice\    "PS\/2\ Mouse"\ "CorePointer"/g' /etc/X11/XF86Config-4 > /etc/X11/XF86Config-4serial  
+rm -f /etc/X11/XF86Config-4
+mv /etc/X11/XF86Config-4serial /etc/X11/XF86Config-4
+
+sed -e 's/InputDevice\    "PS\/2\ Roda"\ "CorePointer"/InputDevice\    "PS\/2\ Mouse"\ "CorePointer"/g' /etc/X11/XF86Config-4 > /etc/X11/XF86Config-4serial  
+rm -f /etc/X11/XF86Config-4
+mv /etc/X11/XF86Config-4serial /etc/X11/XF86Config-4
+
+sed -e 's/InputDevice\    "USB\ Mouse"\ "CorePointer"/InputDevice\    "PS\/2\ Mouse"\ "CorePointer"/g' /etc/X11/XF86Config-4 > /etc/X11/XF86Config-4serial  
+rm -f /etc/X11/XF86Config-4
+mv /etc/X11/XF86Config-4serial /etc/X11/XF86Config-4
+
+sed '$!N; /^\(.*\)\n\1$/!P; D' /etc/X11/XF86Config-4 > /etc/X11/XF86Config-4.sed
+rm -f /etc/X11/XF86Config-4
+mv /etc/X11/XF86Config-4.sed /etc/X11/XF86Config-4
+
+clear 
+echo "Verificando sua configuração..."
+sleep 3
+
+sudo kedit /etc/X11/XF86Config-4
+
+fi
+
+# -----------------------------------
+
+
+if [ "$choice" = "USB" ];
+then
+
+
+
+rm -f /etc/X11/XF86Config-4-backup
+cp /etc/X11/XF86Config-4 /etc/X11/XF86Config-4-backup
+rm -f /etc/X11/XF86Config-4serial
+
+sed -e 's/InputDevice\    "Serial\ Mouse"\ "CorePointer"/InputDevice\    "USB\ Mouse"\ "CorePointer"/g' /etc/X11/XF86Config-4 > /etc/X11/XF86Config-4serial  
+rm -f /etc/X11/XF86Config-4
+mv /etc/X11/XF86Config-4serial /etc/X11/XF86Config-4
+
+sed -e 's/InputDevice\    "PS\/2\ Roda"\ "CorePointer"/InputDevice\    "USB\ Mouse"\ "CorePointer"/g' /etc/X11/XF86Config-4 > /etc/X11/XF86Config-4serial  
+rm -f /etc/X11/XF86Config-4
+mv /etc/X11/XF86Config-4serial /etc/X11/XF86Config-4
+
+sed -e 's/InputDevice\    "PS\/2\ Mouse"\ "CorePointer"/InputDevice\    "USB\ Mouse"\ "CorePointer"/g' /etc/X11/XF86Config-4 > /etc/X11/XF86Config-4serial  
+rm -f /etc/X11/XF86Config-4
+mv /etc/X11/XF86Config-4serial /etc/X11/XF86Config-4
+
+sed '$!N; /^\(.*\)\n\1$/!P; D' /etc/X11/XF86Config-4 > /etc/X11/XF86Config-4.sed
+rm -f /etc/X11/XF86Config-4
+mv /etc/X11/XF86Config-4.sed /etc/X11/XF86Config-4
+
+clear 
+echo "Verificando sua configuração..."
+sleep 3
+
+sudo kedit /etc/X11/XF86Config-4
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+
+exit 0
+
+
+

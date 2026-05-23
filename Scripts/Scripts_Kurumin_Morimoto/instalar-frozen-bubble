@@ -1,0 +1,122 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+# Modificado por Júlio C. B. Monqueiro
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar  Frozen Bubble" \
+--radiolist "O Frozen Bubble é um dos jogos 2D for Linux mais divertidos. O objetivo é destruir todas as bolas de gelo coloridas antes que o teto desça até o chão. 
+O ponto forte deste jogo são os gráficos e efeitos sonoros, que criam um ambiente agradável e imersino. Você pode criar novas fases usando o editor e é possível jogar em duplas.\n\n 
+O Frozem Bubble vinha incluído por padrão no Kurumin até a versão 2.21 mas foi removido por questões de espaço. Este ícone mágico instala a versão completa do 
+game, com todas as músicas e gráficos.
+" 28 70 0 \
+"Instalar" "Instalar e abrir o programa" off \
+"Remover" "Remover o programa depois de instalado" off \
+"Abrir" "Abrir o programa depois de instalado" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Instalar" ];
+then
+
+sudo apt-get -f install
+sudo dpkg --configure -a
+
+sudo apt-get install frozen-bubble
+sudo apt-get install frozen-bubble-data
+
+
+nomeapp="FrozenBubble"
+execapp="frozen-bubble"
+catapp="Games"
+iconeapp="package_games"
+
+cat <<EOF >/tmp/$nomeapp.desktop
+[Desktop Entry]
+Encoding=UTF-8
+Name=$nomeapp
+Exec=$execapp
+X-KDE-Library=libkwordpart
+GenericName=
+MimeType=
+Type=Application
+Icon=$iconeapp
+
+EOF
+
+sudo cp -a /tmp/$nomeapp.desktop /usr/share/applnk/$catapp/$nomeapp.desktop
+mkdir -p ~/.kde/share/applnk/$catapp/
+cp -a /tmp/$nomeapp.desktop  ~/.kde/share/applnk/$catapp/$nomeapp.desktop
+rm -f /tmp/$nomeapp.desktop
+
+
+sleep 8
+
+kdialog --yesno "Deseja abrir o FrozenBubble?"
+x=$?
+if [ $x = 0 ] ; then
+frozen-bubble
+fi
+
+
+
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+sudo apt-get remove fb-music-high frozen-bubble frozen-bubble-data
+
+sleep 5
+
+
+fi
+
+# -----------------------------------
+
+
+if [ "$choice" = "Abrir" ];
+then
+
+frozen-bubble
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+
+exit 0
+
+
+

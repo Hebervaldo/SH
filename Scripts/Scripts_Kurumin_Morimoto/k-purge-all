@@ -1,0 +1,11 @@
+#!/bin/sh
+# Remove restos de pacotes removidos. Dica do Thiagomz
+
+COLUMNS=80
+for i in $(dpkg -l | grep ^rc | cut -d " " -f 3); do dpkg --purge $i; done
+
+
+# Para remover restos de pacotes manualmente:
+
+# dpkg -l
+# dpkg --purge pacote

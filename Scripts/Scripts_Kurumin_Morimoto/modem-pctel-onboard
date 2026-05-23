@@ -1,0 +1,99 @@
+#!/bin/bash
+#Carrega os módulos para modems PC-TEL (AMR) Onboard no Kurumin
+#Escrito por Carlos E. Morimoto
+
+[ "`id -u`" != "0" ] && exec sudo "$0" "$@"
+
+modem-flush -d
+sleep 2
+
+# Pra ter certeza
+modprobe -r pctel 
+modprobe -r pctel_hw
+
+killall slmodemd 
+modprobe -r slamr
+modprobe -r ungrab-winmodem
+/etc/init.d/sl-modem-daemon stop
+chkconfig sl-modem-daemon off
+sleep 2
+
+# Cria os devices:
+mknod -m 600 /dev/slamr0 c 242 0    
+mknod -m 600 /dev/slamr1 c 242 1   
+mknod -m 600 /dev/slamr2 c 242 2 
+mknod -m 600 /dev/slamr3 c 242 3
+
+# Carrega os módulos 
+modprobe ungrab-winmodem
+modprobe slamr
+
+# Carrega o driver
+/usr/local/bin/slmodemd-smartlink --country=BRAZIL /dev/slamr0 &
+sleep 2
+ln -sf /dev/ttySL0 /dev/modem
+chmod 666 /dev/ttySL0
+chmod 666 /dev/modem 
+sleep 2
+
+echo '#!/bin/sh' >> /etc/init.d/kurumin-modem
+echo 'modem-flush -d' >> /etc/init.d/kurumin-modem
+echo 'mknod -m 600 /dev/slamr0 c 242 0' >> /etc/init.d/kurumin-modem
+echo 'mknod -m 600 /dev/slamr1 c 242 1  ' >> /etc/init.d/kurumin-modem
+echo 'mknod -m 600 /dev/slamr2 c 242 2 ' >> /etc/init.d/kurumin-modem
+echo 'mknod -m 600 /dev/slamr3 c 242 3' >> /etc/init.d/kurumin-modem
+echo 'modprobe ungrab-winmodem' >> /etc/init.d/kurumin-modem
+echo 'modprobe slamr' >> /etc/init.d/kurumin-modem
+echo 'sleep 2' >> /etc/init.d/kurumin-modem
+echo '/usr/local/bin/slmodemd-smartlink --country=BRAZIL /dev/slamr0 &' >> /etc/init.d/kurumin-modem
+echo 'sleep 2' >> /etc/init.d/kurumin-modem
+echo 'ln -sf /dev/ttySL0 /dev/modem' >> /etc/init.d/kurumin-modem
+echo 'chmod 666 /dev/ttySL0' >> /etc/init.d/kurumin-modem
+echo 'chmod 666 /dev/modem ' >> /etc/init.d/kurumin-modem
+echo 'clear' >> /etc/init.d/kurumin-modem
+
+chmod +x /etc/init.d/kurumin-modem
+ln -sf /etc/init.d/kurumin-modem /etc/rc5.d/S98kurumin-modem
+
+clear
+
+
+redeativa=`ifconfig | grep eth`
+
+if [ -n "$redeativa" ]; then
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+T1="IMPORTANTE"
+M1="Seu micro possui uma interface de rede ativa. Se ao conectar via modem usando o kppp você não conseguir navegar, abra um terminal e execute o comando:\n\n
+sudo route add default ppp0\n\n
+Isto faz com que o sistema passe a acessar usando o modem, e não a placa de rede."
+Xdialog --title "$T1" --msgbox "$M1" 15 70
+
+fi
+
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+BT="Instalação de modem PC-TEL onboard"
+T1="Suporte habilitado"
+M1="Os módulos que habilitam suporte a modems PC-TEL Onboard foram carregados. 
+Para discar, abra o kppp encontrado no menu de configuração do sistema e crie uma nova 
+conexão com os dados do seu provedor.\n\n 
+Estes drivers funcionam com a maioria das placas mãe com modems PC-Tel onboard, incluindo as 
+PC-Chips M810 e M812 além dos modems LG Neto Dragon e alguns modelos de modems AMR de outros fabricantes 
+(que usam chipsets similares ao PC-Tel).\n\n
+Estes drivers são experimentais, por isso não é possível garantir que funcionarão em 
+todas as placas. Caso tenha problemas poste uma mensagem no fórum para que possa tentar corrigir o problema para 
+a próxima versão do Kurumin."
+$DIA --backtitle "$BT" --title "$T1" --msgbox "$M1" 26 70
+
+clear
+echo "O modem foi ativado. Mantenha esta janela aberta enquanto precisar da conexão."
+
+kppp &>/dev/null
+
+exit 0

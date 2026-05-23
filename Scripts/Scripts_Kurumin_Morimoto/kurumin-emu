@@ -1,0 +1,2 @@
+#!/bin/sh
+kmdr-executor /etc/Painel/kurumin-emu.kmdr

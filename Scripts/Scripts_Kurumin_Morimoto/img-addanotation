@@ -1,0 +1,64 @@
+#!/bin/sh
+
+echo "Adicionando legenda em: $1."
+echo "Backup da imagem original salvo em: $1.original"
+
+cp $1 $1.original
+
+sudo rm -f /tmp/resposta1
+kdialog --inputbox "Escreva aqui o texto que será adicionado como legenda na imagem." "kurumin" > /tmp/resposta1
+texto=`cat /tmp/resposta1`
+texto="'"$texto"'"
+sudo rm -f /tmp/resposta1
+
+
+sudo rm -f /tmp/resposta2
+kdialog --combobox "Escolha a cor da legenda" "black" "white" "blue" "red" > /tmp/resposta2
+respcor=`cat /tmp/resposta2`
+sudo rm -f /tmp/resposta2
+
+
+sudo rm -f /tmp/resposta3
+kdialog --combobox "Escolha o tamanho da fonte da legenda" "24" "36" "48" "60" "72" > /tmp/resposta3
+resptam=`cat /tmp/resposta3`
+sudo rm -f /tmp/resposta3
+
+
+
+convert -font helvetica -fill $respcor -pointsize $resptam -draw "text 25,60 $texto" $1 $1-out
+
+
+kuickshow $1-out
+
+kdialog --yesno "Gostaria de salvar as alterações na imagem?
+Fiz uma cópia da imagem original no arquivo:
+$1.original"
+retval=$?
+
+if [ "$retval" = "0" ]
+then
+  rm -f $1
+  mv  $1-out $1
+fi
+
+if [ "$retval" = "1" ]
+then
+  rm -f $1-out
+  rm -f $1.original
+fi
+
+
+sleep 1
+
+
+
+
+
+
+
+
+
+
+
+
+

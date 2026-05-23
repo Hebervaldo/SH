@@ -1,0 +1,11 @@
+# Local que o arquivo Montador.desktop deverá ser salvo: /usr/share/gnome/autostart/Montador.desktop
+[Desktop Entry]
+Encoding=UTF-8
+Name=Montador
+Comment[br]=Montar dispositivos de armazenamento ao entrar no Gnome
+# Exemplo: Exec=<COLOQUE AQUI O PROGRAMA QUE VOCÊ DESEJA EXECUTAR>
+Exec='/etc/init.d/Servico_Montador' start
+Terminal=false
+Type=Application
+Categories=
+Name[en_US]=Montador

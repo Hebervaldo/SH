@@ -1,0 +1,10 @@
+#!/bin/sh
+
+echo " "
+echo "Este comando pode ser executado de dentro do KDE, desde que"
+echo "você o execute usando o root."
+echo "Se este é o seu caso, pressione Ctrl + Alt + F8 para  mudar"
+echo "para o IceWM. "
+echo " "
+
+startx /usr/bin/icewm -- :2 

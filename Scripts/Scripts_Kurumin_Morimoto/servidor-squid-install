@@ -1,0 +1,70 @@
+#!/bin/sh
+# Instalar ASquid e Sarg, escrito por Carlos E. Morimoto
+
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo killall synaptic apt-get dpkg; clear
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+BT="Instalação do servidor Squid"
+T1="Instalação do servidor Squid"
+M1="O Squid é um servidor Proxy e cache que permite tanto compartilhar o acesso à Web com outros PCs da rede, 
+quanto melhorar a velocidade de acesso através do cache. Mas, o Squid suporta apenas os protocolos HTTP e FTP, 
+ou seja, não oferece acesso completo, apenas navegação (o protocolo Gopher também é suportado, o difícil é 
+encontrar quem ainda use isto hoje em dia :-)"
+$DIA --backtitle "$BT" --title "$T1" --msgbox "$M1" 18 60
+
+sudo apt-get -f install
+sudo dpkg --configure -a
+
+sudo apt-get install squid
+clear
+sudo apt-get install apache2-utils
+
+sleep 8
+
+
+BT="Instalação do servidor Squid"
+T1="Instalação do servidor Squid"
+M1="Se você já tem familiridade com o Squid, vai querer fazer algumas alterações no arquivo de configuração. Vou aproveitar 
+para abrir uma janela do Kedit com ele, basta fazer as alterações desejadas e salvar o arquivo.\n
+Para usar o Squid você deve configurar os browsers das outras máquinas da rede para utilizarem um servidor Proxy, informando o 
+endereço IP desta máquina e a porta utilizada pelo Squid, que é por padrão a 3128."
+$DIA --backtitle "$BT" --title "$T1" --msgbox "$M1" 20 60
+
+
+# Copia o arquivo de configuração padrão do Kurumin, tanto para o squid antigo quanto no novo:
+
+sudo mv /etc/squid.conf /etc/squid.conf.debian
+sudo cp -f /etc/Modelos/squid.conf /etc/squid.conf
+
+sudo mv /etc/squid/squid.conf /etc/squid/squid.conf.debian
+sudo cp -f /etc/Modelos/squid.conf /etc/squid/squid.conf
+clear
+
+sudo kedit /etc/squid/squid.conf
+sudo /etc/init.d/squid restart
+
+
+BT="Instalação do servidor Squid"
+T1="Instalação do servidor Squid"
+M1="O Sarg é um gerador de relatórios para o Squid, que permitirá que você monitore as páginas que foram acessadas e em quais horários 
+para atualizar o relatório, basta rodar o comando *sudo sarg* e para acessar o relatório, basta acessar a pasta /var/www/quid-reports/"
+$DIA --backtitle "$BT" --title "$T1" --msgbox "$M1" 20 60
+
+sudo apt-get install sarg
+sudo cp -f /etc/skel-fix/sarg.conf /etc/squid/sarg.conf
+sudo cp -f /etc/skel-fix/logo.jpg /var/www/squid-reports/
+sudo sarg
+
+
+
+
+
+
+

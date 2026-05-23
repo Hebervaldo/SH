@@ -1,0 +1,21 @@
+#!/usr/bin/perl
+use LWP::UserAgent;
+
+$ua = LWP::UserAgent->new("agent"        => "k-report/0.1",
+                          "max_redirect" => 2,
+                          "timeout"      => 30);
+
+my $request = HTTP::Request->new(POST => 'http://www.kuruminlinux.com.br/k-report.php');
+$request->content_type('application/x-www-form-urlencoded');
+$request->content('bugtxt='.&getstdin());
+
+my $res = $ua->request($request);
+
+exit $res->is_success;
+
+sub getstdin () {
+	$s = join("", <STDIN>);
+	$s =~ tr/\r//;
+	$s =~ s/(\W)/"%" . unpack("H2", $1)/ge;
+	return $s;
+}

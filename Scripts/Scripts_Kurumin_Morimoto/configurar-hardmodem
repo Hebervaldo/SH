@@ -1,0 +1,240 @@
+#!/bin/sh
+# Por Carlos E. Morimoto
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --icon "/usr/share/icons/ftp.xpm"\
+                  --title "Configurar Hardmodem" \
+                  --left \
+                  --screen-center\
+                  --backtitle "Configurar Hardmodem" \
+                  --radiolist "Se você possui um Hardmodem, precisa apenas indicar a que porta COM ele está conectado.\n
+Depois tente discar pelo Kppp e retorne aqui caso tenha escolhido a porta errada. Se você possui um softmodem/Winmodem, 
+ative o drive para ele através do menu." 30 70 0 \
+                "ttyS0"   "(COM 1, hardmodem ISA)" off \
+                "ttyS1"   "(COM 2, hardmodem ISA)" off \
+                "ttyS2"   "(COM 3, hardmodem ISA)" off \
+                "ttyS3"   "(COM 4, hardmodem ISA)" off \
+                "ttyI0"   "(COM 5, hardmodem PCI)" off \
+                "ttyI1"   "(COM 6, hardmodem PCI)" off \
+                "ttyI2"   "(COM 7, hardmodem PCI)" off \
+                "ttyI3"   "(COM 8, hardmodem PCI)" off \
+                "ttyACM0"   "(USB 1, hardmodem USB)" off \
+                "ttyACM1"   "(USB 2, hardmodem USB)" off \
+                "ttyACM2"   "(USB 3, hardmodem USB)" off \
+                "ttyACM3"   "(USB 4, hardmodem USB)" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+ exit 0
+   
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+
+if [ "$choice" = "ttyS0" ];
+then
+
+sudo rm -f /dev/modem
+cd /dev/
+sudo ln -s ttyS0 modem
+
+kdialog --msgbox "O KPPP foi configurado para usar um hardmodem instalado na COM1, texte discar e tente outra 
+porta em caso de problemas. Lembre-se que este utilitário destina-se apenas à configuração de hardmodems. 
+Caso você tenha um softmodem, você você ativar o driver para ele no menu." --title "Ok"
+
+fi
+
+
+if [ "$choice" = "ttyS1" ];
+then
+
+sudo rm -f /dev/modem
+cd /dev/
+sudo ln -s ttyS1 modem
+   
+kdialog --msgbox "O KPPP foi configurado para usar um hardmodem instalado na COM2, texte discar e tente outra 
+porta em caso de problemas. Lembre-se que este utilitário destina-se apenas à configuração de hardmodems. 
+Caso você tenha um softmodem, você você ativar o driver para ele no menu." --title "Ok"
+
+fi
+
+
+if [ "$choice" = "ttyS2" ];
+then
+
+sudo rm -f /dev/modem
+cd /dev/
+sudo ln -s ttyS2 modem
+   
+kdialog --msgbox "O KPPP foi configurado para usar um hardmodem instalado na COM3, texte discar e tente outra 
+porta em caso de problemas. Lembre-se que este utilitário destina-se apenas à configuração de hardmodems. 
+Caso você tenha um softmodem, você você ativar o driver para ele no menu." --title "Ok"
+
+fi
+
+
+if [ "$choice" = "ttyS3" ];
+then
+
+sudo rm -f /dev/modem
+cd /dev/
+sudo ln -s ttyS3 modem
+
+kdialog --msgbox "O KPPP foi configurado para usar um hardmodem instalado na COM4, texte discar e tente outra 
+porta em caso de problemas. Lembre-se que este utilitário destina-se apenas à configuração de hardmodems. 
+Caso você tenha um softmodem, você você ativar o driver para ele no menu." --title "Ok"
+
+fi
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+if [ "$choice" = "ttyI0" ];
+then
+
+sudo rm -f /dev/modem
+cd /dev/
+sudo ln -s ttyI0 modem
+
+kdialog --msgbox "O KPPP foi configurado para usar um hardmodem instalado na COM5, texte discar e tente outra 
+porta em caso de problemas. Lembre-se que este utilitário destina-se apenas à configuração de hardmodems. 
+Caso você tenha um softmodem, você você ativar o driver para ele no menu." --title "Ok"
+
+fi
+
+
+if [ "$choice" = "ttyI1" ];
+then
+
+sudo rm -f /dev/modem
+cd /dev/
+sudo ln -s ttyI1 modem
+   
+kdialog --msgbox "O KPPP foi configurado para usar um hardmodem instalado na COM6, texte discar e tente outra 
+porta em caso de problemas. Lembre-se que este utilitário destina-se apenas à configuração de hardmodems. 
+Caso você tenha um softmodem, você você ativar o driver para ele no menu." --title "Ok"
+
+fi
+
+
+if [ "$choice" = "ttyI2" ];
+then
+
+sudo rm -f /dev/modem
+cd /dev/
+sudo ln -s ttyI2 modem
+   
+kdialog --msgbox "O KPPP foi configurado para usar um hardmodem instalado na COM7, texte discar e tente outra 
+porta em caso de problemas. Lembre-se que este utilitário destina-se apenas à configuração de hardmodems. 
+Caso você tenha um softmodem, você você ativar o driver para ele no menu." --title "Ok"
+
+fi
+
+
+if [ "$choice" = "ttyI3" ];
+then
+
+sudo rm -f /dev/modem
+cd /dev/
+sudo ln -s ttyI3 modem
+
+kdialog --msgbox "O KPPP foi configurado para usar um hardmodem instalado na COM8, texte discar e tente outra 
+porta em caso de problemas. Lembre-se que este utilitário destina-se apenas à configuração de hardmodems. 
+Caso você tenha um softmodem, você você ativar o driver para ele no menu." --title "Ok"
+
+fi
+
+
+
+
+
+
+
+
+
+
+
+if [ "$choice" = "ttyACM0" ];
+then
+
+sudo rm -f /dev/modem
+cd /dev/
+sudo ln -s ttyACM0 modem
+
+kdialog --msgbox "O KPPP foi configurado para usar um hardmodem instalado na porta USB 1, texte discar e tente outra 
+porta em caso de problemas. Lembre-se que este utilitário destina-se apenas à configuração de hardmodems. 
+Caso você tenha um softmodem, você você ativar o driver para ele no menu." --title "Ok"
+
+fi
+
+
+if [ "$choice" = "ttyACM1" ];
+then
+
+sudo rm -f /dev/modem
+cd /dev/
+sudo ln -s ttyACM1 modem
+   
+kdialog --msgbox "O KPPP foi configurado para usar um hardmodem instalado na porta USB  2, texte discar e tente outra 
+porta em caso de problemas. Lembre-se que este utilitário destina-se apenas à configuração de hardmodems. 
+Caso você tenha um softmodem, você você ativar o driver para ele no menu." --title "Ok"
+
+fi
+
+
+if [ "$choice" = "ttyACM2" ];
+then
+
+sudo rm -f /dev/modem
+cd /dev/
+sudo ln -s ttyACM2 modem
+   
+kdialog --msgbox "O KPPP foi configurado para usar um hardmodem instalado na porta USB 3, texte discar e tente outra 
+porta em caso de problemas. Lembre-se que este utilitário destina-se apenas à configuração de hardmodems. 
+Caso você tenha um softmodem, você você ativar o driver para ele no menu." --title "Ok"
+
+fi
+
+
+if [ "$choice" = "ttyACM3" ];
+then
+
+sudo rm -f /dev/modem
+cd /dev/
+sudo ln -s ttyACM3 modem
+
+kdialog --msgbox "O KPPP foi configurado para usar um hardmodem instalado na porta USB 4, texte discar e tente outra 
+porta em caso de problemas. Lembre-se que este utilitário destina-se apenas à configuração de hardmodems. 
+Caso você tenha um softmodem, você você ativar o driver para ele no menu." --title "Ok"
+
+fi
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,5 @@
+#!/bin/sh
+
+kdialog --msgbox 'Esta é uma versão de desenvolvimento do Kurumin. Você pode reportar os problemas que encontrar usando o ícone no desktop. 
+Antes de reportar um bug, verifique se o problema é realmente relacionado ao Kurumin e não com a gravação do CD ou com o hardware da sua máquina. Seus reports serão bem mais úteis caso você possa apontar também a solução ou algo que possa levar à solução do problema. 
+Lembre-se que na maioria dos casos o desenvolvedor não terá à disposição uma máquina igual à sua, por isso é sempre difícil reproduzir o problema. Comece fazendo uma pesquisa no google ou postando uma mensagem no fórum do Kurumin. Teste as soluções que encontrar e envie o bug-report descrevendo o procedimento que corrigiu o problema na sua máquina.'

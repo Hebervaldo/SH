@@ -1,0 +1,194 @@
+#!/bin/sh
+# Script modelo para os ícones mágicos
+# Escrito por Carlos E. Morimoto
+ 
+# Esta função descobre se o script está sendo executado no modo gráfico ou em modo texto. 
+# Caso esteja no modo gráfico é usado o Xdialog, caso contrário ele usa o antigo dialog.
+# O dialog não suporta todas as funções do Xdialog, por isso nem sempre é possível que o mesmo script 
+# rode tanto no modo texto quanto no modo gráfico sem alterações. Em muitos casos você vai precisar de 
+# uma boa dose de criatividade. 
+# A documentação do Xdialog está disponível em: http://thgodef.nerim.net/xdialog/doc/index.html
+# 
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo killall synaptic apt-get dpkg
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+# Esta é a função que cria o menu com as opções. 
+# Nesta parte vai uma linha para cada opção. Mais abaixo cada uma destas linhas ganha uma seção separada, 
+# onde vão os comandos executados por cada uma. 
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar  " \
+--radiolist "Descrição
+" 24 70 0 \
+"Instalar" "Instalar e abrir o programa" off \
+"Remover" "Remover o programa depois de instalado" off \
+"Abrir" "Abrir o programa depois de instalado" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+
+# Esta função fecha o script caso seja pressionado o botão "cancelar". 
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+# Caso seja escolhida qualquer uma das opções e pressionado o botão "ok", o script procura pela seção 
+# referente à seção escolhida e executa os comandos dentro dela. 
+# Cada seção começa no "if" e termina no "fi" 
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+
+# -----------------------------------
+
+if [ "$choice" = "Instalar" ];
+then
+
+# Aqui vão os comandos que instalam o programa. As instalação mais simples simplesmente usam o apt-get, 
+# como em "apt-get install frozen-bubble". mas você pode usar comandos diversos em shell para instalar programas
+# mais complicados. Consulte os scripts instalar-oo, instalar-java, etc. para alguns exemplos.  
+# O "apt-get -f install" serve para "limpar a casa" antes de começar a instalação, para o caso do apt estar travado 
+# por causa de uma instalação anteror mal-sucedida.
+
+sudo apt-get -f install
+sudo dpkg --configure -a
+
+sudo apt-get install 
+
+# O sleep faz o script para por alguns segundos, de forma que o usuário possa ver alguma mensagem de erro
+# que surja durante a instalação.
+
+sleep 5
+
+tuxpaint-config &
+sleep 3
+tuxpaint 
+
+# Esta função cria o ícone no menu iniciar do KDE. Muitos pacotes criam a entrada no menu automaticamente, 
+# por isso esta seção nem sempre é necessária. 
+
+echo "Criando ícone no Menu..."
+
+# Preencha os campos abaixo com as informações sobre o programa instalado, como em: 
+# nomeapp="Mozilla" (o nome do programa, que será usado como nome de arquivo e como entrada no menu)
+# execapp="mozilla" (o comando de terminal que abre o programa, em geral é o próprio nome, escrito em minúsculas)
+# catapp="Internet" (a pasta dentro do iniciar onde o ícone será colocado. O iniciar do KDE vai dentro da pasta /usr/share/applnk)
+# - Algumas categorias são: Editors (editores), Games, Graphics, Internet, Multimedia, Office (escritório), System, Utilities (utilitários) e Development  
+# iconeapp="mozilla" (o ícone que aparecerá no menu. Veja os disponíveis na pasta /usr/share/icons/crystalsvg/
+
+
+nomeapp=""
+execapp=""
+catapp=""
+iconeapp=""
+
+# Esta é a função que "escreve" o ícone usando as informações colocadas acima. Como você pode ver, os ícones
+# do menu do KDE nada mais são do que arquivos de texto que seguem uma certa sintaxe:
+
+cat <<EOF >/tmp/$nomeapp.desktop
+[Desktop Entry]
+Encoding=UTF-8
+Name=$nomeapp 
+Exec=$execapp
+X-KDE-Library=libkwordpart
+GenericName=
+MimeType=
+Type=Application
+Icon=$iconeapp
+
+EOF
+
+sudo cp -a /tmp/$nomeapp.desktop /usr/share/applnk/$catapp/$nomeapp.desktop
+mkdir -p ~/.kde/share/applnk/$catapp/
+cp -a /tmp/$nomeapp.desktop  ~/.kde/share/applnk/$catapp/$nomeapp.desktop
+rm -f /tmp/$nomeapp.desktop
+
+##
+
+# Estas são algumas funções que você pode usar para incrementar seu script, exibindo uma janela adicional, com instruções 
+# de uso ou adicionando a opção de instalar mais componentes por exemplo.
+
+# # Isto é um exemplo de caixa de texto
+
+# BT="Ícones mágicos"
+# T1="Título que vai dentro da janela"
+# M1="Aqui vai o texto da mensagem."
+# $DIALOG --backtitle "$BT" --title "$T1" --msgbox "$M1" 20 75 
+# # (os dois números indicam o tamanho da janela, em caracteres)
+
+
+# # Isto é um exemplo de if, ou seja, uma pergunta.
+
+# BT="Ícones mágicos"
+# T1="Título que vai dentro da janela"
+# M1="Aqui vai o texto da pergunta"
+# $DIALOG --title "$T1" --yesno "$M1" 18 60
+# x=$?
+
+# # Caso seja pressionado o botão "ok", são executados os comandos abaixo. Caso seja pressionado o botão "cancel" 
+# # a função não faz nada. 
+
+# if [ $x = 0 ] ; then
+
+# Aqui vão os comandos que serão executados
+# echo "olá"
+
+# fi
+
+
+# Aqui termina a função de instalação.
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+# Coloque aqui os comandos que srão executados quando for usada a opção "remover" na janela principal.
+# o objetivo é que esta função desinstale completamente o aplicativo, revertendo os passos realizados na 
+# função de instalar. 
+
+sudo apt-get remove
+
+sleep 5
+
+
+fi
+
+# -----------------------------------
+
+
+if [ "$choice" = "Abrir" ];
+then
+
+# Aqui vai o comando de terminal que abre o programa. em geral é o próprio nome do programa, escrito em minúsculas
+
+sleep 1
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+
+exit 0
+
+
+

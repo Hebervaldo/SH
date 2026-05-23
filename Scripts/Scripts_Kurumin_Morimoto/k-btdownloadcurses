@@ -1,0 +1,3 @@
+#!/bin/sh
+
+btdownloadcurses --max_upload_rate 4 $1

@@ -1,0 +1,9 @@
+#!/bin/sh
+
+cd /usr/local/bin
+rm -rf scripts-antigos/
+grep -E '^sudo apt-get' instalar-* | cut -f 2 -d : | grep install | sed -e '/-f install/D' | sed -e 's/install/install -d/' | sh
+grep -E '^apt-get' instalar-* | cut -f 2 -d : | grep install | sed -e '/-f install/D' | sh
+grep -E '^xterm -e wget' instalar-* | cut -f 2- -d ":" | sed -e 's/xterm -e //g' | sh
+grep -E '^wget -c' instalar-* | cut -f 2- -d ":" | sh
+

@@ -1,0 +1,510 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+
+myplaca=`lspci | grep VGA | grep nVidia | cut -f 2- -d " "`
+
+versao="9746"
+md5sum='cf0cdbd9099a6df028de429044e7f4da  NVIDIA-Linux-x86-1.0-9746-pkg1.run'
+
+hlversao="9631"
+hlmd5sum='3676f622897d22f1815365b44139899e  NVIDIA-Linux-x86-1.0-9631-pkg1.run'
+
+lversao="7184"
+lmd5sum='68cf7f155786daf6946b9daeb64c7a35  NVIDIA-Linux-x86-1.0-7184-pkg1.run'
+
+souroot=`whoami`
+if [ "$souroot" != "root" ]; then
+  kdialog --msgbox "Desculpe. Este script deve ser executado como root"
+  exit 2
+fi
+
+
+sudo killall synaptic apt-get dpkg
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+clear
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar Drivers 3D para placas nVidia " \
+--radiolist "Este script instala os drivers 3D para placas nVidia. 
+O driver permite que você rode os games 3D e outros aplicativos usando todos os recursos da placa de vídeo. A instalação é basicamente automatizada. Lembre-se que assim como todos os ícones mágicos, este script só funciona se você estiver conectado ou tiver instalado do CD do Kokar.\n\n
+O driver da nVidia possui três versões distintas. A versão $versao é a mais recente, destinada às Geforce 6100 em diante. Ela *NÃO* funciona em conjunto com placas anteriores.\n
+A versão $hlversao (Legacy1) oferece suporte às Geforce 2, Geforce 3 e Geforce 4, incluindo as Geforce 2 MX e Geforce 4 MX e as Geforce 2 onboard.\n
+A versão $lversao (Legacy 2) é destinada às placas *realmente* antigas, incluindo as antigas placas TNT e TNT2, GeForce 256 e GeForce DDR, além das GeForce2 GTS, Ti e Ultra.\n\n
+A sua placa foi detectada pelo sistema como:\n
+$myplaca \n\n
+É necessário indicar corretamente qual driver instalar, caso contrário a aceleração 3D não funcionará. Se por acaso algo der errado durante a instalação e o modo gráfico não iniciar mais, você poderá reconfigurar o vídeo, logando-se como root e rodando o 
+comando *configurar-video* a partir do modo texto." 42 90 0 \
+"Instalar" "Versão $versao, para placas GeForce 6100 em diante" off \
+"Legacy1" "Versão $hlversao para placas Geforce 2, Geforce 3 e Geforce 4" off \
+"Legacy2" "Versão $lversao, para placas antigas" off \
+"Tutorial" "Leia meu artigo sobre os drivers da nVidia for Linux" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ]; then
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+if [ "$choice" = "Tutorial" ]; then
+  konqueror http://www.guiadohardware.net/guias/07/
+  exit 0
+fi
+
+if [ "$choice" = "Sair" ]; then
+  exit 0
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Instalar" ]; then
+
+clear
+  konqueror http://www.guiadohardware.net/guias/07/ &>/dev/null &
+sleep 5
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+BT="Instalar Drivers para Placas nVidia"
+
+T1="Instalar Drivers para Placas nVidia"
+M1="Este script ajudará na instalação dos drivers 3D para placas nVidia. Na página que abri abaixo estão as instruções completas de como instalar os drivers. Vou executar algumas pra você, baixando o arquivo, fazendo a alteração no fonte, compilando e finalmente instalando. Você precisará apenas editar o arquivo /etc/X11/xorg.conf, como descrito no artigo. Aproveite para ir dando uma boa lida enquando eu faço a minha parte, 
+logo chegará a sua vez."
+$DIA --backtitle "$BT" --title "$T1" --msgbox "$M1" 16 70
+ 
+clear
+
+sudo chmod 777 /packages
+cd /packages
+echo "cd /packages"
+sleep 2
+
+wget -c http://download.nvidia.com/XFree86/Linux-x86/1.0-$versao/NVIDIA-Linux-x86-1.0-$versao-pkg1.run
+wget -c http://download.nvidia.com/XFree86/Linux-x86/1.0-$versao/NVIDIA-Linux-x86-1.0-$versao-pkg1.run
+wget -c http://download.nvidia.com/XFree86/Linux-x86/1.0-$versao/NVIDIA-Linux-x86-1.0-$versao-pkg1.run
+
+clear 
+
+echo "Verificando MD5SUM do arquivo baixado..."
+touch NVIDIA-Linux-x86-1.0-$versao-pkg1.run
+assinatura=`md5sum NVIDIA-Linux-x86-1.0-$versao-pkg1.run`
+sleep 2
+
+while [ "$assinatura" != "$md5sum" ]; do
+
+clear
+echo "O arquivo veio corrompido ou incompleto. Vou deletá-lo e recomeçar o download." 
+echo "Pressione Enter para continuar."
+read pausa
+
+sudo rm -f NVIDIA-Linux-x86-1.0-$versao-pkg1.run
+
+wget -c http://download.nvidia.com/XFree86/Linux-x86/1.0-$versao/NVIDIA-Linux-x86-1.0-$versao-pkg1.run
+wget -c http://download.nvidia.com/XFree86/Linux-x86/1.0-$versao/NVIDIA-Linux-x86-1.0-$versao-pkg1.run
+wget -c http://download.nvidia.com/XFree86/Linux-x86/1.0-$versao/NVIDIA-Linux-x86-1.0-$versao-pkg1.run
+assinatura=`md5sum NVIDIA-Linux-x86-1.0-$versao-pkg1.run`
+
+done 
+
+echo "O arquivo parece ter sido baixado corretamente"
+sleep 3
+
+
+modprobe -r nvidia 2> /tmp/nvidia
+ERRORN=`cat /tmp/nvidia` 
+if [ "$ERRORN" = "FATAL: Module nvidia is in use." ]; then
+kdialog --msgbox "O driver da Nvidia está ativo, por isso não pode ser instalado de novo. Se você quer atualizá-lo ou reinstalá-lo, deve primeiro desativar o driver, editando o arquivo /etc/X11/xorg.conf e reiniciar o micro." 
+exit 0
+fi
+
+
+# Escreve o mini-script que abre o instalador a partir do modo texto
+[ -e "/root/.bash_profile.old" ] || mv /root/.bash_profile /root/.bash_profile.old &>/dev/null
+echo '#!/bin/sh' > /root/.bash_profile
+echo "cd /packages" >> /root/.bash_profile
+echo "dialog --msgbox 'Vou iniciar a instalação do driver nvidia. Responda "yes" quando o instalador perguntar sobre a configuração do vídeo, para que as alterações necessárias no arquivo /etc/X11/xorg.conf sejam feitas automaticamente' 0 0 " >> /root/.bash_profile
+echo "chmod +x NVIDIA-Linux-x86-1.0-$versao-pkg1.run" >> /root/.bash_profile
+echo "./NVIDIA-Linux-x86-1.0-$versao-pkg1.run" >> /root/.bash_profile
+echo 'dialog --msgbox "A instalação está completa. Pressione enter para reabrir o modo gráfico e testar a configuração.\nSe por acaso algo der errado e o modo gráfico não abrir mais, rode o comando \"configurar-video\" para restaurar a configuração original." 0 0 ' >> /root/.bash_profile
+echo 'dialog --msgbox "Em algumas placas é necessário adicionar a opção \"NvAGP\" \"0\" no arquivo /etc/X11/xorg.conf. Esta opção reduz o desempenho do vídeo, mas corrige problemas de compatibilidade com algumas placas PC-Chips. Se o vídeo não abrir, depois de instalar o driver, pode ser o seu caso.\nPara fazer a modificação, abra o arquivo */etc/X11/xorg.conf* usando o mcedit.\nA opção NvAGP é adicionada dentro da seção "Device", acima da linha Driver "nvidia", como em:\n\nSection \"Device\"\nOption \"NvAGP\" \"0\"\nIdentifier Card0\nDriver nvidia" 0 0 ' >> /root/.bash_profile
+echo "rm -f /root/.bash_profile" >> /root/.bash_profile
+echo "mv /root/.bash_profile.old /root/.bash_profile" >> /root/.bash_profile
+echo "/etc/init.d/kdm start" >> /root/.bash_profile
+echo "" >> /root/.bash_profile
+
+clear
+kdialog --msgbox "Para concluir a instalação, precisarei desativar temporariamente o ambiente gráfico.
+Ao clicar no OK, você irá para o prompt de login no modo texto. Para concluir a instalação, logue-se como 'root' (usando a senha definida durante a instalação) e siga as instruções do instalador."
+
+kdialog --msgbox "Para concluir a instalação, precisarei desativar temporariamente o ambiente gráfico.
+Ao clicar no OK, você irá para o prompt de login no modo texto. Para concluir a instalação, logue-se como 'root' (usando a senha definida durante a instalação) e siga as instruções do instalador."
+
+/etc/init.d/kdm stop
+
+fi
+
+
+
+
+########################################################################################################################################################################
+
+
+
+
+
+if [ "$choice" = "Legacy1" ]; then
+
+clear
+  konqueror http://www.guiadohardware.net/guias/07/ &>/dev/null &
+sleep 5
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+BT="Instalar Drivers para Placas nVidia"
+
+T1="Instalar Drivers para Placas nVidia"
+M1="Este script ajudará na instalação dos drivers 3D para placas nVidia. Na página que abri abaixo estão as instruções completas de como instalar os drivers. Vou executar algumas pra você, baixando o arquivo, fazendo a alteração no fonte, compilando e finalmente instalando. Você precisará apenas editar o arquivo /etc/X11/xorg.conf, como descrito no artigo. Aproveite para ir dando uma boa lida enquando eu faço a minha parte, 
+logo chegará a sua vez."
+$DIA --backtitle "$BT" --title "$T1" --msgbox "$M1" 16 70
+ 
+clear
+
+sudo chmod 777 /packages
+cd /packages
+echo "cd /packages"
+sleep 2
+
+wget -c http://download.nvidia.com/XFree86/Linux-x86/1.0-$hlversao/NVIDIA-Linux-x86-1.0-$hlversao-pkg1.run
+wget -c http://download.nvidia.com/XFree86/Linux-x86/1.0-$hlversao/NVIDIA-Linux-x86-1.0-$hlversao-pkg1.run
+wget -c http://download.nvidia.com/XFree86/Linux-x86/1.0-$hlversao/NVIDIA-Linux-x86-1.0-$hlversao-pkg1.run
+
+clear 
+
+echo "Verificando MD5SUM do arquivo baixado..."
+touch NVIDIA-Linux-x86-1.0-$hlversao-pkg1.run
+assinatura=`md5sum NVIDIA-Linux-x86-1.0-$hlversao-pkg1.run`
+sleep 2
+
+while [ "$assinatura" != "$hlmd5sum" ]; do
+
+clear
+echo "O arquivo veio corrompido ou incompleto. Vou deletá-lo e recomeçar o download." 
+echo "Pressione Enter para continuar."
+read pausa
+
+sudo rm -f NVIDIA-Linux-x86-1.0-$hlversao-pkg1.run
+
+wget -c http://download.nvidia.com/XFree86/Linux-x86/1.0-$hlversao/NVIDIA-Linux-x86-1.0-$hlversao-pkg1.run
+wget -c http://download.nvidia.com/XFree86/Linux-x86/1.0-$hlversao/NVIDIA-Linux-x86-1.0-$hlversao-pkg1.run
+wget -c http://download.nvidia.com/XFree86/Linux-x86/1.0-$hlversao/NVIDIA-Linux-x86-1.0-$hlversao-pkg1.run
+assinatura=`md5sum NVIDIA-Linux-x86-1.0-$hlversao-pkg1.run`
+
+done 
+
+echo "O arquivo parece ter sido baixado corretamente"
+sleep 3
+
+
+modprobe -r nvidia 2> /tmp/nvidia
+ERRORN=`cat /tmp/nvidia` 
+if [ "$ERRORN" = "FATAL: Module nvidia is in use." ]; then
+kdialog --msgbox "O driver da Nvidia está ativo, por isso não pode ser instalado de novo. Se você quer atualizá-lo ou reinstalá-lo, deve primeiro desativar o driver, editando o arquivo /etc/X11/xorg.conf e reiniciar o micro." 
+exit 0
+fi
+
+
+# Escreve o mini-script que abre o instalador a partir do modo texto
+[ -e "/root/.bash_profile.old" ] || mv /root/.bash_profile /root/.bash_profile.old &>/dev/null
+echo '#!/bin/sh' > /root/.bash_profile
+echo "cd /packages" >> /root/.bash_profile
+echo "dialog --msgbox 'Vou iniciar a instalação do driver nvidia. Responda "yes" quando o instalador perguntar sobre a configuração do vídeo, para que as alterações necessárias no arquivo /etc/X11/xorg.conf sejam feitas automaticamente' 0 0 " >> /root/.bash_profile
+echo "chmod +x NVIDIA-Linux-x86-1.0-$hlversao-pkg1.run" >> /root/.bash_profile
+echo "./NVIDIA-Linux-x86-1.0-$hlversao-pkg1.run" >> /root/.bash_profile
+echo 'dialog --msgbox "A instalação está completa. Pressione enter para reabrir o modo gráfico e testar a configuração.\nSe por acaso algo der errado e o modo gráfico não abrir mais, rode o comando \"configurar-video\" para restaurar a configuração original." 0 0 ' >> /root/.bash_profile
+echo 'dialog --msgbox "Em algumas placas é necessário adicionar a opção \"NvAGP\" \"0\" no arquivo /etc/X11/xorg.conf. Esta opção reduz o desempenho do vídeo, mas corrige problemas de compatibilidade com algumas placas PC-Chips. Se o vídeo não abrir, depois de instalar o driver, pode ser o seu caso.\nPara fazer a modificação, abra o arquivo */etc/X11/xorg.conf* usando o mcedit.\nA opção NvAGP é adicionada dentro da seção "Device", acima da linha Driver "nvidia", como em:\n\nSection \"Device\"\nOption \"NvAGP\" \"0\"\nIdentifier Card0\nDriver nvidia" 0 0 ' >> /root/.bash_profile
+echo "rm -f /root/.bash_profile" >> /root/.bash_profile
+echo "mv /root/.bash_profile.old /root/.bash_profile" >> /root/.bash_profile
+echo "/etc/init.d/kdm start" >> /root/.bash_profile
+echo "" >> /root/.bash_profile
+
+clear
+kdialog --msgbox "Para concluir a instalação, precisarei desativar temporariamente o ambiente gráfico.
+Ao clicar no OK, você irá para o prompt de login no modo texto. Para concluir a instalação, logue-se como 'root' (usando a senha definida durante a instalação) e siga as instruções do instalador."
+
+kdialog --msgbox "Para concluir a instalação, precisarei desativar temporariamente o ambiente gráfico.
+Ao clicar no OK, você irá para o prompt de login no modo texto. Para concluir a instalação, logue-se como 'root' (usando a senha definida durante a instalação) e siga as instruções do instalador."
+
+/etc/init.d/kdm stop
+
+fi
+
+
+
+
+
+########################################################################################################################################################################
+
+
+
+
+if [ "$choice" = "Legacy2" ]; then
+
+sudo chmod 777 /packages
+cd /packages
+echo "cd /packages"
+sleep 2
+
+wget -c http://download.nvidia.com/XFree86/Linux-x86/1.0-$lversao/NVIDIA-Linux-x86-1.0-$lversao-pkg1.run
+wget -c http://download.nvidia.com/XFree86/Linux-x86/1.0-$lversao/NVIDIA-Linux-x86-1.0-$lversao-pkg1.run
+wget -c http://download.nvidia.com/XFree86/Linux-x86/1.0-$lversao/NVIDIA-Linux-x86-1.0-$lversao-pkg1.run
+
+clear 
+
+echo "Verificando MD5SUM do arquivo baixado..."
+touch NVIDIA-Linux-x86-1.0-$lversao-pkg1.run
+assinatura=`md5sum NVIDIA-Linux-x86-1.0-$lversao-pkg1.run`
+sleep 2
+
+while [ "$assinatura" != "$lmd5sum" ]; do
+
+clear
+echo "O arquivo veio corrompido ou incompleto. Vou deletá-lo e recomeçar o download." 
+echo "Pressione Enter para continuar."
+read pausa
+
+sudo rm -f NVIDIA-Linux-x86-1.0-$lversao-pkg1.run
+
+wget -c http://download.nvidia.com/XFree86/Linux-x86/1.0-$lversao/NVIDIA-Linux-x86-1.0-$lversao-pkg1.run
+wget -c http://download.nvidia.com/XFree86/Linux-x86/1.0-$lversao/NVIDIA-Linux-x86-1.0-$lversao-pkg1.run
+wget -c http://download.nvidia.com/XFree86/Linux-x86/1.0-$lversao/NVIDIA-Linux-x86-1.0-$lversao-pkg1.run
+assinatura=`md5sum NVIDIA-Linux-x86-1.0-$versao-pkg1.run`
+
+done 
+
+echo "O arquivo parece ter sido baixado corretamente"
+sleep 3
+
+
+modprobe -r nvidia 2> /tmp/nvidia
+ERRORN=`cat /tmp/nvidia` 
+if [ "$ERRORN" = "FATAL: Module nvidia is in use." ]; then
+kdialog --msgbox "O driver da Nvidia está ativo, por isso não pode ser instalado de novo. Se você quer atualizá-lo ou reinstalá-lo, deve primeiro desativar o driver, editando o arquivo /etc/X11/xorg.conf e reiniciar o micro." 
+exit 0
+fi
+
+# Escreve o mini-script que abre o instalador a partir do modo texto
+[ -e "/root/.bash_profile.old" ] || mv /root/.bash_profile /root/.bash_profile.old &>/dev/null
+echo '#!/bin/sh' > /root/.bash_profile
+echo "cd /packages" >> /root/.bash_profile
+echo "dialog --msgbox 'Vou iniciar a instalação do driver nvidia. Responda "yes" quando o instalador perguntar sobre a configuração do vídeo, para que as alterações necessárias no arquivo /etc/X11/xorg.conf sejam feitas automaticamente' 0 0 " >> /root/.bash_profile
+echo "chmod +x NVIDIA-Linux-x86-1.0-$versao-pkg1.run" >> /root/.bash_profile
+echo "./NVIDIA-Linux-x86-1.0-$versao-pkg1.run" >> /root/.bash_profile
+echo 'dialog --msgbox "A instalação está completa. Pressione enter para reabrir o modo gráfico e testar a configuração.\nSe por acaso algo der errado e o modo gráfico não abrir mais, rode o comando \"configurar-video\" para restaurar a configuração original." 0 0 ' >> /root/.bash_profile
+echo 'dialog --msgbox "Este script utiliza por padrão a opção 'Option NvAGP 0', que garante compatibilidade com mais placas, mas causa perda de desempenho nas placas mais atuais. Você vai encontrar informações sobre como ativar o AGP e ativar outras otimizações (que podem ou não ser suportadas pela sua placa) lendo o tutorial." 0 0 ' >> /root/.bash_profile
+echo 'sed -i -e "s/nvidia/nv/g" /etc/X11/xorg.conf' > /root/.bash_profile
+echo 'sed -i -e "s/nv/nvidia/g" /etc/X11/xorg.conf' > /root/.bash_profile
+echo 'echo "Ativando driver: Localizando expressao *nv* e substituindo por *nvidia*"; sleep 1' > /root/.bash_profile
+echo 'sed -i -e "s/fbdev/nvidia/g" /etc/X11/xorg.conf' > /root/.bash_profile
+echo 'echo "Ativando driver: Localizando expressao *fbdev* e substituindo por *nvidia*"; sleep 1' > /root/.bash_profile
+echo 'sed -i -e "s/vesa/nvidia/g" /etc/X11/xorg.conf' > /root/.bash_profile
+echo 'Ativando driver: Localizando expressao *vesa* e substituindo por *nvidia*"; sleep 1' > /root/.bash_profile
+echo 'sed -i -e "\/Load\ \ \"dri\"/D" /etc/X11/xorg.conf' > /root/.bash_profile
+echo 'echo "Ativando driver: Removendo a linha *Load dri*"; sleep 1' > /root/.bash_profile
+echo 'sed -i -e "\/Load\ \ \"GLcore\"/D" /etc/X11/xorg.conf' > /root/.bash_profile
+echo 'echo "Ativando driver: Removendo a linha *Load GLcore*"; sleep 1' > /root/.bash_profile
+echo 'sed -i -e "\/Load\ \ \"dbe\"/D" /etc/X11/xorg.conf' > /root/.bash_profile
+echo 'echo "Ativando driver: Removendo a linha *Load dbe*"; sleep 1' > /root/.bash_profile
+echo 'sed -i -e "s/\#Option\ \"NvAGP\"\ \"0\"/Option\ \"NvAGP\"\ \"0\"/g" /etc/X11/xorg.conf' > /root/.bash_profile
+echo 'echo 'Ativando driver: Adicionando a linha Option "NvAGP" "0"'; sleep 1' > /root/.bash_profile
+echo 'sed -i -e "s/\#\ Load\ \ \"glx\"/\ Load\ \ \"glx\"/g" /etc/X11/xorg.conf' > /root/.bash_profile
+echo 'sed -i -e "s/\#\ Load\ \ \"dbe\"/\ Load\ \ \"dbe\"/g" /etc/X11/xorg.conf' > /root/.bash_profile
+echo 'sleep 1' > /root/.bash_profile
+echo 'modprobe nvidia' > /root/.bash_profile
+echo 'echo 'modprobe nvidia' > /tmp/nvidia' > /root/.bash_profile
+echo 'mv /tmp/nvidia /etc/rcS.d/S54nvidia' > /root/.bash_profile
+echo 'chmod +x /etc/rcS.d/S54nvidia' > /root/.bash_profile
+echo "rm -f /root/.bash_profile" >> /root/.bash_profile
+echo "mv /root/.bash_profile.old /root/.bash_profile" >> /root/.bash_profile
+echo "/etc/init.d/kdm start" >> /root/.bash_profile
+echo "" >> /root/.bash_profile
+
+clear
+kdialog --msgbox "Para concluir a instalação, precisarei desativar temporariamente o ambiente gráfico.
+Ao clicar no OK, você irá para o prompt de login no modo texto. Para concluir a instalação, logue-se como 'root' (usando a senha definida durante a instalação) e siga as instruções do instalador."
+
+kdialog --msgbox "Para concluir a instalação, precisarei desativar temporariamente o ambiente gráfico.
+Ao clicar no OK, você irá para o prompt de login no modo texto. Para concluir a instalação, logue-se como 'root' (usando a senha definida durante a instalação) e siga as instruções do instalador."
+
+/etc/init.d/kdm stop
+
+fi
+
+exit 0
+
+
+# Este é o script antigo, que não funciona com as versões atuais do driver
+
+chmod +x NVIDIA-Linux-x86-1.0-$lversao-pkg1.run
+./NVIDIA-Linux-x86-1.0-$lversao-pkg1.run -x
+cd NVIDIA-Linux-x86-1.0-$lversao-pkg1
+cd usr/src/nv
+
+export IGNORE_CC_MISMATCH=1
+make module
+make install
+
+cd ../../X11R6/lib/modules/drivers/
+cp nvidia_drv.so /usr/lib/xorg/modules/drivers/
+cd ../extensions/
+cp -a libglx.so.1.0.$lversao /usr/lib/xorg/modules/extensions/
+ln -sf /usr/lib/xorg/modules/extensions/libglx.so.1.0.$lversao /usr/lib/xorg/modules/extensions/libglx.so 
+
+
+cd ../../../ 
+cp -a --reply=yes usr/bin/nvidia-settings /usr/bin/
+
+cd /packages 
+rm -rf NVIDIA-Linux-x86-1.0-$lversao-pkg1
+
+echo \alias char-major-195 nvidia >> /etc/modules.conf 
+echo "echo \alias char-major-195 nvidia >> /etc/modules.conf"
+sleep 2
+
+echo \alias char-major-195 nvidia >> /etc/modutils/aliases 
+echo "echo \alias char-major-195 nvidia >> /etc/modutils/aliases"
+sleep 2
+
+update-modules
+clear
+
+# Cria o ícone para o nvidia-settings ##
+
+cd /home
+for i in *; do
+rm -f /home/$i/Meu\ Computador/Configuração\ do\ driver\ nVidia 
+
+echo \'[Desktop Entry]
+Comment=
+Comment[pt_BR]=
+Encoding=UTF-8
+Exec=sudo-verificar; sudo nvidia-settings
+GenericName=
+GenericName[pt_BR]=
+Icon=mycomputer
+MimeType=
+Name=ConfiguraÃ§Ã£o do driver nVidia
+Name[pt_BR]=ConfiguraÃ§Ã£o do driver nVidia
+Path=
+StartupNotify=true
+Terminal=false
+TerminalOptions=
+Type=Application
+X-DCOP-ServiceType=
+X-KDE-SubstituteUID=false
+X-KDE-Username=\' >> /home/$i/Meu\ Computador/Configuração\ do\ driver\ nVidia
+
+chown "$i"."$i" /home/$i/Meu\ Computador/Configuração\ do\ driver\ nVidia 
+
+done
+clear
+
+#####
+
+
+T1="Instalar Drivers para Placas nVidia"
+M1="Se voce nao recebeu nenhuma mensagem de erro ate aqui, significa que os drivers estao corretamente instalados.
+Voce tem agora duas opcoes para editar o arquivo de configuracao do X.\n
+Posso tentar fazer as alteracoes necessarias automaticamente (Sim) ou posso manter seu arquivo de configuracao 
+inalterado para que voce faca as alteracoes descritas no tutorial manualmente (Não).
+Voce deseja que as alteracoes sejam feitas automaticamente?"
+$DIALOG --title "$T1" --yesno "$M1" 18 72
+x=$?
+if [ $x = 0 ] ; then
+
+cp -a --reply=no /etc/X11/xorg.conf /etc/X11/xorg.conf.original
+
+
+
+
+kdialog --yesno "Gostaria de testar a nova configuração?" 2>/dev/null
+if [ $? = "0" ]
+then
+
+sudo rm -f /root/.xinitrc
+sudo touch /root/.xinitrc
+sudo chmod 777 /root/.xinitrc
+echo 'xsetroot -solid "#C0C0C0"
+kdialog --msgbox "Se você está vendo esta mensagem, significa que a configuração configuração do vídeo está funcionando. 
+Clique no Ok para voltar."
+exit 0' >> /root/.xinitrc
+
+sudo chmod 744 /root/.xinitrc
+sudo cp -a --reply=yes /root/.xinitrc /home/root/
+ 
+sudo xinit -- :4
+
+sudo rm -f /root/.xinitrc
+sudo rm -f /home/root/.xinitrc
+sudo touch /root/.xinitrc
+sudo chmod 777 /root/.xinitrc
+sudo echo 'startkde' >> /root/.xinitrc
+sudo chmod 744 /root/.xinitrc
+sudo cp -a --reply=yes /root/.xinitrc /home/root/
+
+
+kdialog --yesno "A nova seção do X abriu corretamente, exibindo a mensagem de aviso? Caso a abertura tenha falhado significa que a configuração feita está incorreta. 
+Neste caso responda 'não' para que a configuração antiga seja restaurada." 2>/dev/null
+
+  if [ $? = "1" ]; then
+    rm -f /etc/X11/xorg.conf
+    mv /etc/X11//etc/X11/xorg.conf.original /etc/X11/etc/X11/xorg.conf 
+    kdialog --msgbox "A configuração antiga foi restaurada."
+    exit 0
+  fi 
+
+fi
+
+kdialog --msgbox "Você pode ativar a nova configuração reiniciando o X. Para isso, pressione simultaneamente as teclas CTRL ALT e BACKSPACE. 
+Se você ativou uma resolução ou taxa de atualização não suportada pelo seu monitor (e não testou) e por isso o modo gráfico não abrir mais, logue-se como root no modo texto e execute o comando 'configurar-video' para restaurar a configuração padrão." 2>/dev/null
+
+fi
+
+
+if [ $x = 1 ] ; then
+
+ T1="Instalar Drivers para Placas nVidia"
+ M1="Por enquanto nao foi feita nenhuma modificacao na configuracao do video. Depois de concluir a instalacao o X sera 
+ reaberto ainda usando as configuracoes antigas. Edite o /etc/X11/XF86Config-4 fazendo as alteracoes manualmente e 
+ reinicie o modo grafico novamente para ativar o driver.\n\n
+ "
+ $DIALOG --title "$T1" --msgbox "$M1" 15 60
+
+fi
+
+clear 
+kdialog --msgbox "Este script utiliza por padrão a opção 'Option NvAGP 0', que garante compatibilidade com mais placas, mas causa perda de desempenho nas placas mais atuais. Você vai encontrar informações sobre como ativar o AGP e ativar outras otimizações (que podem ou não ser suportadas pela sua placa) lendo o tutorial." 2>/dev/null
+
+konqueror http://www.guiadohardware.net/guias/07/ & 
+
+exit 0
+
+
+fi
+
+
+
+
+
+
+

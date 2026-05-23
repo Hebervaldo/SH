@@ -1,0 +1,19 @@
+#!/bin/sh
+
+teste2=`echo $1 | cut -d "/" -f 1-2`
+cd $teste2
+teste2=`echo $1 | cut -d "/" -f 1-3`
+cd $teste2
+teste2=`echo $1 | cut -d "/" -f 1-4`
+cd $teste2
+teste2=`echo $1 | cut -d "/" -f 1-5`
+cd $teste2
+teste2=`echo $1 | cut -d "/" -f 1-6`
+cd $teste2
+teste2=`echo $1 | cut -d "/" -f 1-7`
+cd $teste2
+clear 
+
+upload=`kdialog --inputbox "Taxa maxima de upload" 8`
+btdownloadcurses --max_upload_rate $upload "$1"
+

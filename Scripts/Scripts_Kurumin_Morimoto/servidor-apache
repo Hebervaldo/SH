@@ -1,0 +1,60 @@
+#!/bin/sh
+# Instalar Apache, php e Webalizer, escrito por Carlos E. Morimoto
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+sudo killall synaptic apt-get dpkg
+clear
+
+
+kdialog --msgbox "Este script irá instalar o servidor Apache no seu micro, ele é o servidor Web mais usado no mundo, com muitos recursos e uma baixa utilização dos recursos da máquina. Este script instala o Apache 2, juntamente com o suporte a php4 e o webalizer."
+
+
+sudo apt-get -f install
+
+sudo apt-get install apache2
+sudo apt-get install apache2-utils
+
+sudo apt-get install php4
+sudo apt-get install php4-mysql
+sudo apt-get install libapache2-mod-php4
+sudo a2enmod php4
+
+sudo apt-get install webalizer
+
+sudo /etc/init.d/apache2 restart
+
+konqueror http://127.0.0.1
+
+kdialog --msgbox "O diretório raiz do servidor Web é por default a pasta /var/www. 
+Para colocar seu site no ar você precisa apenas copiar os arquivos para dentro dela. O arquivo /var/www/index.html ou /var/www/index.php será a página principal do site. 
+A configuração dos sites disponíveis no servidor vão nas pastas /etc/apache/sites-available e /etc/apache/sites-enabled. 
+Como os nomes sugerem, a primeira pasta armazena a configuração de todos os sites hospedados no servidor, mas apenas os sites que estiverem presentes na pasta 'sites-enabled' ficam disponíveis. Quando é necessário suspender temporariamente um site por falta de pagamento, você simplesmente remove o link na pasta 'sites-enabled', sem precisar mexer na configuração. 
+A mesma idéia de aplica aos módulos. A pasta 'mods-available' contém a configuração e scripts de inicialização para todos os módulos disponíveis, mas apenas os módulos referenciados (através de um link) na pasta 'mods-enabled' são realmente carregados. 
+Muita gente simplesmente cria e deleta os links manualmente, mas isso pode ser feito mais rapidamente usando os comandos 'a2enmod' e 'a2dismod', que ativam e desativam módulos específicos. Para desativar o suporte a PHP, por exemplo, você usaria o comando: a2dismod php4
+Para ativá-lo novamente, usaria: a2enmod php4
+Lembre-se de que, ao mexer na configuração dos módulos, é sempre necessário recarregar a configuração, para que a alteração entre em vigor: service apache2 force-reload
+Você tem o mesmo efeito se simplesmente reiniciar o Apache, mas isso não é aconselhável num sistema de produção, pois vai derrubar temporariamente todos os sites hospedados no servidor ;).
+Você pode alterar outras configurações do Apache 2 no arquivo /etc/apache2/apache2.conf."
+
+kdialog --msgbox "Junto com o Apache foi instalado também o Webalizer, que é um gerador de estatísticas de acesso, para atualizar as estatísticas, basta chamar o comando *sudo webalizer* e acessar a pasta /webalizer dentro do seu servidor web. 
+O arquivo de configuração do Webalizer é o * /etc/webalizer.conf *. É importante que você revise o arquivo de configuração, indicando pelo menos a localização correta do arquivo de configuração do Apache, que é o /var/log/apache2/access.log"
+
+sudo kedit /etc/webalizer.conf
+
+sudo webalizer 
+
+konqueror http://127.0.0.1/webalizer 
+konqueror http://www.guiadohardware.net/linux/dicas/70.htm
+
+kdialog --msgbox "Vou agora abrir o '/etc/apache2/ports.conf', o arquivo de configuração de portas do Apache 2. Se você pretende disponibilizar um servidor Web na sua conexão ADSL, não se esqueça de alterar a porta default, pois a Telefonica, Brasil Telecon e outras operadoras bloqueiam a porta 80 no serviço.
+Originalmente o arquivo vem com uma única linha:
+Listen 80
+Para fazer com que seu servidor escute também a porta 8080, você adicionaria uma nova linha, como em:
+Listen 80
+Listen 8080"
+
+sudo kedit /etc/apache2/ports.conf
+sudo /etc/init.d/apache2 restart
+
+

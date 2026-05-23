@@ -1,0 +1,28 @@
+#!/bin/sh
+# Por Carlos E. Morimoto
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+mkdir ~/tmp
+clear
+
+kdialog --msgbox "Este programa tenta baixar fotos de uma câmera fotográfica digital ligada na porta USB do micro usando o libgphoto2. 
+Câmeras USB suportadas pelo gphoto são detectadas automaticamente. Ligue sua câmera, escolha o local para onde será feito o download das imagens e clique em OK."
+
+DIR=`kdialog --getexistingdirectory "/home/$USER"`
+
+echo $DIR 
+sleep 3
+
+sudo mount -t usbdevfs usbdevfs /proc/bus/usb
+clear 
+
+cd $DIR
+
+sudo gphoto2 --auto-detect
+sudo gphoto2 --get-all-files
+
+sleep 2 
+
+konqueror $DIR

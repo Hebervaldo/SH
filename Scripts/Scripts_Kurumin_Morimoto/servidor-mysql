@@ -1,0 +1,69 @@
+#!/bin/sh
+# Instalação e configuração de um servidor mysql
+# Por Angelo Valle
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+clear
+
+sudo killall synaptic apt-get dpkg
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar servidor web " \
+--radiolist "Selecione abaixo a opção desejada:" 15 60 0 \
+"MySQL" "Instalar MySQL mais recente" off \
+"Sair" "Sair sem fazer nada" on 2> /tmp/checklist.tmp.$$
+retval=$?
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+
+#Instalar MySQL
+if [ "$choice" = "MySQL" ];
+then
+ sudo apt-get -f install
+ sudo dpkg --configure -a
+
+ sudo apt-get install mysql-server
+ sudo apt-get install mysql-client
+ sudo apt-get install mysql-navigator
+ sleep 8
+
+ sudo mysql_install_db 
+ sudo /etc/init.d/mysql start
+
+clear
+echo " "
+echo "Digite uma senha para a conta root do seu servidor MySQL"
+echo "(a senha é mostrada na tela)"
+echo " "
+read senha
+
+ sudo mysqladmin -u root password $senha
+ echo " " 
+ echo "sudo mysqladmin -u root password $senha"
+ sleep 3
+
+clear 
+
+
+ MSG="Pronto! Seu servidor de MySQL já está instalado e ativo.\n\n
+Sua senha de root é $senha.\n\n
+Para mudar sua senha dê o comando como root:\nmysqladmin -u root password SUA_NOVA_SENHA"
+ $DIALOG --msgbox "$MSG" 15 60
+fi 
+
+
+
+#...............................................................................................
+#Sair
+if [ "$choice" = "Sair" ];
+then
+ exit 0
+fi
+
+exit 0

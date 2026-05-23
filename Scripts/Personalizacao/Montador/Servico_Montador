@@ -1,0 +1,59 @@
+#!/bin/bash
+# /etc/init.d/Servico_Montador
+# chkconfig: 2345 80 30
+
+LOCK="/tmp/Servico_Montador.lock"
+
+do_start()
+{
+        if [ ! -e "$LOCK" ]
+	then
+		echo "Iniciando o Servico_Montador.sh."
+		touch "$LOCK"
+		"/usr/local/sbin/Servico_Montador.sh" &
+	else
+                echo "O Servico_Montador.sh ja esta em execucao."
+        fi
+}
+
+do_stop() 
+{
+        if [ -e "$LOCK" ]
+	then
+		echo "Parando o Servico_Montador.sh."
+		rm "$LOCK" 2> "/dev/null"
+        	exit 0
+
+	else
+                echo "O Servico_Montador.sh ja esta parado."
+	fi
+}
+
+do_restart() 
+{
+	do_stop
+	do_start
+}
+
+case "$1" in
+        start)
+                do_start
+                ;;
+        stop)
+                do_stop
+                ;;
+        restart)
+                do_restart
+                ;;
+        status)
+        	if [ -e "$LOCK" ]
+                then
+                        echo "O Servico_Montador.sh esta em execucao."
+                else
+                        echo "O Servico_Montador.sh esta parado."
+                fi
+                ;;
+        *)
+                echo "Modo de uso: /etc/init.d/Servico_Montador (start|stop|restart|status)"
+                ;;
+esac

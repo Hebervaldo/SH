@@ -1,0 +1,165 @@
+#!/bin/sh
+# Copiar pacotes do Kokar
+# Escrito por Carlos E. Morimoto
+
+echo " " >> ~/temp
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --title "Kokar" \
+--backtitle "Copiar pacotes do Kokar para o HD" \
+--radiolist "Este script copia os arquivos do CD do Kokar para o HD. Estes pacotes permitem instalar os ícones mágicos sem 
+estar conectado à internet, algo útil para quem acessa via modem ou simplesmente não tem paciencia para ficar baixando 
+os 70 MB do OpenOffice. Serão usados aproximandamente 650 MB de espaço em disco. Você pode baixar o ISO do CD clicando no icone
+Baixar ISO do Kokar via bittorrent ou comprar um CD já gravado no http://www.guiadohardware.net/linux/kurumin\n
+" 27 72 0 \
+"CD" "Instalar o Kokar a partir de um CD gravado" off \
+"ISO" "Instalar a partir de um arquivo ISO salvo numa pasta" off \
+"Remover" "Remover os pacotes do Kokar para liberar espaço no HD" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "CD" ]; then
+
+# Verifica e pede o CD:
+sudo mount /mnt/cdrom
+listcd=`ls /mnt/cdrom`
+if [ -z "$listcd" ]; then
+  sudo umount /mnt/cdrom
+  sudo umount /mnt/cdrom
+  sudo eject /mnt/cdrom 
+  clear 
+  kdialog --caption "CD do Kokar" --icon cd --msgbox "Coloque o CD-ROM do Kokar na bandeja"
+  sudo eject -t /mnt/cdrom 
+  sudo mount /mnt/cdrom
+fi
+
+# Verifica de novo:
+listcd=`ls /mnt/cdrom`
+if [ -z "$listcd" ]; then
+  kdialog --caption "CD do Kokar" --icon cd --msgbox "Desculpe, não foi possível encontrar os arquivos do Kokar no CD inserido. A instalação foi abortada"
+  exit 2
+fi
+
+
+# Copiar pacotes e cache do apt 
+ 
+clear
+echo ""
+echo "Copiando pacotes do Kokar para o HD..."
+echo ""
+sudo cp -rfv /mnt/cdrom/packages/* /packages/
+sudo cp -rfv /mnt/cdrom/var/cache/apt/archives/* /var/cache/apt/archives/
+
+sudo cp -a --reply=yes /mnt/cdrom/etc/apt/sources.list /etc/apt/
+
+mkdir -p /home/$USER/tmp/
+cp -fv /mnt/cdrom/apt.tar.gz /home/$USER/tmp/
+cd /home/$USER/tmp/
+sudo tar -zxvf apt.tar.gz
+cd var/lib/apt/lists/
+sudo cp -fv ./* /var/lib/apt/lists/ 
+sudo cp -fv partial/* /var/lib/apt/lists/partial/ 
+
+rm -rf /home/$USER/tmp/apt.tar.gz
+tempodir=`echo /home/$USER/tmp/var`
+rm -rf /home/$USER/tmp/var
+sudo rm -rf $tempodir
+
+sudo umount /mnt/cdrom
+sudo eject /mnt/cdrom 
+
+kdialog --caption "CD do Kokar" --icon cd --msgbox "A cópia foi concluída."
+
+fi
+
+
+
+# -----------------------------------
+
+if [ "$choice" = "ISO" ]; then
+
+kdialog --caption 'Copiar pacotes do Kokar para o HD' --icon cd --msgbox "Este script recupera os arquivos do Kokar que você gerou usando o icone mágico 'Gerar cd do kokar com programas instalados'. Ao reinstalar o sistema, ou instalar em outro micro, é interessante fazer antes um kokar e depois recuperar os arquivos usando este script.               
+Você pode também comprar seu CD do Kokar no http://www.guiadohardware.net"
+
+sudo mkdir /mnt/kokar
+clear
+
+diretoriokokar=`kdialog --caption 'Indique a localização do arquivo .ISO do Kokar:' --icon cd --getopenfilename "/home/$USER" "*.iso"`
+
+sudo mount -t iso9660 -o loop $diretoriokokar /mnt/kokar
+
+# Verifica se o iso foi montado:
+listcd=`ls /mnt/kokar`
+if [ -z "$listcd" ]; then
+  kdialog --caption "CD do Kokar" --icon cd --msgbox "Desculpe, não foi possível encontrar os arquivos do Kokar no ISO indicado. A instalação foi abortada"
+  exit 2
+fi
+
+
+# Copiar pacotes e cache do apt 
+ 
+clear
+echo ""
+echo "Copiando pacotes do Kokar para o HD..."
+echo ""
+sudo cp -rfv /mnt/kokar/packages/* /packages/
+sudo cp -rfv /mnt/kokar/var/cache/apt/archives/* /var/cache/apt/archives/
+
+sudo cp -a --reply=yes /mnt/kokar/etc/apt/sources.list /etc/apt/
+
+sudo cp -fv /mnt/kokar/apt.tar.gz /tmp/
+
+mkdir -p /home/$USER/tmp/
+sudo cp -vf /mnt/kokar/apt.tar.gz /home/$USER/tmp/
+cd /home/$USER/tmp/
+sudo tar -zxvf apt.tar.gz
+cd var/lib/apt/lists/
+sudo cp -fv ./* /var/lib/apt/lists/ 
+sudo cp -fv partial/* /var/lib/apt/lists/partial/ 
+
+rm -rf /home/$USER/tmp/apt.tar.gz
+tempodir=`echo /home/$USER/tmp/var`
+rm -rf /home/$USER/tmp/var &>/dev/null
+sudo rm -rf $tempodir
+
+
+sudo umount /mnt/kokar
+sudo rmdir /mnt/kokar
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ]; then
+
+kdialog --caption "Remover pacotes do Kokar?" --icon cd --yesno "Tem certeza que deseja apagar os pacotes do Kokar? Isso vai liberar o espaço ocupado no HD."
+
+if [ "$?" = "0" ]; then
+  echo "Removendo pacotes do Kokar..."
+  sudo k-clean-apt-get
+  sudo rm -rf /packages/*
+  echo "Feito."
+fi
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ]; then
+  exit 0
+fi
+
+
+
+exit 0

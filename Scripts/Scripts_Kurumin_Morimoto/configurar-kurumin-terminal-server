@@ -1,0 +1,101 @@
+#!/bin/sh
+
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+# Loop:
+continuar=0
+parar=1000
+while [ "$continuar" -lt "$parar" ]
+do
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+$DIALOG --icon "/usr/share/icons/ftp.xpm"\
+                  --title "Kurumin Terminal Server" \
+                  --left \
+                  --screen-center\
+                  --backtitle "Administrar o Kurumin Terminal Server" \
+                  --radiolist "Este script ajuda-o a gerenciar o Kurumin Terminal Server, que permite\n
+configurar uma rede de terminais leves em poucos minutos. " 26 80 0 \
+                "Instalar"   "Instalar o Kurumin Terminal Server" off \
+                "Reconfigurar"   "Reconfigurar o servidor Kurumin" off \
+                "Quotas"   "Configurar Quotas de disco para os usuários" off \
+                "Parar"   "Parar o servidor." off \
+                "Iniciar"   "Iniciar o servidor." off \
+          "Manual"   "Ler o tutorial de configuração do Kurumin Terminal Server" off \
+         "Sair"   "Fecha esta janela de configuração" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+ exit 0
+   
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+
+if [ "$choice" = "Instalar" ];
+then
+ xterm -T Root -bg black -fg green -cr red -ls -e sudo -s /usr/local/bin/instalar-kurumin-terminal-server
+   
+fi
+
+if [ "$choice" = "Reconfigurar" ];
+then
+
+	xterm -T Root -bg black -fg green -cr red -ls -e sudo -s /usr/local/bin/reconfigurar-kurumin-terminal-server
+   
+fi
+
+
+if [ "$choice" = "Quotas" ];
+then
+	
+configurar-quota
+       
+fi
+
+if [ "$choice" = "Parar" ];
+then
+	sudo /etc/init.d/dhcp3-server stop
+	sudo chmod -x /etc/init.d/dhcp3-server
+	sleep 3
+       
+fi
+
+
+if [ "$choice" = "Iniciar" ];
+then
+	sudo /etc/init.d/dhcp3-server start
+	sudo chmod +x /etc/init.d/dhcp3-server
+	sleep 3
+       
+fi
+
+if [ "$choice" = "Manual" ];
+then
+       konqueror http://www.guiadohardware.net/tutoriais/083/
+
+fi
+
+
+if [ "$choice" = "Sair" ];
+then
+       
+ exit 0
+
+fi
+
+
+
+done
+
+
+exit 0 

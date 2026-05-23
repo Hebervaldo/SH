@@ -1,0 +1,82 @@
+#!/bin/sh
+
+
+# Loop:
+continuar=0
+parar=1000
+while [ "$continuar" -lt "$parar" ]
+do
+
+
+DIALOG=Xdialog
+
+$DIALOG --icon "/usr/share/icons/ftp.xpm"\
+                  --title "Acessar Disquete" \
+                  --left \
+                  --screen-center\
+                  --backtitle "Acessar Disquete" \
+                  --radiolist "Este script ajuda a acessar ou formatar um disquete\n
+no Kurumin. Marque uma opção abaixo e clique\nem OK. " 18 50 0 \
+                "Acessar"   "Acessar um disquete no drive" off \
+                "Formatar"   "Formatar o disquete" off \
+	        "Sair"   "Fecha esta janela" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+
+if [ "$choice" = "Acessar" ];
+then
+	
+sudo umount /mnt/floppy 
+sudo umount /mnt/floppy 
+sudo umount /mnt/floppy 
+sudo mkdir /mnt/floppy 
+clear
+sudo mount -w -t msdos /dev/fd0 /mnt/floppy 
+sudo chmod -R 777 /mnt/floppy
+konqueror /mnt/floppy
+        
+fi
+
+
+
+if [ "$choice" = "Formatar" ];
+then
+	
+sudo umount /mnt/floppy 
+sudo umount /mnt/floppy 
+sudo umount /mnt/floppy 
+sudo umount /mnt/floppy 
+clear
+sudo kfloppy
+#sudo fdformat -n /dev/fd0
+#sudo mkdosfs /dev/fd0
+
+  
+fi
+
+if [ "$choice" = "Sair" ];
+then
+
+sudo umount /mnt/floppy 
+sudo umount /mnt/floppy 
+sudo umount /mnt/floppy 
+sudo umount /mnt/floppy 
+
+	exit 0
+
+fi
+
+
+
+done
+
+
+exit 0 
+
+
+
+
+

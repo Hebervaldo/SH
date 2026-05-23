@@ -1,0 +1,122 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+# Modificado por Júlio C. B. Monqueiro
+
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo killall synaptic apt-get dpkg
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar TuxRacer " \
+--radiolist "O TuxRacer é um joguinho 3D bem legal, onde o Tux vai descendo uma montanha de barriga e você precisa ao 
+mesmo tempo pegar todos os peixes pelo caminho e concluir o percurso dentro de um tempo limite.\n
+Assim como todos os outros jogos desta seção, é necessário ter uma placa 3D com os drivers 3D corretamente instalados para 
+jogar. Na seção *Suporte a Hardware* dos ícones mágicos você encontrará ícones para instalar os drivers 3D da nVidia e os drivers 
+DRI para placas i810 e ATI.\n
+" 28 70 0 \
+"Instalar" "Clique para instalar ou atualizar o programa" off \
+"Remover" "Remover o programa caso já instalado" off \
+"Abrir" "Marque esta opção para rodar o programa já instalado" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Instalar" ];
+then
+
+sudo apt-get -f install
+sudo dpkg --configure -a
+
+sudo apt-get install planetpenguin-racer planetpenguin-racer-extras
+
+sleep 8
+
+
+### Cria o ícone no menu:
+
+echo "Criando ícone no Menu..."
+
+nomeapp="TuxRacer"
+execapp="ppracer"
+catapp="Games"
+iconeapp="penguin"
+
+cat <<EOF >/tmp/$nomeapp.desktop
+[Desktop Entry]
+Encoding=UTF-8
+Name=$nomeapp 
+Exec=$execapp
+X-KDE-Library=libkwordpart
+GenericName=
+MimeType=
+Type=Application
+Icon=$iconeapp
+
+EOF
+
+sudo cp -a /tmp/$nomeapp.desktop /usr/share/applnk/$catapp/$nomeapp.desktop
+mkdir -p ~/.kde/share/applnk/$catapp/
+cp -a /tmp/$nomeapp.desktop  ~/.kde/share/applnk/$catapp/$nomeapp.desktop
+rm -f /tmp/$nomeapp.desktop
+
+kdialog --yesno "Deseja abrir o TuxRacer?"
+x=$?
+if [ $x = 0 ] ; then
+ppracer
+fi
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+sudo xterm -e apt-get remove planetpenguin-racer planetpenguin-racer-extras
+
+fi
+
+# -----------------------------------
+
+
+if [ "$choice" = "Abrir" ];
+then
+
+ppracer
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+exit 0
+
+------------------------------------ 
+
+
+exit 0
+
+

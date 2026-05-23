@@ -1,0 +1,99 @@
+#!/bin/sh
+
+/usr/local/bin/sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Configurar a rede via dhcp " \
+--radiolist "O pump, cliente de dhcp incluído no Kurumin tem problemas para configurar a rede 
+em conjunto com alguns servidores de dhcp. Este script faz uma configuração básica, usando 
+o dhclient, um cliente de dhcp alternativo que resolve o problema.\n\n
+Você pode usar este script também caso acesse a Internet via cabo, rádio ou outro serviço onde 
+seja necessário apenas configurar a rede via dhcp (obtendo o IP automáticamente) para navegar.\n
+" 26 70 0 \
+"Ativar" "Configurar a rede usando o dhclient e ativá-lo no boot" off \
+"Desativar" "Desativar o dhclient" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Ativar" ];
+then
+
+killall dhclient
+
+NETDEVICES="$(cat /proc/net/dev | awk -F: '/eth.:|tr.:|ath.:|wlan.:/{print $1}')"
+
+rede1=`echo $NETDEVICES | cut -d " " -f 1`
+
+placa2=`echo "$NETDEVICES" | wc -w`
+if [ "$placa2" = "2" ]; 
+then
+rede2=`echo $NETDEVICES | cut -d " " -f 2`
+fi
+
+if [ "$rede2" != "" ]; 
+then
+
+placa=`kdialog --combobox "Foram detectadas duas placas de rede no seu micro.
+Qual delas deve ser configurada via dhcp?" "$rede1" "$rede2"`
+
+else
+
+placa="$rede1"
+
+fi 
+
+sudo dhclient $placa
+sleep 3
+
+echo '#!/bin/sh' >> /tmp/kurumin-dhcpcd
+echo "dhclient $placa &" >> /tmp/kurumin-dhcpcd
+sudo mv /tmp/kurumin-dhcpcd /etc/init.d/kurumin-dhcpcd
+sudo chmod +x /etc/init.d/kurumin-dhcpcd
+sudo ln -sf /etc/init.d/kurumin-dhcpcd /etc/rcS.d/S70kurumin-dhcpcd
+
+kdialog --msgbox "A rede foi configurada via dhcp usando o dhclient. Você pode verificar a configuração rodando o comando ifconfig. O dhclient é um cliente de dhcp diferente do pump, usado por default no Kurumin. Ele funciona com alguns servidores de dhcp que não se entendem com o pump.
+A configuração feita usando este script é persistente, a partir de agora ele será ativado no boot, refazendo a configuração da rede.
+Para desativá-lo, execute novamente este script e seleciona e opção Desativar." -title "Ok"
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Desativar" ];
+then
+
+sudo killall dhclient
+sudo rm -f /etc/rcS.d/S70kurumin-dhcpcd
+sudo rm -f /etc/init.d/kurumin-dhcpcd
+sleep 3
+
+kdialog --msgbox "O dhclient foi desativado, a partir de agora você deve voltar a configurar a rede da forma tradicional, usando o Iniciar > Internet > Configurar rede local, ou chamando o script netcardconfig" -title "Ok"
+
+
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+exit 0
+

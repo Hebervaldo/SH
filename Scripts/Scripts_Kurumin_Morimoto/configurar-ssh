@@ -1,0 +1,11 @@
+#!/bin/sh
+# Configurar Servidor SSH
+# por Carlos E. Morimoto
+
+# Abre o novo painel:
+
+kmdr-executor /etc/Painel/ssh.kmdr
+
+exit 0
+
+

@@ -1,0 +1,9 @@
+#!/bin/sh
+
+driver="NVIDIA-Linux-x86-1.0-????-pkg1.run"  
+chmod +x $driver
+
+./$driver --add-this-kernel 
+
+
+

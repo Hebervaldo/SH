@@ -1,0 +1,14 @@
+#!/bin/sh
+
+kdesu "sudo kedit /etc/apt/sources.list; xterm -e apt-get update"
+
+echo " "
+echo " "
+echo "Concluído. Caso tenham aparecido mensagens de"
+echo "edite novamente o arquivo trocando os endereços"
+echo "dos mirrors com problemas."
+echo " "
+
+read pausa
+
+exit 0

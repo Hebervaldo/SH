@@ -1,0 +1,122 @@
+#!/bin/sh
+# Script de instalação dos ícones mágicos
+# Escrito por Carlos E. Morimoto
+
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+sudo killall synaptic apt-get dpkg
+export XDIALOG_HIGH_DIALOG_COMPAT=1
+DIALOG=Xdialog
+DIA=Xdialog
+
+
+$DIALOG --title "Ícones mágicos" \
+--backtitle " Instalar VNCserver " \
+--radiolist "Este script instala o TightVNC Server no Kurumin. Para abrir uma instância do servidor, chame o comando *vncserver* 
+usando o usuário desejado. Para se conectar ao servidor a partir dos clentes use o *vncviewer* incluído no Kurumin. O VNC é 
+multiplataforma, estão disponíveis também clientes e servidores para Windows e outras plataformas. O servidor VNC fica disponível 
+apenas ao ser chamado, ele não fica residente continuamente como o Apache ou o Proftpd.\n
+" 28 70 0 \
+"Instalar" "Instalar e abrir o programa" off \
+"Remover" "Remover o programa depois de instalado" off \
+"Tutorial" "Leia meu tutorial sobre o VNC" off \
+"Pagina" "Visite a página do projeto" off \
+"Sair" "Sair sem fazer nada" off 2> /tmp/checklist.tmp.$$
+retval=$?
+
+if [ $retval = 1 ];
+then
+  exit 0
+fi
+
+choice=`cat /tmp/checklist.tmp.$$`
+rm -f /tmp/checklist.tmp.$$
+
+# -----------------------------------
+
+if [ "$choice" = "Instalar" ];
+then
+
+
+sudo apt-get -f install
+sudo dpkg --configure -a
+
+sudo apt-get install tightvncserver
+sudo apt-get install tightvnc-java
+sleep 8 
+
+# cp -a --reply=yes /etc/skel-fix/Xsession-vnc /etc/X11/Xsession
+
+
+kedit /etc/skel-fix/vncserver-inst
+
+mkdir ~/.vnc/ &>/dev/null
+cp -a --reply=yes /etc/skel/.vnc/* ~/.vnc/ >/dev/null
+cp -f /etc/skel-fix/vncserver.desktop /home/$USER/Desktop >/dev/null
+cp -f /etc/skel-fix/vncserver.desktop ~/Desktop >/dev/null
+
+kdialog --msgbox "O servidor VNC foi instalado. Você pode ativar o servidor usando o comando 'vncserver' (executado usando seu login de usuário, não como root) ou através do ícone criado no desktop. Para abrir a conexão a partir do cliente, use o comando 'vncviewer servidor:1' ou as opções disponíveis no Iniciar > Redes e acesso remoto. 
+Existem clientes VNC para várias plataformas, incluindo Linux, Windows e Mac OS. Você pode baixar as versões do cliente para Windows e outros sistemas no http://realvnc.com/ ou http://www.tightvnc.com/"
+
+sleep 8
+
+fi
+
+# -----------------------------------
+
+if [ "$choice" = "Remover" ];
+then
+
+vncserver -kill :1
+vncserver -kill :2
+vncserver -kill :3
+sudo apt-get remove tightvncserver
+sudo apt-get remove tightvnc-java
+
+sleep 5
+
+
+fi
+
+# -----------------------------------
+
+
+if [ "$choice" = "Tutorial" ];
+then
+
+konqueror http://guiadohardware.net/tutoriais/066/
+
+fi
+
+
+# -----------------------------------
+
+
+if [ "$choice" = "Pagina" ];
+then
+
+konqueror http://www.tightvnc.com
+
+fi
+
+
+# -----------------------------------
+
+if [ "$choice" = "Sair" ];
+then
+
+exit 0
+
+fi
+
+
+
+exit 0
+
+
+
+
+
+

@@ -1,0 +1,45 @@
+#!/bin/sh
+# Por Carlos E. Morimoto
+
+
+
+sudo-verificar
+if [ "$?" = "2" ]; then exit 0; fi
+
+
+# Dica do py3vhq para funcionar com algumas pencans e webcans
+sudo modprobe stv680 
+
+sudo mount -t usbdevfs usbdevfs /proc/bus/usb
+sudo umount /mnt/camera
+sudo mkdir /mnt/camera
+sudo chmod 777 /mnt/camera
+
+clear
+echo "Executando comando:"
+echo "mount -w /dev/sda1 /mnt/camera"
+echo " "
+sleep 2
+echo "O sistema respondeu:"
+sudo mount -w /dev/sda1 /mnt/camera
+sleep 2
+echo " "
+echo " "
+echo "Se você recebeu uma mensagem parecida com:"
+echo " "
+echo '"mount: /dev/sda1 is not a valid block device"'
+echo " "
+echo "Significa que a sua câmera não é compatível com o "
+echo "protocolo USB-Storage, neste caso experimente tentar"
+echo "acessá-la usando a opção do libgphoto2"
+echo " "
+echo "Se tudo deu certo as fotos serão exibidas a seguir"
+sleep 5
+
+
+kfmclient openURL /mnt/camera
+
+sudo umount /mnt/camera
+
+
+

@@ -1,0 +1,2 @@
+mount -t reiserfs /dev/hda6 /mnt/hda6
+chroot /mnt/hda6/knxsource/KNOPPIX
